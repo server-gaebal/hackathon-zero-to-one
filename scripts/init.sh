@@ -47,6 +47,7 @@ fi
 echo '3. Preparing local environment'
 if [[ ! -f .env.local && -f .env.example ]]; then
   cp .env.example .env.local
+  chmod 600 .env.local
 fi
 
 echo '4. Synchronizing design skills'

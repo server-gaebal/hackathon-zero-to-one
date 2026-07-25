@@ -21,7 +21,17 @@ describe('demo entries migration', () => {
     expect(sql).toContain('for select')
     expect(sql).toContain('create policy "demo entries can be added"')
     expect(sql).toContain('for insert')
+    expect(sql).toContain(
+      'revoke all on table public.demo_entries from anon, authenticated',
+    )
+    expect(sql).toContain(
+      'grant select on table public.demo_entries to anon, authenticated',
+    )
+    expect(sql).toContain(
+      'grant insert (title, detail) on table public.demo_entries to anon, authenticated',
+    )
     expect(sql).not.toMatch(/for\s+(?:update|delete)/i)
+    expect(sql).not.toMatch(/grant\s+(?:update|delete)/i)
     expect(sql).not.toMatch(/sb_secret_|service_role|privileged[-_ ]key/i)
   })
 

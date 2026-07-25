@@ -7,6 +7,11 @@ create table public.demo_entries (
 
 alter table public.demo_entries enable row level security;
 
+-- Keep SQL privileges as narrow as the disposable RLS policies below.
+revoke all on table public.demo_entries from anon, authenticated;
+grant select on table public.demo_entries to anon, authenticated;
+grant insert (title, detail) on table public.demo_entries to anon, authenticated;
+
 -- Disposable demo policy: replace before storing real or sensitive data.
 create policy "demo entries are readable"
 on public.demo_entries

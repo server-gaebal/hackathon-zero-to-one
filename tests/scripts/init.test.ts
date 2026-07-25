@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -273,6 +274,7 @@ describe('init.sh', () => {
 
     expect(result.status).toBe(0)
     expect(readFileSync(resolve(fixture, '.env.local'), 'utf8')).toBe(exampleEnvironment)
+    expect(statSync(resolve(fixture, '.env.local')).mode & 0o777).toBe(0o600)
   })
 
   it('runs skill sync, npm test, npm run lint, and npm run build in order', () => {
