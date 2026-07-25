@@ -31,8 +31,11 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (isLoading || isCreating) return
+
     setIsCreating(true)
     setCreateError(false)
+    setStatus('')
     try {
       const entry = await repository.create({ title, detail })
       setEntries((current) => [entry, ...current])
@@ -48,6 +51,12 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
     } finally {
       setIsCreating(false)
     }
+  }
+
+  function handleRetry() {
+    setListError(false)
+    setIsLoading(true)
+    setListAttempt((attempt) => attempt + 1)
   }
 
   return (
@@ -104,7 +113,7 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
                 required
               />
             </label>
-            <button type="submit" disabled={isCreating}>
+            <button type="submit" disabled={isLoading || isCreating}>
               Save moment
             </button>
           </form>
@@ -123,16 +132,16 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
           {listError ? (
             <div className="load-error" role="alert">
               <p>Could not load moments.</p>
-              <button type="button" onClick={() => setListAttempt((attempt) => attempt + 1)}>
+              <button type="button" onClick={handleRetry} disabled={isLoading || isCreating}>
                 Retry
               </button>
             </div>
           ) : null}
           {isLoading ? (
             <p className="loading-message">Loading demo moments…</p>
-          ) : entries.length === 0 ? (
+          ) : !listError && entries.length === 0 ? (
             <p className="empty-state">No demo moments yet. Add the first proof point.</p>
-          ) : (
+          ) : entries.length > 0 ? (
             <ul className="moment-list">
               {entries.map((entry) => (
                 <li className="moment-card" key={entry.id}>
@@ -144,7 +153,7 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </section>
       </div>
     </main>

@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import type { DemoEntry, DemoEntryRepository, NewDemoEntry } from './features/demo-board/demo-entry'
 import { createPreviewDemoEntryRepository } from './features/demo-board/preview-demo-entry-repository'
@@ -92,6 +92,102 @@ describe('App', () => {
     expect(screen.getByText('Loading demo moments…')).toBeInTheDocument()
   })
 
+  it('waits for list completion before accepting a save', async () => {
+    const user = userEvent.setup()
+    let resolveList: (entries: DemoEntry[]) => void = () => undefined
+    const list = new Promise<DemoEntry[]>((resolve) => {
+      resolveList = resolve
+    })
+    const create = vi.fn(async (input: NewDemoEntry): Promise<DemoEntry> => ({
+      id: 'new-1',
+      ...input,
+      createdAt: '2026-07-25T10:00:00.000Z',
+    }))
+    const repository: DemoEntryRepository = {
+      list: async () => list,
+      create,
+    }
+
+    render(<App repository={repository} mode="preview" />)
+    await user.type(screen.getByLabelText('Moment title'), 'A race-free save')
+    await user.type(
+      screen.getByLabelText('Why it matters'),
+      'The initial list cannot overwrite a new card.',
+    )
+
+    const saveButton = screen.getByRole('button', { name: 'Save moment' })
+    expect(saveButton).toBeDisabled()
+    await user.click(saveButton)
+    expect(create).not.toHaveBeenCalled()
+    expect(screen.queryByRole('heading', { name: 'A race-free save' })).not.toBeInTheDocument()
+
+    resolveList([])
+    await screen.findByText('No demo moments yet. Add the first proof point.')
+    expect(saveButton).toBeEnabled()
+    await user.click(saveButton)
+
+    expect(create).toHaveBeenCalledOnce()
+    expect(await screen.findByRole('heading', { name: 'A race-free save' })).toBeInTheDocument()
+  })
+
+  it('does not show the empty invitation after a list failure', async () => {
+    const repository: DemoEntryRepository = {
+      list: async () => {
+        throw new Error('network unavailable')
+      },
+      create: async (input) => ({
+        id: 'new-1',
+        ...input,
+        createdAt: '2026-07-25T10:00:00.000Z',
+      }),
+    }
+
+    render(<App repository={repository} mode="preview" />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load moments.')
+    expect(
+      screen.queryByText('No demo moments yet. Add the first proof point.'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('replaces a list error with loading while retry is pending', async () => {
+    const user = userEvent.setup()
+    let attempts = 0
+    let resolveRetry: (entries: DemoEntry[]) => void = () => undefined
+    const retry = new Promise<DemoEntry[]>((resolve) => {
+      resolveRetry = resolve
+    })
+    const repository: DemoEntryRepository = {
+      list: () => {
+        attempts += 1
+        return attempts === 1 ? Promise.reject(new Error('network unavailable')) : retry
+      },
+      create: async (input) => ({
+        id: 'new-1',
+        ...input,
+        createdAt: '2026-07-25T10:00:00.000Z',
+      }),
+    }
+
+    render(<App repository={repository} mode="preview" />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load moments.')
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(screen.getByText('Loading demo moments…')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    resolveRetry([
+      {
+        id: 'ship-1',
+        title: 'A retry that finishes',
+        detail: 'Loading owns the board until the retry resolves.',
+        createdAt: '2026-07-25T10:00:00.000Z',
+      },
+    ])
+    expect(await screen.findByText('A retry that finishes')).toBeInTheDocument()
+  })
+
   it('keeps the screen usable and retries after a list failure', async () => {
     const user = userEvent.setup()
     let attempts = 0
@@ -122,6 +218,41 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByText('A real deployment')).toBeInTheDocument()
+  })
+
+  it('disables retry while creation is pending after a list failure', async () => {
+    const user = userEvent.setup()
+    let resolveCreation: (entry: DemoEntry) => void = () => undefined
+    const creation = new Promise<DemoEntry>((resolve) => {
+      resolveCreation = resolve
+    })
+    const repository: DemoEntryRepository = {
+      list: async () => {
+        throw new Error('network unavailable')
+      },
+      create: async () => creation,
+    }
+
+    render(<App repository={repository} mode="preview" />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load moments.')
+    await user.type(screen.getByLabelText('Moment title'), 'A guarded save')
+    await user.type(
+      screen.getByLabelText('Why it matters'),
+      'Retry waits for the current write to finish.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Save moment' }))
+
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled()
+
+    resolveCreation({
+      id: 'new-1',
+      title: 'A guarded save',
+      detail: 'Retry waits for the current write to finish.',
+      createdAt: '2026-07-25T10:00:00.000Z',
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Saved in preview. Connect Supabase to share it.',
+    )
   })
 
   it('disables the save action while creation is pending', async () => {
@@ -168,5 +299,39 @@ describe('App', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not save this moment.')
     expect(screen.getByRole('button', { name: 'Save moment' })).toBeEnabled()
+  })
+
+  it('clears an earlier success message before a failed save', async () => {
+    const user = userEvent.setup()
+    let attempts = 0
+    const repository: DemoEntryRepository = {
+      list: async () => [],
+      create: async (input) => {
+        attempts += 1
+        if (attempts > 1) throw new Error('write unavailable')
+        return {
+          id: 'new-1',
+          ...input,
+          createdAt: '2026-07-25T10:00:00.000Z',
+        }
+      },
+    }
+
+    render(<App repository={repository} mode="preview" />)
+    await screen.findByText('No demo moments yet. Add the first proof point.')
+
+    await user.type(screen.getByLabelText('Moment title'), 'A successful save')
+    await user.type(screen.getByLabelText('Why it matters'), 'The first request succeeds.')
+    await user.click(screen.getByRole('button', { name: 'Save moment' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Saved in preview. Connect Supabase to share it.',
+    )
+
+    await user.type(screen.getByLabelText('Moment title'), 'A failed save')
+    await user.type(screen.getByLabelText('Why it matters'), 'The next request fails.')
+    await user.click(screen.getByRole('button', { name: 'Save moment' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save this moment.')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
