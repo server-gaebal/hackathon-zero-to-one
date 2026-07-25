@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const migrationPath = resolve(
+  repositoryRoot,
+  'supabase/migrations/20260725000000_create_demo_entries.sql',
+)
+
+describe('demo entries migration', () => {
+  it('creates the public demo table with read and insert-only RLS policies', () => {
+    const sql = readFileSync(migrationPath, 'utf8')
+
+    expect(sql).toContain('create table public.demo_entries')
+    expect(sql).toContain('alter table public.demo_entries enable row level security')
+    expect(sql).toContain('create policy "demo entries are readable"')
+    expect(sql).toContain('for select')
+    expect(sql).toContain('create policy "demo entries can be added"')
+    expect(sql).toContain('for insert')
+    expect(sql).not.toMatch(/for\s+(?:update|delete)/i)
+    expect(sql).not.toMatch(/sb_secret_|service_role|privileged[-_ ]key/i)
+  })
+})

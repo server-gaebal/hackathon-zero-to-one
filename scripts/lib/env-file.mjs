@@ -1,0 +1,47 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { basename, dirname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+export function upsertEnv(source, updates) {
+  const lines = source.replace(/(?:\r?\n)+$/, '').split(/\r?\n/)
+
+  if (lines.length === 1 && lines[0] === '') {
+    lines.length = 0
+  }
+
+  for (const [key, value] of Object.entries(updates)) {
+    const index = lines.findIndex((line) => line.startsWith(`${key}=`))
+
+    if (index === -1) {
+      lines.push(`${key}=${value}`)
+    } else {
+      lines[index] = `${key}=${value}`
+    }
+  }
+
+  return `${lines.join('\n')}\n`
+}
+
+function main(args) {
+  if (args.length < 3 || args.length % 2 === 0) {
+    throw new Error('Usage: env-file.mjs <path> <key> <value> [<key> <value>...]')
+  }
+
+  const [filePath, ...pairs] = args
+  const resolvedPath = resolve(filePath)
+  const updates = {}
+
+  for (let index = 0; index < pairs.length; index += 2) {
+    updates[pairs[index]] = pairs[index + 1]
+  }
+
+  const source = existsSync(resolvedPath) ? readFileSync(resolvedPath, 'utf8') : ''
+  const temporaryPath = resolve(dirname(resolvedPath), `.${basename(resolvedPath)}.${process.pid}.tmp`)
+
+  writeFileSync(temporaryPath, upsertEnv(source, updates))
+  renameSync(temporaryPath, resolvedPath)
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main(process.argv.slice(2))
+}
