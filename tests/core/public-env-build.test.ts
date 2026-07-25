@@ -9,6 +9,13 @@ import { validatePublicSupabaseEnv } from '../../scripts/validate-public-env.mjs
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const validatorPath = resolve(repositoryRoot, 'scripts/validate-public-env.mjs')
 
+function environmentWithoutPublicSupabaseValues() {
+  const environment = { ...process.env }
+  delete environment.VITE_SUPABASE_URL
+  delete environment.VITE_SUPABASE_PUBLISHABLE_KEY
+  return environment
+}
+
 describe('public build environment gate', () => {
   it('accepts preview or a complete public configuration and rejects partial values', () => {
     expect(() => validatePublicSupabaseEnv({})).not.toThrow()
@@ -60,7 +67,10 @@ describe('public build environment gate', () => {
       const result = spawnSync(
         process.execPath,
         [validatorPath, '--root', fixture],
-        { encoding: 'utf8' },
+        {
+          encoding: 'utf8',
+          env: environmentWithoutPublicSupabaseValues(),
+        },
       )
 
       expect(result.status).not.toBe(0)
@@ -83,7 +93,7 @@ describe('public build environment gate', () => {
         cwd: repositoryRoot,
         encoding: 'utf8',
         env: {
-          ...process.env,
+          ...environmentWithoutPublicSupabaseValues(),
           VITE_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
           VITE_SUPABASE_PUBLISHABLE_KEY: marker,
         },
