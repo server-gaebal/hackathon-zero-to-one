@@ -10,12 +10,22 @@ export function upsertEnv(source, updates) {
   }
 
   for (const [key, value] of Object.entries(updates)) {
-    const index = lines.findIndex((line) => line.startsWith(`${key}=`))
+    const indexes = []
 
-    if (index === -1) {
+    for (let index = 0; index < lines.length; index += 1) {
+      if (lines[index].startsWith(`${key}=`)) {
+        indexes.push(index)
+      }
+    }
+
+    if (indexes.length === 0) {
       lines.push(`${key}=${value}`)
     } else {
-      lines[index] = `${key}=${value}`
+      lines[indexes[0]] = `${key}=${value}`
+
+      for (let index = indexes.length - 1; index > 0; index -= 1) {
+        lines.splice(indexes[index], 1)
+      }
     }
   }
 

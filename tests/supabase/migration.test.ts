@@ -8,6 +8,7 @@ const migrationPath = resolve(
   repositoryRoot,
   'supabase/migrations/20260725000000_create_demo_entries.sql',
 )
+const readmePath = resolve(repositoryRoot, 'README.md')
 
 describe('demo entries migration', () => {
   it('creates the public demo table with read and insert-only RLS policies', () => {
@@ -21,5 +22,13 @@ describe('demo entries migration', () => {
     expect(sql).toContain('for insert')
     expect(sql).not.toMatch(/for\s+(?:update|delete)/i)
     expect(sql).not.toMatch(/sb_secret_|service_role|privileged[-_ ]key/i)
+  })
+
+  it('warns that the default anonymous policies are disposable and can consume quota', () => {
+    const readme = readFileSync(readmePath, 'utf8')
+
+    expect(readme).toContain('any internet user can read and add demo rows')
+    expect(readme).toContain('consume your project quota')
+    expect(readme).toContain('replace the demo policies or pause/delete the project')
   })
 })

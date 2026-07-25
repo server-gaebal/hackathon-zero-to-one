@@ -32,7 +32,7 @@ git push -u origin main
 
 ## Connect a hosted Supabase project
 
-Create a hosted project in the [Supabase dashboard](https://supabase.com/dashboard) first. You need the project's 20-character reference and its browser-safe publishable key. Install the Supabase CLI through the project's dependencies; the connection command invokes it through `npx`.
+Create a hosted project in the [Supabase dashboard](https://supabase.com/dashboard) first. You need the project's 20-character reference and its browser-safe publishable key. `./scripts/init.sh` installs the exact project-pinned Supabase CLI in `node_modules/.bin`; the connection command requires and invokes that local executable directly.
 
 ```bash
 ./scripts/connect-supabase.sh \
@@ -50,6 +50,8 @@ VITE_SUPABASE_PUBLISHABLE_KEY
 ```
 
 Never put a service-role key or another privileged credential in `VITE_*`: Vite includes those values in the browser build. A publishable key is safe to distribute only when Row Level Security (RLS) policies limit every table and operation to the intended audience. Review your schema and RLS policies before any public deployment.
+
+The default migration is deliberately open for a disposable demo: any internet user can read and add demo rows, which can consume your project quota. Before retaining the project after the event, replace the demo policies or pause/delete the project. Never use the starter table for sensitive data.
 
 ## Run locally
 

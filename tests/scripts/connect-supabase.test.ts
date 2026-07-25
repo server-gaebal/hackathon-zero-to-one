@@ -8,10 +8,11 @@ import { describe, expect, it } from 'vitest'
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const connectionScript = resolve(repositoryRoot, 'scripts/connect-supabase.sh')
 
-function createFixture() {
+function createFixture(options: { installCli?: boolean } = {}) {
   const fixture = mkdtempSync(resolve(tmpdir(), 'connect-supabase-'))
   const bin = resolve(fixture, 'bin')
-  const callsPath = resolve(fixture, 'npx-calls.txt')
+  const callsPath = resolve(fixture, 'supabase-calls.txt')
+  const npxCallsPath = resolve(fixture, 'npx-calls.txt')
 
   mkdirSync(resolve(fixture, 'scripts/lib'), { recursive: true })
   mkdirSync(bin)
@@ -20,11 +21,20 @@ function createFixture() {
   symlinkSync(process.execPath, resolve(bin, 'node'))
   writeFileSync(
     resolve(bin, 'npx'),
-    '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$SUPABASE_CALLS"\n',
+    '#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$NPX_CALLS"\n',
     { mode: 0o755 },
   )
 
-  return { bin, callsPath, fixture }
+  if (options.installCli ?? true) {
+    mkdirSync(resolve(fixture, 'node_modules/.bin'), { recursive: true })
+    writeFileSync(
+      resolve(fixture, 'node_modules/.bin/supabase'),
+      '#!/usr/bin/env bash\nprintf "supabase %s\\n" "$*" >> "$SUPABASE_CALLS"\n',
+      { mode: 0o755 },
+    )
+  }
+
+  return { bin, callsPath, fixture, npxCallsPath }
 }
 
 function runConnectionScript(fixture: ReturnType<typeof createFixture>, publishableKey: string) {
@@ -42,6 +52,7 @@ function runConnectionScript(fixture: ReturnType<typeof createFixture>, publisha
       encoding: 'utf8',
       env: {
         ...process.env,
+        NPX_CALLS: fixture.npxCallsPath,
         PATH: `${fixture.bin}:${process.env.PATH}`,
         SUPABASE_CALLS: fixture.callsPath,
       },
@@ -75,6 +86,21 @@ describe('connect-supabase.sh', () => {
 
       expect(result.status).not.toBe(0)
       expect(existsSync(fixture.callsPath)).toBe(false)
+    } finally {
+      rmSync(fixture.fixture, { force: true, recursive: true })
+    }
+  })
+
+  it('requires the repository-pinned CLI without falling back to npx downloads', () => {
+    const fixture = createFixture({ installCli: false })
+
+    try {
+      const result = runConnectionScript(fixture, 'sb_publishable_example')
+
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('Run ./scripts/init.sh first.')
+      expect(existsSync(fixture.callsPath)).toBe(false)
+      expect(existsSync(fixture.npxCallsPath)).toBe(false)
     } finally {
       rmSync(fixture.fixture, { force: true, recursive: true })
     }

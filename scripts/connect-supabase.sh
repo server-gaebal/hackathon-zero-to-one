@@ -3,6 +3,7 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repository_root="$(cd "$script_dir/.." && pwd)"
+supabase_cli="$repository_root/node_modules/.bin/supabase"
 project_ref=""
 publishable_key=""
 
@@ -48,10 +49,15 @@ if [[ ! "$publishable_key" =~ ^sb_publishable_.+ ]]; then
   exit 1
 fi
 
+if [[ ! -x "$supabase_cli" ]]; then
+  printf '%s\n' 'Repository-pinned Supabase CLI is missing. Run ./scripts/init.sh first.' >&2
+  exit 1
+fi
+
 cd "$repository_root"
-npx supabase login
-npx supabase link --project-ref "$project_ref"
-npx supabase db push --dry-run
+"$supabase_cli" login
+"$supabase_cli" link --project-ref "$project_ref"
+"$supabase_cli" db push --dry-run
 
 node "$script_dir/lib/env-file.mjs" \
   "$repository_root/.env.local" \
