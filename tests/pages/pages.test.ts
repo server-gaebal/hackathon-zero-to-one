@@ -209,6 +209,19 @@ describe('configure-pages.sh', () => {
     }
   })
 
+  it('checks only the active github.com authentication', () => {
+    const fixture = createPagesFixture({ pages: 'missing' })
+
+    try {
+      const result = runConfigurePages(fixture, { pages: 'missing', preview: true })
+
+      expect(result.status).toBe(0)
+      expect(callsFor(fixture)[0]).toBe('auth status --active --hostname github.com')
+    } finally {
+      rmSync(fixture.fixture, { force: true, recursive: true })
+    }
+  })
+
   it('stops after failed authentication before a mutation', () => {
     const fixture = createPagesFixture({ pages: 'missing', authenticated: false })
 
@@ -216,7 +229,7 @@ describe('configure-pages.sh', () => {
       const result = runConfigurePages(fixture, { pages: 'missing', authenticated: false })
 
       expect(result.status).not.toBe(0)
-      expect(callsFor(fixture)).toEqual(['auth status'])
+      expect(callsFor(fixture)).toEqual(['auth status --active --hostname github.com'])
     } finally {
       rmSync(fixture.fixture, { force: true, recursive: true })
     }

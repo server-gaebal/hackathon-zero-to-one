@@ -56,7 +56,7 @@ if ! command -v gh >/dev/null 2>&1; then
   exit 1
 fi
 
-gh auth status >/dev/null
+gh auth status --active --hostname github.com >/dev/null
 
 if [[ "$preview" == false ]]; then
   if [[ ! -f "$ENV_FILE" ]]; then
