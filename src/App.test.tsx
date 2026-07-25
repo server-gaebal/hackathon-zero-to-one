@@ -93,6 +93,26 @@ describe('App', () => {
     expect(screen.getByText('Loading demo moments…')).toBeInTheDocument()
   })
 
+  it('warns only live boards that saved content is public', () => {
+    const repository: DemoEntryRepository = {
+      list: () => new Promise(() => undefined),
+      create: async (input) => ({
+        id: 'new-1',
+        ...input,
+        createdAt: '2026-07-25T10:00:00.000Z',
+      }),
+    }
+    const { rerender } = render(<App repository={repository} mode="live" />)
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Anything you save here is public on the internet. Do not enter sensitive information.',
+    )
+
+    rerender(<App repository={repository} mode="preview" />)
+
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+
   it('waits for list completion before accepting a save', async () => {
     const user = userEvent.setup()
     let resolveList: (entries: DemoEntry[]) => void = () => undefined

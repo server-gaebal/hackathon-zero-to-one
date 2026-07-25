@@ -106,6 +106,11 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
           <h2 id="new-moment-heading">Capture the moment</h2>
           <p>Make the value visible in one sentence before the room asks how it works.</p>
           <form onSubmit={handleSubmit}>
+            {mode === 'live' ? (
+              <p className="configuration-message" role="note">
+                Anything you save here is public on the internet. Do not enter sensitive information.
+              </p>
+            ) : null}
             <label>
               Moment title
               <input
