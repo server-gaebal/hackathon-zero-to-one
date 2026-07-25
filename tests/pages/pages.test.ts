@@ -18,6 +18,48 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const workflowPath = resolve(repositoryRoot, '.github/workflows/deploy-pages.yml')
 const configurePagesScript = resolve(repositoryRoot, 'scripts/configure-pages.sh')
 
+function workflowJobSection(workflow: string, jobName: string) {
+  const jobsMarker = '\njobs:\n'
+  const jobsStart = workflow.indexOf(jobsMarker)
+
+  if (jobsStart === -1) {
+    throw new Error('Workflow has no jobs section')
+  }
+
+  const jobs = workflow.slice(jobsStart + jobsMarker.length)
+  const jobMarker = `  ${jobName}:\n`
+  const jobStart = jobs.indexOf(jobMarker)
+
+  if (jobStart === -1) {
+    throw new Error(`Workflow has no ${jobName} job`)
+  }
+
+  const remainder = jobs.slice(jobStart)
+  const nextJobOffset = remainder.slice(jobMarker.length).search(/^  [a-zA-Z0-9_-]+:\n/m)
+
+  return nextJobOffset === -1
+    ? remainder
+    : remainder.slice(0, jobMarker.length + nextJobOffset)
+}
+
+function jobPermissions(job: string) {
+  const permissionsMarker = '    permissions:\n'
+  const permissionsStart = job.indexOf(permissionsMarker)
+
+  if (permissionsStart === -1) {
+    return []
+  }
+
+  const permissionLines = job
+    .slice(permissionsStart + permissionsMarker.length)
+    .split('\n')
+  const permissionsEnd = permissionLines.findIndex((line) => !line.startsWith('      '))
+
+  return permissionLines
+    .slice(0, permissionsEnd === -1 ? permissionLines.length : permissionsEnd)
+    .map((line) => line.trim())
+}
+
 describe('GitHub Pages workflow', () => {
   it('builds and deploys the Vite site with public repository variables only', () => {
     expect(existsSync(workflowPath)).toBe(true)
@@ -47,6 +89,17 @@ describe('GitHub Pages workflow', () => {
     expect(workflow).toContain('VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}')
     expect(workflow).toContain('VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}')
     expect(workflow).not.toMatch(/secret|service[_-]?role|access[_-]?token/i)
+  })
+
+  it('grants each Pages job only its required permissions', () => {
+    const workflow = readFileSync(workflowPath, 'utf8')
+    const workflowHeader = workflow.slice(0, workflow.indexOf('\njobs:\n'))
+    const buildJob = workflowJobSection(workflow, 'build')
+    const deployJob = workflowJobSection(workflow, 'deploy')
+
+    expect(workflowHeader).not.toMatch(/^permissions:/m)
+    expect(jobPermissions(buildJob)).toEqual(['contents: read'])
+    expect(jobPermissions(deployJob)).toEqual(['pages: write', 'id-token: write'])
   })
 })
 
