@@ -14,15 +14,21 @@ This installs the locked dependencies when `package-lock.json` is present. Suppo
 
 ### Use this template or fork it
 
-`Use this template` creates a new repository without this repository's commit history. A fork preserves its relationship to the original project and is better when you intend to contribute improvements back. In either case, add your own GitHub remote before pushing:
+`Use this template` creates a new repository without this repository's commit history. Clone that new repository; its `origin` already points to your target repository.
+
+A fork preserves its relationship to the source project and is better when you intend to contribute improvements back. Clone your fork; its `origin` already points to the fork. Add the source project as `upstream` only if you want to pull future changes:
+
+```bash
+git remote add upstream git@github.com:SOURCE_ORG/SOURCE_REPOSITORY.git
+```
+
+Only a local copy that has no `origin`—for example, an extracted archive—needs one added manually:
 
 ```bash
 git remote add origin git@github.com:YOUR_ORG/YOUR_REPOSITORY.git
 git branch -M main
 git push -u origin main
 ```
-
-If you used a fork, `origin` already points to the fork; add the source project as `upstream` only if you need to pull future changes.
 
 ## Connect a hosted Supabase project
 

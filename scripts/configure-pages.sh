@@ -5,6 +5,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 ENV_FILE="$PROJECT_ROOT/.env.local"
 
+cd "$PROJECT_ROOT"
+
 usage() {
   echo 'Usage: ./scripts/configure-pages.sh [--preview]' >&2
 }
@@ -69,15 +71,28 @@ fi
 
 repository="$(gh repo view --json nameWithOwner --jq '.nameWithOwner')"
 
+pages_response=''
+if pages_response="$(gh api --include -X GET "repos/$repository/pages" 2>&1)"; then
+  pages_method='PUT'
+else
+  pages_status="$(
+    printf '%s\n' "$pages_response" |
+      awk '$1 ~ /^HTTP\/[0-9.]+$/ && $2 ~ /^[0-9][0-9][0-9]$/ { status = $2 } END { print status }'
+  )"
+
+  if [[ "$pages_status" != '404' ]]; then
+    echo 'Unable to read the GitHub Pages configuration.' >&2
+    exit 1
+  fi
+
+  pages_method='POST'
+fi
+
 if [[ "$preview" == false ]]; then
   gh variable set VITE_SUPABASE_URL --body "$supabase_url" --repo "$repository"
   gh variable set VITE_SUPABASE_PUBLISHABLE_KEY --body "$publishable_key" --repo "$repository"
 fi
 
-if gh api -X GET "repos/$repository/pages" >/dev/null 2>&1; then
-  gh api -X PUT "repos/$repository/pages" -f build_type=workflow >/dev/null
-else
-  gh api -X POST "repos/$repository/pages" -f build_type=workflow >/dev/null
-fi
+gh api -X "$pages_method" "repos/$repository/pages" -f build_type=workflow >/dev/null
 
 echo 'GitHub Pages is configured for workflow builds.'

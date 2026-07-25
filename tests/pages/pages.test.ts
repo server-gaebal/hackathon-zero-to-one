@@ -1,4 +1,13 @@
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
@@ -41,10 +50,13 @@ describe('GitHub Pages workflow', () => {
   })
 })
 
-function createPagesFixture(options: { envFile?: string; pages: 'existing' | 'missing'; authenticated?: boolean }) {
+type PagesState = 'error' | 'existing' | 'missing'
+
+function createPagesFixture(options: { envFile?: string; pages: PagesState; authenticated?: boolean }) {
   const fixture = mkdtempSync(resolve(tmpdir(), 'configure-pages-'))
   const bin = resolve(fixture, 'bin')
   const callsPath = resolve(fixture, 'gh-calls.txt')
+  const repoViewCwdPath = resolve(fixture, 'gh-repo-view-cwd.txt')
 
   mkdirSync(bin)
   mkdirSync(resolve(fixture, 'scripts'), { recursive: true })
@@ -64,36 +76,53 @@ case "$1 $2" in
     [[ "$GH_AUTHENTICATED" == 'true' ]]
     ;;
   'repo view')
+    printf '%s\\n' "$PWD" > "$GH_REPO_VIEW_CWD"
     printf '%s\\n' 'octo-org/hackathon-demo'
     ;;
-  'api -X')
-    if [[ "$3" == 'GET' && "$GH_PAGES" == 'missing' ]]; then
-      exit 1
-    fi
-    ;;
 esac
+
+if [[ "$1" == 'api' && "$*" == *' -X GET '* ]]; then
+  case "$GH_PAGES" in
+    existing)
+      printf 'HTTP/2.0 200 OK\\r\\ncontent-type: application/json\\r\\n\\r\\n{}\\n'
+      ;;
+    missing)
+      printf 'HTTP/2.0 404 Not Found\\r\\ncontent-type: application/json\\r\\n\\r\\n{}\\n'
+      exit 1
+      ;;
+    error)
+      printf 'HTTP/2.0 500 Internal Server Error\\r\\ncontent-type: application/json\\r\\n\\r\\n{}\\n'
+      exit 1
+      ;;
+  esac
+fi
 `,
     { mode: 0o755 },
   )
 
-  return { callsPath, fixture, bin }
+  return { callsPath, fixture, bin, repoViewCwdPath }
 }
 
 function runConfigurePages(
   fixture: ReturnType<typeof createPagesFixture>,
-  options: { pages: 'existing' | 'missing'; authenticated?: boolean; preview?: boolean },
+  options: { cwd?: string; pages: PagesState; authenticated?: boolean; preview?: boolean },
 ) {
-  return spawnSync('bash', ['./scripts/configure-pages.sh', ...(options.preview ? ['--preview'] : [])], {
-    cwd: fixture.fixture,
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      GH_AUTHENTICATED: String(options.authenticated ?? true),
-      GH_CALLS: fixture.callsPath,
-      GH_PAGES: options.pages,
-      PATH: `${fixture.bin}:${process.env.PATH}`,
+  return spawnSync(
+    'bash',
+    [resolve(fixture.fixture, 'scripts/configure-pages.sh'), ...(options.preview ? ['--preview'] : [])],
+    {
+      cwd: options.cwd ?? fixture.fixture,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GH_AUTHENTICATED: String(options.authenticated ?? true),
+        GH_CALLS: fixture.callsPath,
+        GH_PAGES: options.pages,
+        GH_REPO_VIEW_CWD: fixture.repoViewCwdPath,
+        PATH: `${fixture.bin}:${process.env.PATH}`,
+      },
     },
-  })
+  )
 }
 
 function callsFor(fixture: ReturnType<typeof createPagesFixture>) {
@@ -103,6 +132,28 @@ function callsFor(fixture: ReturnType<typeof createPagesFixture>) {
 describe('configure-pages.sh', () => {
   it('exists before it can configure GitHub Pages', () => {
     expect(existsSync(configurePagesScript)).toBe(true)
+  })
+
+  it('resolves the repository from the project root when invoked from another repository', () => {
+    const fixture = createPagesFixture({ pages: 'missing' })
+    const callerRepository = mkdtempSync(resolve(tmpdir(), 'configure-pages-caller-'))
+    mkdirSync(resolve(callerRepository, '.git'))
+
+    try {
+      const result = runConfigurePages(fixture, {
+        cwd: callerRepository,
+        pages: 'missing',
+        preview: true,
+      })
+
+      expect(result.status).toBe(0)
+      expect(realpathSync(readFileSync(fixture.repoViewCwdPath, 'utf8').trim())).toBe(
+        realpathSync(fixture.fixture),
+      )
+    } finally {
+      rmSync(callerRepository, { force: true, recursive: true })
+      rmSync(fixture.fixture, { force: true, recursive: true })
+    }
   })
 
   it('stops after failed authentication before a mutation', () => {
@@ -149,6 +200,24 @@ describe('configure-pages.sh', () => {
     }
   })
 
+  it('stops on a non-404 Pages lookup failure before any remote mutation', () => {
+    const fixture = createPagesFixture({
+      envFile: 'VITE_SUPABASE_URL=https://example.supabase.co\nVITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_example\n',
+      pages: 'error',
+    })
+
+    try {
+      const result = runConfigurePages(fixture, { pages: 'error' })
+      const calls = callsFor(fixture)
+
+      expect(result.status).not.toBe(0)
+      expect(calls).toContain('api --include -X GET repos/octo-org/hackathon-demo/pages')
+      expect(calls).not.toContainEqual(expect.stringMatching(/variable set|api .*-X (POST|PUT)/))
+    } finally {
+      rmSync(fixture.fixture, { force: true, recursive: true })
+    }
+  })
+
   it('uses preview to enable Pages without repository variables', () => {
     const fixture = createPagesFixture({ pages: 'missing' })
 
@@ -156,7 +225,7 @@ describe('configure-pages.sh', () => {
       const result = runConfigurePages(fixture, { pages: 'missing', preview: true })
 
       expect(result.status).toBe(0)
-      expect(callsFor(fixture)).toContain('api -X GET repos/octo-org/hackathon-demo/pages')
+      expect(callsFor(fixture)).toContain('api --include -X GET repos/octo-org/hackathon-demo/pages')
       expect(callsFor(fixture)).toContain('api -X POST repos/octo-org/hackathon-demo/pages -f build_type=workflow')
       expect(callsFor(fixture)).not.toContainEqual(expect.stringContaining('variable set'))
     } finally {
