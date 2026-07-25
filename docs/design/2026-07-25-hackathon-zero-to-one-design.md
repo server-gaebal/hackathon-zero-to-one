@@ -119,7 +119,8 @@ company-specific behavior.
 
 1. Enable strict shell behavior and resolve every path from the script
    directory.
-2. Verify `git`, Node.js 20+, and npm.
+2. Verify `git`, npm, and a supported runtime (Node.js 20.19+, Node.js 22.13+,
+   and Node.js 24+).
 3. Run `npm ci` when a lockfile exists.
 4. Copy `.env.example` to `.env.local` only when `.env.local` is absent.
 5. synchronize the canonical rapid-UI skill to `.agents/skills/` and

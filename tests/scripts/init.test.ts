@@ -146,6 +146,18 @@ describe('Node compatibility metadata', () => {
       '^20.19.0 || ^22.13.0 || >=24.0.0',
     )
   })
+
+  it('documents the exact supported Node lines without an ambiguous major', () => {
+    const designDocument = readFileSync(
+      resolve(projectRoot, 'docs/design/2026-07-25-hackathon-zero-to-one-design.md'),
+      'utf8',
+    )
+
+    expect(designDocument).toContain(
+      'Node.js 20.19+, Node.js 22.13+, and Node.js 24+',
+    )
+    expect(designDocument).not.toContain('Node.js 20+')
+  })
 })
 
 describe('init.sh', () => {
