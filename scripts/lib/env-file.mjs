@@ -1,4 +1,11 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -46,9 +53,16 @@ function main(args) {
   }
 
   const source = existsSync(resolvedPath) ? readFileSync(resolvedPath, 'utf8') : ''
+  const fileMode = existsSync(resolvedPath)
+    ? statSync(resolvedPath).mode & 0o777
+    : 0o600
   const temporaryPath = resolve(dirname(resolvedPath), `.${basename(resolvedPath)}.${process.pid}.tmp`)
 
-  writeFileSync(temporaryPath, upsertEnv(source, updates))
+  writeFileSync(temporaryPath, upsertEnv(source, updates), {
+    flag: 'wx',
+    mode: fileMode,
+  })
+  chmodSync(temporaryPath, fileMode)
   renameSync(temporaryPath, resolvedPath)
 }
 

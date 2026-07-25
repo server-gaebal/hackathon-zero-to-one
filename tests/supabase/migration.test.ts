@@ -9,6 +9,7 @@ const migrationPath = resolve(
   'supabase/migrations/20260725000000_create_demo_entries.sql',
 )
 const readmePath = resolve(repositoryRoot, 'README.md')
+const gitignorePath = resolve(repositoryRoot, '.gitignore')
 
 describe('demo entries migration', () => {
   it('creates the public demo table with read and insert-only RLS policies', () => {
@@ -30,5 +31,12 @@ describe('demo entries migration', () => {
     expect(readme).toContain('any internet user can read and add demo rows')
     expect(readme).toContain('consume your project quota')
     expect(readme).toContain('replace the demo policies or pause/delete the project')
+  })
+
+  it('ignores local Supabase link and branch metadata', () => {
+    const gitignore = readFileSync(gitignorePath, 'utf8')
+
+    expect(gitignore).toMatch(/^supabase\/\.temp\/$/m)
+    expect(gitignore).toMatch(/^supabase\/\.branches\/$/m)
   })
 })
