@@ -1,0 +1,15 @@
+{
+  "skills": [
+    {
+      "name": "frontend-design",
+      "upstreamUrl": "https://github.com/anthropics/skills/tree/2235be7c60b551f5de82ade908fd3816455afcda/skills/frontend-design",
+      "commit": "2235be7c60b551f5de82ade908fd3816455afcda",
+      "retrievedAt": "2026-07-25",
+      "license": "Apache-2.0",
+      "audit": {
+        "summary": "pass",
+        "runtimeFetchInstructions": false
+      }
+    }
+  ]
+}
