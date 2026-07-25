@@ -1,0 +1,98 @@
+# Hackathon Zero to One
+
+Build one convincing, hosted demo in a single hackathon session. The project is a Vite + React app with an optional Supabase-backed demo flow and a GitHub Pages release path.
+
+## Bootstrap
+
+Install the required Node version, then run the one-command bootstrap:
+
+```bash
+./scripts/init.sh
+```
+
+This installs the locked dependencies when `package-lock.json` is present. Supported versions are Node 20.19+, Node 22.13+, or Node 24+.
+
+### Use this template or fork it
+
+`Use this template` creates a new repository without this repository's commit history. A fork preserves its relationship to the original project and is better when you intend to contribute improvements back. In either case, add your own GitHub remote before pushing:
+
+```bash
+git remote add origin git@github.com:YOUR_ORG/YOUR_REPOSITORY.git
+git branch -M main
+git push -u origin main
+```
+
+If you used a fork, `origin` already points to the fork; add the source project as `upstream` only if you need to pull future changes.
+
+## Connect a hosted Supabase project
+
+Create a hosted project in the [Supabase dashboard](https://supabase.com/dashboard) first. You need the project's 20-character reference and its browser-safe publishable key. Install the Supabase CLI through the project's dependencies; the connection command invokes it through `npx`.
+
+```bash
+./scripts/connect-supabase.sh \
+  --project-ref YOUR_20_CHARACTER_PROJECT_REF \
+  --publishable-key sb_publishable_YOUR_BROWSER_KEY
+npm run db:push
+npm run db:types
+```
+
+The connection helper writes only these browser-facing values to `.env.local`:
+
+```text
+VITE_SUPABASE_URL
+VITE_SUPABASE_PUBLISHABLE_KEY
+```
+
+Never put a service-role key or another privileged credential in `VITE_*`: Vite includes those values in the browser build. A publishable key is safe to distribute only when Row Level Security (RLS) policies limit every table and operation to the intended audience. Review your schema and RLS policies before any public deployment.
+
+## Run locally
+
+```bash
+npm run dev
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+
+## Publish to GitHub Pages
+
+Authenticate the GitHub CLI, then configure Pages and the two public repository variables:
+
+```bash
+gh auth login
+./scripts/configure-pages.sh
+```
+
+Use preview-mode Pages setup when you want to enable workflow-based Pages before creating `.env.local` or repository variables:
+
+```bash
+./scripts/configure-pages.sh --preview
+```
+
+The helper does not push or trigger a deployment. Push `main`, or run **Deploy GitHub Pages** from the Actions tab. After a successful run, the deployed URL is usually:
+
+```text
+https://YOUR_ORG.github.io/YOUR_REPOSITORY/
+```
+
+For a repository owned by an organization, the organization must permit GitHub Pages and Actions deployments. The workflow reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from repository variables, never from GitHub secrets.
+
+## Optional design-skill setup
+
+The optional design skills are checked-in, pinned artifacts. Install them into the local agent directories with:
+
+```bash
+./scripts/install-design-skills.sh
+```
+
+The bundled `frontend-design` material retains its source license at `vendor/design-skills/frontend-design/LICENSE.txt`; its checksum is verified before installation. Treat generated design guidance as input for review, not production truth: audit accessibility, licensing, privacy, browser compatibility, and data handling before shipping.
+
+## Troubleshooting
+
+- **Node bootstrap fails:** install Node 20.19+, Node 22.13+, or Node 24+, then rerun `./scripts/init.sh`.
+- **`gh` is not found or unauthenticated:** install the [GitHub CLI](https://cli.github.com/), then run `gh auth login` and verify with `gh auth status`.
+- **Pages returns 404:** confirm Pages is enabled for the repository, the deployment succeeded on `main`, and wait briefly for GitHub's CDN. Re-run `./scripts/configure-pages.sh --preview` if the repository has no Pages site yet.
+- **Supabase variables are missing in the hosted app:** run `./scripts/configure-pages.sh` after connecting Supabase, then redeploy. Confirm the repository variables have the two exact `VITE_SUPABASE_*` names.
+
+For the timed demo sequence, see [the two-hour runbook](docs/TWO-HOUR-RUNBOOK.md).
