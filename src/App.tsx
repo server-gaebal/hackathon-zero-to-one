@@ -19,14 +19,25 @@ export function App({ repository, mode, configurationMessage }: AppProps) {
   const [createError, setCreateError] = useState(false)
 
   useEffect(() => {
+    let isActive = true
     setIsLoading(true)
     void repository.list().then(
       (loadedEntries) => {
+        if (!isActive) return
         setEntries(loadedEntries)
         setListError(false)
       },
-      () => setListError(true),
-    ).finally(() => setIsLoading(false))
+      () => {
+        if (!isActive) return
+        setListError(true)
+      },
+    ).finally(() => {
+      if (isActive) setIsLoading(false)
+    })
+
+    return () => {
+      isActive = false
+    }
   }, [repository, listAttempt])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

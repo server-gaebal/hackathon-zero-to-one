@@ -1,5 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import type { DemoEntry, DemoEntryRepository, NewDemoEntry } from './features/demo-board/demo-entry'
@@ -128,6 +129,74 @@ describe('App', () => {
 
     expect(create).toHaveBeenCalledOnce()
     expect(await screen.findByRole('heading', { name: 'A race-free save' })).toBeInTheDocument()
+  })
+
+  it('ignores a stale StrictMode list result after a save', async () => {
+    const user = userEvent.setup()
+    let resolveFirstList: (entries: DemoEntry[]) => void = () => undefined
+    let resolveSecondList: (entries: DemoEntry[]) => void = () => undefined
+    const firstList = new Promise<DemoEntry[]>((resolve) => {
+      resolveFirstList = resolve
+    })
+    const secondList = new Promise<DemoEntry[]>((resolve) => {
+      resolveSecondList = resolve
+    })
+    let listCalls = 0
+    const list = vi.fn(() => {
+      listCalls += 1
+      return listCalls === 1 ? firstList : secondList
+    })
+    const repository: DemoEntryRepository = {
+      list,
+      create: async (input) => ({
+        id: 'new-1',
+        ...input,
+        createdAt: '2026-07-25T10:00:00.000Z',
+      }),
+    }
+
+    render(
+      <StrictMode>
+        <App repository={repository} mode="preview" />
+      </StrictMode>,
+    )
+
+    expect(list).toHaveBeenCalledTimes(2)
+    const saveButton = screen.getByRole('button', { name: 'Save moment' })
+    expect(saveButton).toBeDisabled()
+
+    await act(async () => {
+      resolveSecondList([])
+      await secondList
+    })
+    expect(saveButton).toBeEnabled()
+
+    await user.type(screen.getByLabelText('Moment title'), 'A StrictMode-safe save')
+    await user.type(
+      screen.getByLabelText('Why it matters'),
+      'The stale first request cannot overwrite this card.',
+    )
+    await user.click(saveButton)
+    expect(
+      await screen.findAllByRole('heading', { name: 'A StrictMode-safe save' }),
+    ).toHaveLength(1)
+
+    await act(async () => {
+      resolveFirstList([
+        {
+          id: 'stale-1',
+          title: 'A stale first result',
+          detail: 'This request belongs to the cleaned-up StrictMode effect.',
+          createdAt: '2026-07-25T09:00:00.000Z',
+        },
+      ])
+      await firstList
+    })
+
+    expect(
+      screen.queryAllByRole('heading', { name: 'A StrictMode-safe save' }),
+    ).toHaveLength(1)
+    expect(screen.queryByText('A stale first result')).not.toBeInTheDocument()
   })
 
   it('does not show the empty invitation after a list failure', async () => {
