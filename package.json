@@ -5,12 +5,13 @@
   "type": "module",
   "engines": { "node": "^20.19.0 || ^22.13.0 || >=24.0.0" },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "npm run validate:public-env -- --mode development && vite",
+    "build": "npm run validate:public-env -- --mode production && tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint .",
+    "validate:public-env": "node scripts/validate-public-env.mjs",
     "db:push:dry": "supabase db push --dry-run",
     "db:push": "supabase db push",
     "db:types": "supabase gen types --lang typescript --linked --schema public > src/types/database.types.ts"
