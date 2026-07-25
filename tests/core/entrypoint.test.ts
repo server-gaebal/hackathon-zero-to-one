@@ -39,4 +39,16 @@ describe('application entrypoint', () => {
       rmSync(outputDirectory, { force: true, recursive: true })
     }
   })
+
+  it('declares a Pages-portable favicon that ships with the build', () => {
+    const sourceDocument = new DOMParser().parseFromString(
+      readFileSync(resolve(repositoryRoot, 'index.html'), 'utf8'),
+      'text/html',
+    )
+
+    expect(
+      sourceDocument.querySelector('link[rel="icon"][href="./favicon.svg"]'),
+    ).not.toBeNull()
+    expect(existsSync(resolve(repositoryRoot, 'public/favicon.svg'))).toBe(true)
+  })
 })
