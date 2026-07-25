@@ -54,10 +54,15 @@ const createInitFixture = () => {
 
   const binDirectory = resolve(fixture, 'bin')
   mkdirSync(binDirectory, { recursive: true })
+  const realNode = `'${process.execPath.replaceAll("'", "'\\''")}'`
   for (const command of ['git', 'node', 'npm']) {
+    const commandBehavior =
+      command === 'node'
+        ? `if [ "$1" = '--version' ]; then\n  printf '%s\\n' "$NODE_VERSION"\nelse\n  exec ${realNode} "$@"\nfi\n`
+        : ''
     writeExecutable(
       resolve(binDirectory, command),
-      `#!/bin/sh\nprintf '%s %s\\n' '${command}' "$*" >> "$TEST_LOG"\nif [ '${command}' = node ]; then printf '%s\\n' "$NODE_VERSION"; fi\n`,
+      `#!/bin/sh\nprintf '%s %s\\n' '${command}' "$*" >> "$TEST_LOG"\n${commandBehavior}`,
     )
   }
 
@@ -98,6 +103,49 @@ describe('install-design-skills.sh', () => {
       )
     }
   })
+
+  it('synchronizes when shasum in PATH is unusable', () => {
+    const fixture = createFixture()
+    const brokenBin = resolve(fixture, 'broken-bin')
+    mkdirSync(brokenBin)
+    writeExecutable(resolve(brokenBin, 'shasum'), '#!/bin/sh\nexit 99\n')
+
+    execFileSync('bash', ['./scripts/install-design-skills.sh'], {
+      cwd: fixture,
+      env: {
+        ...process.env,
+        PATH: `${brokenBin}:${process.env.PATH}`,
+      },
+      stdio: 'pipe',
+    })
+
+    expect(
+      readFileSync(resolve(fixture, '.agents/skills/frontend-design/SKILL.md')),
+    ).toEqual(
+      readFileSync(resolve(fixture, 'vendor/design-skills/frontend-design/SKILL.md')),
+    )
+    expect(
+      readFileSync(resolve(fixture, '.claude/skills/frontend-design/LICENSE.txt')),
+    ).toEqual(
+      readFileSync(resolve(fixture, 'vendor/design-skills/frontend-design/LICENSE.txt')),
+    )
+  })
+})
+
+describe('Node compatibility metadata', () => {
+  it('publishes the supported Node range in package and lock metadata', () => {
+    const packageMetadata = JSON.parse(
+      readFileSync(resolve(projectRoot, 'package.json'), 'utf8'),
+    ) as { engines: { node: string } }
+    const lockMetadata = JSON.parse(
+      readFileSync(resolve(projectRoot, 'package-lock.json'), 'utf8'),
+    ) as { packages: { '': { engines: { node: string } } } }
+
+    expect(packageMetadata.engines.node).toBe('^20.19.0 || ^22.13.0 || >=24.0.0')
+    expect(lockMetadata.packages[''].engines.node).toBe(
+      '^20.19.0 || ^22.13.0 || >=24.0.0',
+    )
+  })
 })
 
 describe('init.sh', () => {
@@ -117,8 +165,41 @@ describe('init.sh', () => {
     })
 
     expect(result.status).toBe(1)
-    expect(result.stderr).toContain('Node.js 20.19.0 or newer is required.')
+    expect(result.stderr).toContain(
+      'Node.js ^20.19.0 || ^22.13.0 || >=24.0.0 is required.',
+    )
     expect(readFileSync(logFile, 'utf8')).not.toContain('npm')
+  })
+
+  it.each([
+    { supported: true, version: 'v20.19.0' },
+    { supported: false, version: 'v21.0.0' },
+    { supported: false, version: 'v22.12.0' },
+    { supported: true, version: 'v22.13.0' },
+    { supported: false, version: 'v23.0.0' },
+    { supported: true, version: 'v24.0.0' },
+  ])('enforces the supported Node range for $version', ({ supported, version }) => {
+    const { binDirectory, fixture } = createInitFixture()
+    const logFile = resolve(fixture, 'commands.log')
+
+    const result = spawnSync('bash', ['./scripts/init.sh'], {
+      cwd: fixture,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        NODE_VERSION: version,
+        PATH: `${binDirectory}:${process.env.PATH}`,
+        TEST_LOG: logFile,
+      },
+    })
+
+    expect(result.status).toBe(supported ? 0 : 1)
+    if (!supported) {
+      expect(result.stderr).toContain(
+        'Node.js ^20.19.0 || ^22.13.0 || >=24.0.0 is required.',
+      )
+      expect(readFileSync(logFile, 'utf8')).not.toContain('npm')
+    }
   })
 
   it('uses npm ci when package-lock.json exists', () => {

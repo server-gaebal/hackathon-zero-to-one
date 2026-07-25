@@ -24,7 +24,8 @@ The repository will be published at:
   Actions workflow.
 - Codex and Claude Code receive the same project-specific rapid-prototyping
   skill from one canonical source.
-- `npm test` and `npm run build` work on Node.js 20 or newer.
+- `npm test` and `npm run build` work on the dependency-supported ranges:
+  Node.js 20.19+, Node.js 22.13+, and Node.js 24+.
 
 ## Scope
 

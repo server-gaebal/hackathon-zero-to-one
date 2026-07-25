@@ -19,11 +19,21 @@ require_command npm
 
 node_version="$(node --version)"
 node_version="${node_version#v}"
-IFS='.' read -r node_major node_minor _ <<< "$node_version"
+node_supported=false
 
-if [[ -z "$node_major" || -z "$node_minor" ]] || ((10#$node_major < 20)) || \
-  ((10#$node_major == 20 && 10#$node_minor < 19)); then
-  echo 'Node.js 20.19.0 or newer is required.' >&2
+if [[ "$node_version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+  node_major="${BASH_REMATCH[1]}"
+  node_minor="${BASH_REMATCH[2]}"
+
+  if ((10#$node_major == 20 && 10#$node_minor >= 19)) || \
+    ((10#$node_major == 22 && 10#$node_minor >= 13)) || \
+    ((10#$node_major >= 24)); then
+    node_supported=true
+  fi
+fi
+
+if [[ "$node_supported" != true ]]; then
+  echo 'Node.js ^20.19.0 || ^22.13.0 || >=24.0.0 is required.' >&2
   exit 1
 fi
 
