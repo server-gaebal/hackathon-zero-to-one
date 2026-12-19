@@ -2,7 +2,13 @@
 
 가상 데이터로 두 사용자 흐름을 검증하는 Supabase 백엔드입니다. 일정이 없으면 `memory_config()`는 `disabled`를 반환하고 편지 접수가 닫힙니다. 기존 공개 게시판 `demo_entries`는 사용하지 않습니다.
 
-Google 편지함은 `migrations/`의 090000과 100000 변경 사항을 포함해 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+Google 편지함은 `migrations/`의 20261219120000_session_guards.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+
+## 접근 제한
+
+편지 접근 시 JWT의 Google 제공자, 회원 ID와 세션 ID를 현재 유효한 `auth.sessions` 행과 대조합니다. `delete_my_account`는 해당 세션이 생성된 지 5분 이내일 때만 실행합니다. 토큰 갱신으로 이 시간은 연장되지 않습니다.
+
+계정별로 `demo_mailbox`, `memory_room`의 read와 `memory_notifications`의 설정 조회를 합쳐 분당 120회까지 허용합니다. 만료된 집계는 매시간 정리됩니다. 이 한도는 차단·신고·철회, 테이블 직접 조회와 공개 학교 검색에는 적용하지 않습니다. 직접 편지 조회에는 소유자와 세션을 확인하는 RLS 정책이 적용됩니다.
 
 ## 재방문용 데모 편지함
 

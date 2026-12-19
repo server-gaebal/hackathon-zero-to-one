@@ -37,10 +37,14 @@
 
     <h2>대화와 신고</h2>
     <p>양측이 따로 동의하면 대화가 열립니다. 선택한 문장의 코드와 발신자 구분을 저장합니다. 대화 종료, 차단 또는 신고 시 대화를 닫고 메시지를 지웁니다. 기본 데모의 신고는 연습용입니다. 두 계정 시연에서는 운영팀의 검토를 위해 방 식별자, 신고한 쪽, 사유, 접수 시각과 처리 상태를 연결된 편지가 삭제되거나 시즌이 끝날 때까지 보관합니다.</p>
-    <p>반복 요청을 제한하기 위해 계정별 봉인과 전송 횟수를 1분 단위로 셉니다. 매시간 지난 집계와 보관 기간이 끝난 편지 및 관련 데이터를 삭제합니다.</p>
+    <p>반복 요청을 제한하기 위해 계정별 편지함·대화·알림 조회와 봉인 및 전송 횟수를 1분 단위로 셉니다. 매시간 지난 집계와 보관 기간이 끝난 편지 및 관련 데이터를 삭제합니다.</p>
+
+    <h2>마을과 게임</h2>
+    <p>서버는 IP별 요청을 1분 단위로 집계하고 광장 접속 중 동시 연결 수를 셉니다. 캐릭터 위치와 동작은 같은 공간의 참여자에게 전송됩니다. 게임 서버는 상위 기록과 임의의 플레이어 ID를 메모리에 보관하고 무작위 별명과 점수를 공개합니다.</p>
+    <p>마을 편지, 수집품, 게임 기록과 플레이어 ID는 브라우저에 남습니다. 기기의 사이트 데이터를 지우면 삭제됩니다. 선물 링크에는 편지 내용이 포함됩니다. 기기에서 편지를 지워도 링크를 가진 사람은 읽을 수 있습니다.</p>
 
     <h2>삭제와 공유</h2>
-    <p><strong>편지 철회·삭제</strong>를 선택하면 해당 편지와 비교값, 연결된 대화 및 신고가 삭제됩니다. 다른 편지와 계정은 남습니다. 화면 하단의 <strong>회원 탈퇴</strong>를 확정하면 메리포스트 계정과 연결된 편지 및 대화가 삭제됩니다. Google 계정은 유지됩니다. 로그아웃만으로는 데이터가 삭제되지 않습니다.</p>
+    <p><strong>편지 철회·삭제</strong>를 선택하면 해당 편지와 비교값, 연결된 대화 및 신고가 삭제됩니다. 다른 편지와 계정은 남습니다. 화면 하단의 <strong>회원 탈퇴</strong>를 확정하면 메리포스트 계정과 연결된 편지 및 대화가 삭제됩니다. 탈퇴하려면 같은 Google 계정으로 다시 로그인해 5분 안에 확정해야 합니다. Google 계정은 유지됩니다. 로그아웃만으로는 데이터가 삭제되지 않습니다.</p>
     <p>소원 카드 문구는 기기에서 이미지로 만듭니다. 공유할 때는 직접 선택한 앱으로 이미지가 전달됩니다. 이미 저장하거나 공유한 사본은 탈퇴해도 남을 수 있습니다.</p>
 
     <h2>서비스 제공업체와 문의</h2>
@@ -68,10 +72,14 @@
 
     <h2>Chat and reports</h2>
     <p>Chat requires separate agreement from both sides. We store codes for selected phrases and which side sent each one. Ending, blocking, or reporting closes the chat and clears its messages. Reports in the default demo are simulated. In the two-account test, we keep the room ID, reporting side, reason, time, and review status for team review until either letter is deleted or the season ends.</p>
-    <p>To limit repeated requests, we count seals and sends per account in one-minute windows. An hourly job deletes expired counters, letters, and related records.</p>
+    <p>To limit repeated requests, we count mailbox, chat and notification reads, seals and sends per account in one-minute windows. An hourly job deletes expired counters, letters, and related records.</p>
+
+    <h2>Village and games</h2>
+    <p>We count requests per IP in one-minute windows and track concurrent connections while you are in the plaza. Players in the same area see your avatar’s position and movements. The game server keeps top scores and random player IDs in memory and displays random nicknames and scores.</p>
+    <p>Your browser keeps village letters, collectibles, scores and your player ID until you clear site data. Gift links contain the letter text. Anyone with a link can still read it after you delete the letter on your device.</p>
 
     <h2>Deletion and sharing</h2>
-    <p>Withdrawing a letter deletes that letter, its comparison values, and any linked chat and report. Your other letters and account remain. Confirm <strong>Delete account</strong> at the bottom of the page to remove your Merry Post account and linked letters and chats. Your Google account stays active. Signing out leaves your data in place.</p>
+    <p>Withdrawing a letter deletes that letter, its comparison values, and any linked chat and report. Your other letters and account remain. Confirm <strong>Delete account</strong> at the bottom of the page to remove your Merry Post account and linked letters and chats. Sign in again with the same Google account and confirm within five minutes. Your Google account stays active. Signing out leaves your data in place.</p>
     <p>Your device creates wish card images. When you share a card, the app you select receives the image. Saved or shared copies may remain after account deletion.</p>
 
     <h2>Providers and contact</h2>
@@ -100,10 +108,14 @@
 
     <h2>チャットと通報</h2>
     <p>双方が別途同意するとチャットが始まります。選んだ定型文のコードと送信者の区別を保存します。終了、ブロック、通報をすると会話が閉じ、メッセージが消えます。通常のデモでの通報は練習用です。2アカウント用テストでは運営チームが確認するため、ルーム ID、通報した側、理由、受付時刻と対応状況を、どちらかの手紙が削除されるかシーズンが終わるまで保管します。</p>
-    <p>連続操作を制限するため、アカウントごとに封をした回数と送信回数を1分単位で集計します。毎時、期限を過ぎた集計、手紙と関連データを削除します。</p>
+    <p>連続操作を制限するため、アカウントごとに郵便受け・チャット・通知の照会、封印、送信の回数を1分単位で集計します。毎時、期限を過ぎた集計、手紙と関連データを削除します。</p>
+
+    <h2>村とゲーム</h2>
+    <p>IP アドレスごとにリクエスト数を1分単位で集計し、広場への接続中は同時接続数を数えます。同じ場所にいる人にはキャラクターの位置と動きが表示されます。ゲームサーバーは上位のスコアとランダムなプレイヤー ID をメモリに保持し、ランダムなニックネームとスコアを公開します。</p>
+    <p>村の手紙、収集品、スコアとプレイヤー ID はサイトデータを消去するまでブラウザに残ります。ギフトリンクには手紙の本文が含まれます。端末で手紙を削除してもリンクを持つ人は読めます。</p>
 
     <h2>削除と共有</h2>
-    <p>手紙を取り消すと、その手紙、照合用の値、関連するチャットと通報が削除されます。他の手紙とアカウントは残ります。画面下の<strong>退会</strong>を確定すると、Merry Post のアカウントと関連する手紙や会話が削除されます。Google アカウントは残ります。ログアウトだけではデータは消えません。</p>
+    <p>手紙を取り消すと、その手紙、照合用の値、関連するチャットと通報が削除されます。他の手紙とアカウントは残ります。画面下の<strong>退会</strong>を確定すると、Merry Post のアカウントと関連する手紙や会話が削除されます。退会時は同じ Google アカウントで再度ログインし、5分以内に確定してください。Google アカウントは残ります。ログアウトだけではデータは消えません。</p>
     <p>願いごとカードの画像は端末上で作ります。共有すると、選んだアプリに画像が渡ります。保存済みの画像や共有先のコピーは退会後も残る場合があります。</p>
 
     <h2>利用するサービスとお問い合わせ</h2>
