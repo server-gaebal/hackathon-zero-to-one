@@ -145,7 +145,7 @@ function villageUrl() {
   if (fromVillage && document.referrer) {
     const source = new URL(document.referrer)
     if (source.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(source.hostname)) {
-      return new URL('/index.html', source).href
+      return new URL('/index.html#xpost', source).href
     }
   }
   return '/index.html'

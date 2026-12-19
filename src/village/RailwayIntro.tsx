@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronsRight, Pause, Play, Volume2, VolumeX } from 'lucide-react'
-import { prepareJourney, duration } from './railway'
+import { prepareJourney, duration as reunionDuration, arrivalDuration } from './railway'
 import type { Hero } from './world'
 
 export function Journey({
+  arrival = false,
   hero,
   music,
   onMusic,
   finish,
 }: {
+  arrival?: boolean
   hero: Hero
   music: boolean
   onMusic: () => void
@@ -26,6 +28,7 @@ export function Journey({
     wake.current?.()
   }
   useEffect(() => {
+    const duration = arrival ? arrivalDuration : reunionDuration
     const target = canvas.current!
     const overlay = dialog.current!
     overlay.showModal()
@@ -40,7 +43,7 @@ export function Journey({
     }
     resize()
     window.addEventListener('resize', resize)
-    prepareJourney(target, hero)
+    prepareJourney(target, hero, arrival)
       .then((paint) => {
         if (cancelled) return
         let time = 0,
@@ -75,13 +78,24 @@ export function Journey({
       window.removeEventListener('resize', resize)
       overlay.close()
     }
-  }, [hero])
+  }, [hero, arrival])
   return (
-    <dialog className="v-journey" ref={dialog} onCancel={finish} aria-label="크리스마스역에서 재회역으로 가는 열차 여행">
+    <dialog
+      className="v-journey"
+      ref={dialog}
+      onCancel={finish}
+      aria-label={
+        arrival ? '크리스마스역에 도착하는 성탄 특급' : '크리스마스역에서 재회역으로 가는 열차 여행'
+      }
+    >
       <canvas
         ref={canvas}
         tabIndex={-1}
-        aria-label={`크리스마스역에서 성탄 특급을 탄 ${hero === 'sol' ? '솔이가 재회역에서 준이와' : '준이가 재회역에서 솔이와'} 만나 서로를 안아요.`}
+        aria-label={
+          arrival
+            ? `${hero === 'sol' ? '솔이' : '준이'}가 눈 내리는 크리스마스역에 도착해 열차에서 내려 손을 흔들어요.`
+            : `크리스마스역에서 성탄 특급을 탄 ${hero === 'sol' ? '솔이가 재회역에서 준이와' : '준이가 재회역에서 솔이와'} 만나 서로를 안아요.`
+        }
       />
       <footer>
         <button onClick={toggle} aria-label={paused ? '재생' : '일시 정지'}>

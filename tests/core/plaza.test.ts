@@ -19,6 +19,7 @@ describe('plaza', () => {
     for (const bad of [
       { place: 'unknown' },
       { place: 'post' },
+      { place: 'xpost' },
       { hero: 'deer' },
       { pose: 'walk9' },
       { pose: '../x' },
