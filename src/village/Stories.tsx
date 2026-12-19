@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   ThumbsUp,
   ThumbsDown,
   Heart,
@@ -23,6 +25,7 @@ type Story = Reply & {
   sample: boolean
   created: number
 }
+const pageSize = 4
 const topics = ['그리움', '미안해', '고마워', '재회 후기']
 const examples: Story[] = seeds.map((s, i) => ({
   ...s,
@@ -57,6 +60,7 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
   const [popular, sortPopular] = useState(false)
   const [filter, choose] = useState('전체')
   const [page, show] = useState('list')
+  const [listPage, setListPage] = useState(1)
   const [topic, setTopic] = useState(topics[0])
   const [body, write] = useState('')
   const [title, setTitle] = useState('')
@@ -71,11 +75,18 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
     (s) => filter === '전체' || s.category === filter || (filter === '내 글' && s.mine),
   )
   if (popular) list.sort((a, b) => b.up - b.down - (a.up - a.down))
+  const pageCount = Math.max(1, Math.ceil(list.length / pageSize))
+  const firstNumber = Math.max(1, Math.min(listPage - 1, pageCount - 2))
   const listScroll = useRef(0)
+  function turn(number: number) {
+    listScroll.current = 0
+    setListPage(number)
+  }
   useLayoutEffect(() => {
+    if (listPage > pageCount) turn(pageCount)
     const dialog = pane.current?.closest('dialog')
     if (dialog) dialog.scrollTop = page === 'list' ? listScroll.current : 0
-  }, [page])
+  }, [page, listPage, pageCount, filter, popular])
   function go(next: string) {
     if (page === 'list') listScroll.current = pane.current?.closest('dialog')?.scrollTop ?? 0
     show(next)
@@ -105,6 +116,7 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
       setStories(data.stories)
       online(true)
       if (payload?.action === 'write') {
+        turn(1)
         choose('전체')
         sortPopular(false)
         write('')
@@ -179,52 +191,101 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
             <span>다시 만난다면, 어떤 말을 건넬래?</span>
             {findButton}
           </div>
-          <div className="story-filters">
-            {['전체', ...topics, '내 글'].map((f) => (
-              <button key={f} aria-pressed={filter === f} onClick={() => choose(f)}>
-                {f}
+          <div className="story-tools">
+            <div className="story-filters">
+              {['전체', ...topics, '내 글'].map((f) => (
+                <button
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => {
+                    choose(f)
+                    turn(1)
+                  }}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+            <div className="story-order">
+              <button
+                aria-pressed={!popular}
+                onClick={() => {
+                  sortPopular(false)
+                  turn(1)
+                }}
+              >
+                최신순
               </button>
-            ))}
-          </div>
-          <div className="story-order">
-            <button aria-pressed={!popular} onClick={() => sortPopular(false)}>
-              최신순
-            </button>
-            <button aria-pressed={popular} onClick={() => sortPopular(true)}>
-              추천순
-            </button>
+              <button
+                aria-pressed={popular}
+                onClick={() => {
+                  sortPopular(true)
+                  turn(1)
+                }}
+              >
+                추천순
+              </button>
+            </div>
           </div>
           <div className="story-stack">
-            {list.map((story) => (
-              <button
-                key={story.id}
-                className="story-paper"
-                data-tone={topics.indexOf(story.category)}
-                onClick={() => go(story.id)}
-              >
-                <span>
-                  <b>{story.category}</b> {story.mine ? '내 글' : story.author} · {stamp(story)}
-                </span>
+            {list.slice((listPage - 1) * pageSize, listPage * pageSize).map((story) => (
+              <button key={story.id} className="story-row" onClick={() => go(story.id)}>
                 <strong>{story.title}</strong>
-                <span className="story-excerpt">{story.body}</span>
-                <span className="story-count">
-                  <ThumbsUp
-                    size={15}
-                    aria-label="따봉"
-                    fill={story.vote === 'up' ? 'currentColor' : 'none'}
-                  />
-                  {story.up}{' '}
-                  <ThumbsDown
-                    size={15}
-                    aria-label="비추"
-                    fill={story.vote === 'down' ? 'currentColor' : 'none'}
-                  />
-                  {story.down} <MessageCircle size={15} />
-                  {story.comments.length}
+                <span className="story-excerpt">{story.body.split(/[\r\n]/, 1)[0]}</span>
+                <span className="story-info">
+                  <b>{story.category}</b>
+                  <span className="story-author">{story.mine ? '내 글' : story.author}</span>
+                  <span>{stamp(story)}</span>
+                  <span className="story-count">
+                    <ThumbsUp
+                      size={14}
+                      aria-label="따봉"
+                      fill={story.vote === 'up' ? 'currentColor' : 'none'}
+                    />
+                    {story.up}
+                    <ThumbsDown
+                      size={14}
+                      aria-label="비추"
+                      fill={story.vote === 'down' ? 'currentColor' : 'none'}
+                    />
+                    {story.down}
+                    <MessageCircle size={14} aria-label="댓글" />
+                    {story.comments.length}
+                  </span>
                 </span>
               </button>
             ))}
           </div>
+          {pageCount > 1 && (
+            <div role="navigation" aria-label="사연 페이지" className="story-pages">
+              <button
+                aria-label="이전 페이지"
+                disabled={listPage === 1}
+                onClick={() => turn(listPage - 1)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+              {Array.from({ length: Math.min(3, pageCount) }, (_, i) => firstNumber + i).map(
+                (number) => (
+                  <button
+                    key={number}
+                    aria-label={number + '페이지'}
+                    aria-current={listPage === number ? 'page' : undefined}
+                    onClick={() => turn(number)}
+                  >
+                    {number}
+                  </button>
+                ),
+              )}
+              <button
+                aria-label="다음 페이지"
+                disabled={listPage === pageCount}
+                onClick={() => turn(listPage + 1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
           {!list.length && <p>아직 사연이 없어. 첫 이야기를 남겨 볼래?</p>}
           {live && (
             <button className="story-post" disabled={busy} onClick={() => go('write')}>
