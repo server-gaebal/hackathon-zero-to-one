@@ -354,10 +354,10 @@ function PostOffice({ reset }: { reset: () => void }) {
         <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
         onBack={() => letter ? refresh() : go('home')}/>
-      : xMatchingEnabled && page === 'room' && owner && room && <Room onViewed={setViewed} initial={room} paired={paired} onInbox={refresh} onHome={home}
-        onSwitch={paired ? undefined : () => switchTo(other)} request={(action, preset, expected) => paired
+      : xMatchingEnabled && page === 'room' && owner && room && <Room actor={actor} onViewed={setViewed} initial={room} paired={paired} onInbox={refresh} onHome={home}
+        onSwitch={paired ? undefined : () => switchTo(other)} request={(action, preset, expected, sender) => paired
         ? requestPaired(owner, action, preset, expected)
-        : requestRoom(owner, actor, action, preset, expected)}/>}
+        : requestRoom(owner, actor, action, preset, expected, sender)}/>}
     </main>
     <footer>
       {xMatchingEnabled && page !== 'questions' && <>{paired ? t('두 계정 시연 · 가상 인물 전용', 'Two-account demo · Fictional details only', '2アカウントのデモ · 架空の人物限定') : t('가상 참여자 데모', 'Fictional participant demo', '架空の参加者によるデモ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}</>}

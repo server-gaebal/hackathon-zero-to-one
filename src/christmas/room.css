@@ -88,19 +88,50 @@
   font: 700 22px/1.2 var(--ds-font);
   color: inherit;
 }
-.memory-room .room-heading button {
-  margin-left: auto;
-  border: none;
-  min-height: 44px;
-  width: 44px;
-  padding: 0;
-  background: #ffffff14;
-  border-radius: 50%;
+.memory-room[data-dual='true'] {
+  width: min(100%, 960px);
 }
-.memory-room .room-heading button:enabled:hover {
-  background: #ffffff30;
+.room-panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.room-pane {
+  min-width: 0;
+}
+.room-pane + .room-pane {
+  border-left: 1px solid #eedfcb;
+}
+.room-pane h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+.world .panel .room-pane h2 {
+  font-size: 17px;
+}
+.room-pane h2 span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 15px;
+  color: white;
+  background: var(--color-sub);
+}
+.room-pane + .room-pane h2 span {
+  background: var(--color-primary);
+}
+.room-privacy {
+  padding: 8px 16px;
+  color: var(--muted);
+}
+.room-compose .error {
+  grid-column: 1 / -1;
 }
 .room-log {
+  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -109,6 +140,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #fff8ed;
+}
+.room-log::-webkit-scrollbar {
+  display: none;
+}
+.room-log .muted {
+  margin: auto;
 }
 .room-log p {
   margin: 0;
@@ -188,6 +225,30 @@
 }
 .memory-room[data-state='connected'] :is(.room-confirm, .room-retry, fieldset > p) {
   padding: 16px;
+}
+@media (max-width: 720px) {
+  .memory-room[data-dual='true'] .room-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .room-pane + .room-pane {
+    border-left: none;
+    border-top: 1px solid #eedfcb;
+  }
+  .memory-room[data-dual='true'] .room-log {
+    height: clamp(128px, 18svh, 200px);
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .room-pane h2 {
+    padding: 6px 12px;
+  }
+  .memory-room[data-dual='true'] .room-compose {
+    padding: 8px 10px;
+  }
+  .memory-room[data-dual='true'] .room-log :is(.mine, .theirs) {
+    padding: 6px 12px;
+    font-size: 15px;
+  }
 }
 @media (max-width: 380px), (max-height: 660px) {
   .room-heading {
