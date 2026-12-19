@@ -89,3 +89,16 @@
   height: 20px;
   background: url('./google-mark.png?no-inline') center / 40px no-repeat;
 }
+
+.question-notice {
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  border-radius: var(--radius-button);
+  background: #eef6f2;
+}
+
+.question-notice a {
+  color: var(--green-700);
+  text-underline-offset: 3px;
+}
