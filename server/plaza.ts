@@ -3,6 +3,7 @@ import type { IncomingMessage, Server } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import type { Duplex } from 'node:stream'
 import { WebSocketServer, WebSocket } from 'ws'
+import { clientIp, perMinute } from './request-limits.js'
 
 type Avatar = {
   place: 'snow' | 'common' | 'camp'
@@ -35,7 +36,9 @@ export function decodeAvatar(text: string): Avatar | null {
 }
 
 // Each instance owns ephemeral positions only. No identity or letter data is relayed.
-export function attachPlaza(server: Server | Http2SecureServer) {
+export function attachPlaza(server: Server | Http2SecureServer, capacity = { perIp: 24, total: 96 }) {
+  const active = new Map<string, number>()
+  const retryUpgrade = perMinute(120)
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 512 })
   type Member = { place: Avatar['place']; row: string }
   const members = new Map<WebSocket, Member>()
@@ -61,7 +64,17 @@ export function attachPlaza(server: Server | Http2SecureServer) {
       client.send('[' + others + ']')
     })
   }
-  function connected(client: WebSocket) {
+  // Join, movement and leave events share one broadcast per room per tick.
+  function schedule(place: Avatar['place']) {
+    dirty.add(place)
+    timer ??= setTimeout(() => {
+      timer = undefined
+      for (const room of dirty) broadcast(room)
+    }, 50)
+  }
+
+  function connected(client: WebSocket, ip: string) {
+    active.set(ip, (active.get(ip) ?? 0) + 1)
     const id = randomUUID()
     let alive = true
     const heartbeat = setInterval(() => {
@@ -78,10 +91,13 @@ export function attachPlaza(server: Server | Http2SecureServer) {
     })
     client.on('error', () => client.terminate())
     client.on('close', () => {
+      const remaining = (active.get(ip) ?? 1) - 1
+      if (remaining > 0) active.set(ip, remaining)
+      else active.delete(ip)
       clearInterval(heartbeat)
       const old = members.get(client)
       members.delete(client)
-      if (old) broadcast(old.place)
+      if (old) schedule(old.place)
     })
     let since = Date.now(),
       count = 0
@@ -104,18 +120,8 @@ export function attachPlaza(server: Server | Http2SecureServer) {
       const row = JSON.stringify({ id, ...player })
       if (old?.row === row) return
       members.set(client, { place: player.place, row })
-      if (old?.place !== player.place) {
-        if (old) broadcast(old.place)
-        broadcast(player.place)
-        return
-      }
-      // Coalesce movement for a whole room, while membership changes bypass this wait.
-      if (members.size === 1) return
-      dirty.add(player.place)
-      timer ??= setTimeout(() => {
-        timer = undefined
-        for (const room of dirty) broadcast(room)
-      }, 50)
+      if (old && old.place !== player.place) schedule(old.place)
+      if (old?.place !== player.place || members.size > 1) schedule(player.place)
     })
   }
 
@@ -123,11 +129,20 @@ export function attachPlaza(server: Server | Http2SecureServer) {
     // Leave HMR and any unrelated upgrades to Vite.
     if (request.url?.split('?')[0] !== '/api/plaza') return
     const origin = request.headers.origin
-    if (origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.host)) {
-      socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
+    const host = request.headers.host
+    const local = process.env.VERCEL !== '1'
+    const allowed = origin === 'https://' + host || (local && (!origin || origin === 'http://' + host))
+    if (!host || !allowed) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
       return
     }
-    sockets.handleUpgrade(request, socket, head, connected)
+    const ip = clientIp(request)
+    const retry = retryUpgrade(ip)
+    if (retry || sockets.clients.size >= capacity.total || (active.get(ip) ?? 0) >= capacity.perIp) {
+      socket.end('HTTP/1.1 429 Too Many Requests\r\nRetry-After: ' + (retry || 5) + '\r\nConnection: close\r\n\r\n')
+      return
+    }
+    sockets.handleUpgrade(request, socket, head, (client) => connected(client, ip))
   }
   server.on('upgrade', upgrade)
   server.once('close', () => {
