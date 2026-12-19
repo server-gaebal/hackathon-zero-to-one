@@ -37,3 +37,17 @@ it('keeps the viewer’s perspective when sending from the other demo panel', as
   ] })
   await expect(requestRoom('one', 'A', 'read', undefined, 'another')).rejects.toThrow()
 })
+
+it('matches the same building across floors but keeps different branches distinct', async () => {
+  rpc.mockResolvedValue({ data: { letters: {}, room: { state: 'unavailable' } } })
+  async function seal(actor: 'A' | 'B', detail: string) {
+    const answers = exampleAnswers(actor)
+    answers.meetingPlace = { type: 'work', detail }
+    await sealLetter('one', actor, answers)
+    return rpc.mock.lastCall![1].command.fingerprint
+  }
+  const original = await seal('A', '그린팩토리')
+  expect(await seal('B', '그린팩토리2층')).toBe(original)
+  expect(await seal('B', '네이버 그린 팩토리 2층 카페')).toBe(original)
+  expect(await seal('B', '그린팩토리 2호점')).not.toBe(original)
+})

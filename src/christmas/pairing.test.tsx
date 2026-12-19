@@ -75,3 +75,21 @@ it('does not seal answers under a different session', async () => {
   await expect(sealPaired(owner, exampleAnswers('A'))).rejects.toThrow()
   expect(rpc).not.toHaveBeenCalled()
 })
+
+it('seals the canonical meeting place without changing the answers on screen', async () => {
+  account(owner)
+  const input = exampleAnswers('A')
+  input.meetingPlace = { type: 'work', detail: 'NAVER Green Factory 2층' }
+  const row = {
+    owner_id: owner, sealed_at: '2026-12-22T00:00:00Z',
+    answers: { self: { name: '김**' }, partner: { name: '이**' }, meetingPlace: { type: 'work' } },
+  }
+  from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: () => ({ data: row }) }) }) })
+  rpc.mockReturnValue({ setHeader: () => ({ data: { state: 'unavailable' } }) })
+  await sealPaired(owner, input)
+  expect(rpc).toHaveBeenCalledWith('seal_memory', {
+    answers: { ...input, meetingPlace: { type: 'work', detail: '그린팩토리' } },
+    adult: true, processing: true, reconnect: true,
+  })
+  expect(input.meetingPlace.detail).toBe('NAVER Green Factory 2층')
+})
