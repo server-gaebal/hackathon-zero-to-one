@@ -5,7 +5,7 @@ do $test$
 declare
   account uuid := gen_random_uuid();
   outsider uuid := gen_random_uuid();
-  claims jsonb := jsonb_build_object('sub',account,'app_metadata',jsonb_build_object('provider','google'));
+  claims jsonb := jsonb_build_object('sub',account,'session_id',account,'app_metadata',jsonb_build_object('provider','google'));
   a jsonb := jsonb_build_object('owner',account,'actor','A');
   b jsonb := a || '{"actor":"B"}';
   seal jsonb := jsonb_build_object('action','seal','consentVersion','2026-12-19','self','김**','partner','이**','place','cafe',
@@ -19,6 +19,7 @@ begin
   assert not has_function_privilege('anon','public.demo_mailbox(jsonb)','execute');
   assert not has_table_privilege('authenticated','memory_private.demo_mailboxes','select,insert,update,delete');
   insert into auth.users(id) values (account),(outsider);
+  insert into auth.sessions(id,user_id,created_at) values(account,account,now()),(outsider,outsider,now());
   set local role authenticated;
   perform set_config('request.jwt.claim.sub',account::text,true);
   perform set_config('request.jwt.claims',(claims - 'app_metadata')::text,true);
@@ -47,7 +48,7 @@ begin
   assert state->'duplicate' = 'true' and state #> '{letters,A}' = letter;
 
   perform set_config('request.jwt.claim.sub',outsider::text,true);
-  perform set_config('request.jwt.claims',(claims || jsonb_build_object('sub',outsider))::text,true);
+  perform set_config('request.jwt.claims',(claims || jsonb_build_object('sub',outsider,'session_id',outsider))::text,true);
   assert public.demo_mailbox(a || jsonb_build_object('owner',outsider))->'letters' = '{}';
   begin
     perform public.demo_mailbox(a);
