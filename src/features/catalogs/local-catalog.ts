@@ -3,7 +3,7 @@ export function key(text: string) {
 }
 
 // Concurrent inputs share the load, but never share the user's query or cancellation.
-export function catalog<T>(file: 'schools.json' | 'jobs.json', prepare: (data: unknown) => T) {
+export function catalog<T>(file: 'schools.json' | 'jobs.json' | 'places.json', prepare: (data: unknown) => T) {
   let pending: Promise<T> | undefined
   return async (signal?: AbortSignal) => {
     signal?.throwIfAborted()

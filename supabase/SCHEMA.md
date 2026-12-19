@@ -4,7 +4,7 @@
 
 대상은 **A형, 사귀고 헤어진 사이**다. 한 계정이 편지 한 통을 봉인하면 DB는 본인에게 보여 줄 요약과 매칭에 쓸 비교값을 분리해 저장한다. 마감 후 배정 작업이 두 사람의 동의를 기다리는 방을 만든다. 상대의 계정 ID나 점수는 클라이언트에 전달하지 않는다.
 
-기준 버전은 [기본 스키마](migrations/20261219030000_memory.sql)에 [교차 검증 마이그레이션](migrations/20261219040000_red_letter_scoring.sql)부터 [보수형 배정](migrations/20261219070000_conservative_red_matching.sql)까지 적용한 상태다. 같은 이름의 함수는 나중 마이그레이션의 정의가 유효하다. 초록 편지와 템플릿 게시판 `public.demo_entries`는 이 흐름에 참여하지 않는다.
+기준 버전은 [기본 스키마](migrations/20261219030000_memory.sql)에 [교차 검증 마이그레이션](migrations/20261219040000_red_letter_scoring.sql)부터 [장소 분리](migrations/20261219080000_structured_places.sql)까지 적용한 상태다. 같은 이름의 함수는 나중 마이그레이션의 정의가 유효하다. 초록 편지와 템플릿 게시판 `public.demo_entries`는 이 흐름에 참여하지 않는다.
 
 [학교·직군 추천](SCHOOLS.md)은 브라우저에서 정적 JSON을 검색한다. 기존 학교 참조 테이블과 조회 RPC도 남아 있다. 아래 매칭 테이블과 외래 키로 연결하지 않고, 선택한 표준값만 기존 학교명 입력으로 전달한다.
 
@@ -41,7 +41,7 @@ erDiagram
 | 열 | 타입 | 제약과 의미 |
 | --- | --- | --- |
 | singleton | boolean | PK, 기본 true, true만 허용 |
-| questions | jsonb | 비어 있지 않은 placeTypes 배열 필수. 기본 8개 코드는 [API 문서](README.md) 참조 |
+| questions | jsonb | 비어 있지 않은 placeTypes 배열 필수. 기본 9개 코드는 [API 문서](README.md) 참조 |
 | closes_at | timestamptz | 이 시각부터 등록 불가, 배정 가능 |
 | opens_at | timestamptz | closes_at 이상. 배정이 끝나고 이 시각을 지나야 결과 조회 가능 |
 | matched_at | timestamptz | NULL 허용. 첫 배정 트랜잭션이 기록하는 시각. 생성된 방이 0개여도 기록 |
@@ -70,7 +70,9 @@ erDiagram
 | self_token, partner_token | bytea | 각자 name을 비교용으로 마스킹한 뒤 HMAC |
 | self_birth, partner_birth | bytea | 각각 필수인 birthday의 MM-DD를 HMAC. 02-29 허용 |
 | self_role, partner_role | bytea | 각각 occupation.type과 학교명 또는 직업명인 occupation.name을 묶어 HMAC |
-| place_token | bytea | meetingPlace.type과 detail을 묶어 HMAC |
+| place_token | bytea | 구조형은 유형, 상세형은 유형과 detail을 묶어 HMAC |
+| place_structured | boolean | 구조형 여부. 기존 행은 false |
+| place_region_token / place_name_token / place_branch_token | bytea, nullable | [지역·상호·지점](PLACES.md)별 HMAC. 미입력은 NULL |
 | age_direction | smallint | partner.ageRelation이 older면 +1, same이면 0, younger면 −1 |
 | started_at | date | relationship.startedAt. 일자가 없으면 해당 월 1일을 저장 |
 | month_only | boolean | YYYY-MM 입력만 true. 실제 1일과 구분 |
@@ -122,7 +124,7 @@ erDiagram
 | memory_letters | 불가 | 만료 전 본인 조회, 본인 삭제 | 만료 정리 |
 | seal_memory(), memory_room() | 불가 | 실행 | 검증 |
 | memory_private 테이블 4개 | 불가 | 직접 접근 불가 | 배정·운영 |
-| red_score(), assign_pairs(), purge_expired() | 불가 | 불가 | 내부 계산·배정·삭제 |
+| place_component(), place_score(), red_score(), assign_pairs(), purge_expired() | 불가 | 불가 | 내부 계산·배정·삭제 |
 
 여섯 테이블 모두 RLS가 켜져 있다. 공개 RPC는 호출자 권한으로 실행한다. 인증 역할은 내부 스키마 사용 및 `seal_a()`, `exchange()` 실행 권한을 가진다. 두 내부 함수는 소유자 권한으로 실행하며 세션 사용자와 일정, 방 소속을 확인한다. `memory_private`를 Data API 노출 목록에 추가하지 않는다.
 

@@ -75,7 +75,7 @@ begin
     jsonb_set(answers_a,'{relationship,durationYears}','null'),
     answers_a #- '{self,occupation,name}',
     jsonb_set(answers_a,'{partner,occupation,name}','"  "'),
-    answers_a #- '{meetingPlace,detail}',
+    answers_a #- '{meetingPlace,type}',
     jsonb_set(answers_a,'{partner,ageRelation}','"unknown"'),
     jsonb_set(answers_a,'{relationship,startedAt}','"2023-02-29"'),
     jsonb_set(answers_a,'{relationship,durationMonths}','12'),

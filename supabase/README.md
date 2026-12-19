@@ -50,7 +50,7 @@
       "ageRelation": "older",
       "birthday": "02-29"
     },
-    "meetingPlace": { "type": "cafe", "detail": "가상점" },
+    "meetingPlace": { "type": "cafe", "region": "서울 홍대입구역", "name": "가상카페" },
     "relationship": {
       "startedAt": "2023-04-12",
       "durationYears": 1,
@@ -66,14 +66,14 @@
 | 순서 | answers 경로 | 필수 입력 |
 | --- | --- | --- |
 | Q1 | self.name, partner.name | 본인과 상대 이름 각 1~80자. 입력 원문은 본인에게도 다시 반환하지 않습니다. |
-| Q2 | meetingPlace.type, meetingPlace.detail | `questions.placeTypes`에서 유형을 선택하고 세부 장소 1~160자를 입력합니다. |
+| Q2 | meetingPlace | 유형 필수. 카페·술집·식당·직장·기타는 지역과 상호 등 선택 입력. [장소 표준화 규칙](PLACES.md) 참고. |
 | Q3 | self.occupation, partner.occupation | 두 사람 각각 `type`과 `name`이 필요합니다. `student`는 당시 학교명, `job`은 당시 직업명 1~120자입니다. |
 | Q4 | partner.ageRelation | 나를 기준으로 상대가 연상이면 `older`, 동갑이면 `same`, 연하면 `younger`입니다. |
 | Q5 | relationship.startedAt | 연인이 된 날짜 `YYYY-MM-DD` 또는 일자를 모르면 `YYYY-MM`을 받습니다. 시간대 변환 없이 전송합니다. UTC 기준 미래 날짜는 거부합니다. |
 | Q6 | relationship.durationYears, relationship.durationMonths | 0 이상 정수 년과 0~11 정수 개월을 받습니다. 1년 2개월은 총 14개월로 저장합니다. 한 달 미만은 둘 다 0, 기억나지 않으면 둘 다 null로 전송합니다. |
 | Q7 | self.birthday, partner.birthday | 본인·상대 생일 모두 `MM-DD` 필수입니다. 02-29는 허용하고 출생 연도는 거부합니다. |
 
-`memory_config()`가 반환하는 `questions`에서 유형과 선택지 코드 목록을 확인하세요. 기본 장소 코드는 `school`, `work`, `cafe`, `restaurant`, `park`, `gathering`, `online`, `other`입니다. 모든 키가 필수이며 목록 밖의 키는 거부합니다. 문자열 길이는 유니코드 NFKC 정규화와 공백 정리 후 계산합니다.
+`memory_config()`가 반환하는 `questions`에서 유형과 선택지 코드 목록을 확인하세요. 기본 장소 코드는 `school`, `work`, `cafe`, `bar`, `restaurant`, `park`, `gathering`, `online`, `other`입니다. Q2의 선택 필드 외에는 모든 키가 필수이며 목록 밖의 키는 거부합니다. 문자열 길이는 유니코드 NFKC 정규화와 공백 정리 후 계산합니다.
 
 성공 시 반환 본문이 없습니다. `error.code`가 `22023`이면 입력과 동의, `42501`이면 인증과 접수 상태, `23505`이면 기존 편지를 확인하세요. 재방문 조회의 `answers`에는 아래 요약만 남습니다. 한 글자 이름은 `*`로 가립니다.
 
@@ -92,7 +92,7 @@
 | 이름 | 본인과 상대가 반대편 응답과 일치하는 방향마다 7.5점 |
 | 생일 | 월일 일치 방향마다 15점 |
 | 학교·직업 | 유형과 명칭이 모두 일치하는 방향마다 15점. 포괄 직군과 세부 직업 간 부분점수 없음 |
-| 장소 | 유형과 세부 장소가 모두 같으면 5점 |
+| 장소 | 구조화 입력은 유형 1점, 지역 2점, 같은 지역 내 상호 2점. 명시한 지점이 서로 다르면 상호 0점. 기존 상세형끼리는 완전 일치 5점 |
 | 상대 나이 | 연상과 연하 또는 동갑과 동갑이면 5점. 둘 다 연상이나 둘 다 연하면 제외 |
 | 시작일 | 동일 10점, 차이 1~3일 8.8점, 4~7일 7.2점, 8~31일 4점. 한쪽이라도 일자를 생략하면 같은 연월일 때만 7.2점 |
 | 기간 | 동일 5점, 차이 1개월 4점, 2~3개월 2.5점. 모르면 0점 |
