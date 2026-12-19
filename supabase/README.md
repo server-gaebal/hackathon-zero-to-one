@@ -2,7 +2,18 @@
 
 가상 데이터로 두 사용자 흐름을 검증하는 Supabase 백엔드입니다. 일정이 없으면 `memory_config()`는 `disabled`를 반환하고 편지 접수가 닫힙니다. 기존 공개 게시판 `demo_entries`는 사용하지 않습니다.
 
-Google 편지함은 `migrations/`의 20261219170000_chat_text.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+Google 편지함은 `migrations/`의 20261219190000_place_vectors.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+
+## 비슷한 장소 찾기
+
+사용자가 검색을 누르면 앱 서버가 장소명만 받아 [multilingual-e5-small](https://huggingface.co/Xenova/multilingual-e5-small)로 384차원 벡터를 만듭니다. Supabase의 `search_place_vectors`는 이 벡터로 공개 장소 목록을 검색합니다. 검색어와 검색 벡터를 테이블에 저장하지 않습니다. 사용자가 직접 고른 표기만 입력란에 반영하며 유사도 점수는 편지 매칭에 쓰지 않습니다.
+
+1. [pgvector 마이그레이션](migrations/20261219190000_place_vectors.sql)을 적용합니다. [권한과 정렬 검증](checks/place_vectors.sql)은 빈 테스트 DB에서 실행합니다.
+2. 저장소 루트에서 `npm run places:model`로 고정된 버전의 모델을 받아 체크섬을 검증합니다. Vercel 빌드는 이 단계를 자동으로 실행합니다.
+3. `node scripts/places/catalog.mjs > places.sql`로 공개 장소와 별칭을 변환합니다. 대상 DB를 확인하고 관리자 권한으로 `psql -v ON_ERROR_STOP=1 -1 -f places.sql`을 실행합니다. HTTP로 적용할 경우 한 요청에 SQL 문 4개 이하로 나눕니다. 생성한 파일은 커밋하지 않습니다.
+4. 로컬에서는 서버 프로세스에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`를 설정하고 `npm run dev`를 실행합니다. 카페 세부 정보에서 `스벅 홍대2호점`을 검색하면 지점이 유지되는지 확인할 수 있습니다.
+
+목록 재실행은 같은 종류·표준명·별칭의 벡터를 갱신합니다. 삭제한 별칭은 DB에서도 별도로 정리합니다. 모델을 바꾸면 같은 버전으로 전체 목록을 다시 생성해야 합니다.
 
 ## X우체국 앱 내 알림
 
