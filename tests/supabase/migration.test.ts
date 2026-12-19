@@ -35,12 +35,11 @@ describe('demo entries migration', () => {
     expect(sql).not.toMatch(/sb_secret_|service_role|privileged[-_ ]key/i)
   })
 
-  it('warns that the default anonymous policies are disposable and can consume quota', () => {
-    const readme = readFileSync(readmePath, 'utf8')
-
-    expect(readme).toContain('any internet user can read and add demo rows')
-    expect(readme).toContain('consume your project quota')
-    expect(readme).toContain('replace the demo policies or pause/delete the project')
+  it('retires the sample board including the separate column grants', () => {
+    const sql = readFileSync(resolve(repositoryRoot, 'supabase/migrations/20261219070000_privacy.sql'), 'utf8')
+    expect(sql).toContain('revoke all on public.demo_entries from public, anon, authenticated')
+    expect(sql).toContain('revoke insert (title, detail) on public.demo_entries from public, anon, authenticated')
+    expect(readFileSync(readmePath, 'utf8')).toContain('supabase/checks/privacy.sql')
   })
 
   it('ignores local Supabase link and branch metadata', () => {
