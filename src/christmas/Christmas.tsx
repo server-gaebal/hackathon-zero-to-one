@@ -1,3 +1,4 @@
+import { MailAlerts } from './MailAlerts'
 import { Account } from './Account'
 import { changeLanguage, locale, t } from './locale'
 import { useEffect, useReducer, useRef, useState } from 'react'
@@ -271,6 +272,10 @@ function PostOffice({ reset }: { reset: () => void }) {
           <p className="muted">{t('봉인일 · ', 'Sealed · ', '封をした日時 · ')}<time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
         </div>
         {notice && <p role="status">{notice}</p>}
+        {paired && import.meta.env.VITE_MEMORY_MAIL === 'true' && owner && season &&
+          season.state !== 'disabled' && season.state !== 'expired' &&
+          <MailAlerts key={owner + letter.sealedAt} owner={owner} sealedAt={letter.sealedAt} busy={busy}
+            accepting={season.mail_enabled === true && season.state !== 'open'} />}
         {!paired && !mailbox.released && <>
           <p>{t('12월 25일 0시 공개 · 한국 시간', 'Opens at midnight on December 25 KST', '12月25日午前0時に公開 · 韓国時間')}</p>
           <Countdown />
