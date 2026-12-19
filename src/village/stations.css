@@ -34,20 +34,25 @@
   background: #ffedcb;
   box-shadow: 0 3px #dbb984;
 }
-.v-map svg {
-  color: #237057;
-  width: 30px;
-  height: 30px;
+.v-map a {
+  overflow: hidden;
+  padding-top: 4px;
 }
-.v-map a[href='#xpost'] svg {
-  color: #bd332a;
+.v-map img {
+  display: block;
+  width: calc(100% - 4px);
+  border-radius: 16px 16px 7px 7px;
+  height: clamp(68px, 15vh, 125px);
+  object-fit: cover;
+  object-position: center 40%;
 }
-.v-map a[href='#camp'] svg {
-  color: #ae4421;
-  fill: #ffbb49;
-}
-.v-map a[href='#snow'] svg {
-  color: #266e9e;
+@media (max-height: 500px) {
+  .village .v-map a {
+    padding: 3px 3px 6px;
+  }
+  .v-map img {
+    height: 14vh;
+  }
 }
 .v-map a:is(:hover, :focus-visible) {
   outline: 3px solid #efaa46;

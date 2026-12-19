@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { art } from './world'
 import { Ranking, submit } from './Ranking'
 import { Camera, X } from 'lucide-react'
 
@@ -17,64 +18,76 @@ function start() {
 }
 type Snow = ReturnType<typeof start>
 
-function paint(ctx: CanvasRenderingContext2D, game: Snow) {
+type Artwork = { field: HTMLImageElement; popo: HTMLImageElement }
+
+function paint(ctx: CanvasRenderingContext2D, game: Snow, artwork: Artwork | null) {
   const { stage, collected, x, y, angle } = game
   ctx.setTransform(2, 0, 0, 2, 0, 0)
-  const sky = ctx.createLinearGradient(0, 0, 0, 420)
-  sky.addColorStop(0, '#284971')
-  sky.addColorStop(0.42, '#87b2d9')
-  sky.addColorStop(0.43, '#e3f6ff')
-  sky.addColorStop(1, '#b6d4ed')
-  ctx.fillStyle = sky
+  ctx.fillStyle = '#94b5d5'
   ctx.fillRect(0, 0, 620, 420)
+  if (artwork) {
+    ctx.drawImage(artwork.field, -50, 0, 720, 420)
+    if (stage < 2) {
+      ctx.fillStyle = '#2f406d66'
+      ctx.fillRect(0, 0, 620, 420)
+    }
+  }
   function dot(x: number, y: number, r: number, color: string | CanvasGradient) {
     ctx.fillStyle = color
     ctx.beginPath()
     ctx.arc(x, y, r, 0, 7)
     ctx.fill()
   }
-  dot(505, 54, 32, '#fff1ba')
-  for (let i = 0; i < 8; i++) {
-    const x = i * 90
-    for (let j = 0; j < 3; j++) {
-      const base = 190 - j * 32
-      ctx.fillStyle = i % 2 ? '#386e76' : '#23505d'
-      ctx.beginPath()
-      ctx.moveTo(x - 65 + j * 12, base)
-      ctx.lineTo(x, base - 85)
-      ctx.lineTo(x + 65 - j * 12, base)
-      ctx.fill()
-    }
+  function shadow(x: number, y: number, r: number) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(1, 0.24)
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
+    shade.addColorStop(0, '#17244998')
+    shade.addColorStop(0.65, '#2b305875')
+    shade.addColorStop(1, '#36477600')
+    dot(0, 0, r, shade)
+    ctx.restore()
   }
-  for (let i = 0; i < 55; i++) dot((i * 137) % 620, (i * 71) % 215, 1 + (i % 3), '#ffffffce')
+  if (stage === 2 && artwork) {
+    shadow(310, 382, 154)
+    ctx.drawImage(artwork.popo, 110, 5, 400, 400)
+    for (let i = 0; i < 87; i++) {
+      const px = (i * 137) % 620
+      const py = (i * 71) % 420
+      if (Math.hypot(px - 310, py - 166) > 97) dot(px, py, 0.9 + (i % 4) * 0.62, '#ffffffbb')
+    }
+    return
+  }
   function ball(x: number, y: number, r: number) {
     const shade = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r)
     shade.addColorStop(0, 'white')
-    shade.addColorStop(0.73, '#eefaff')
-    shade.addColorStop(1, '#90b5df')
+    shade.addColorStop(0.46, '#fcf9f3')
+    shade.addColorStop(0.83, '#c2d5ef')
+    shade.addColorStop(1, '#87a1c6')
     dot(x, y, r, shade)
   }
   if (stage > 0) {
-    ctx.fillStyle = '#739bc565'
-    ctx.beginPath()
-    ctx.ellipse(310, 375, 120, 21, 0, 0, 7)
-    ctx.fill()
+    shadow(310, 375, 145)
     ball(310, 280, 105)
     for (const y of [255, 295, 335]) dot(310, y, 9, '#57382d')
   }
   if (stage < 2) {
     piles.forEach(([px, py], i) => {
       if (!collected.has(i)) {
-        dot(px, py, 24, '#679ed7')
+        shadow(px, py + 19, 33)
+        dot(px, py, 23, '#fff2c8')
         ball(px, py, 21)
         dot(px - 6, py - 6, 6, 'white')
       }
     })
     const r = 26 + collected.size * (stage ? 6 : 9)
+    shadow(x, y + r * 0.87, r * 1.24)
+    dot(x, y, r + 3, '#e7453f')
+    ball(x, y, r)
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(angle)
-    ball(0, 0, r)
     dot(r * 0.58, 0, r * 0.14, '#accde8')
     dot(-r * 0.42, r * 0.4, r * 0.08, '#accde8')
     ctx.restore()
@@ -114,6 +127,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
   const [ranking, show] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const game = useRef(start())
+  const artwork = useRef<Artwork | null>(null)
   const [count, update] = useState(0)
   useEffect(() => {
     const sheet = dialog.current!
@@ -123,9 +137,21 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
     let frame = 0
     const draw = () => {
       frame = 0
-      paint(ctx, game.current)
+      paint(ctx, game.current, artwork.current)
     }
     draw()
+    const field = new Image()
+    const popo = new Image()
+    field.src = art('snowfield')
+    popo.src = art('popo')
+    let active = true
+    Promise.all([field.decode(), popo.decode()])
+      .then(() => {
+        if (!active) return
+        artwork.current = { field, popo }
+        if (!frame) frame = requestAnimationFrame(draw)
+      })
+      .catch(() => {}) // Keep the procedural snowman playable offline if an image is unavailable.
     function move(x: number, y: number) {
       const state = game.current
       if (state.stage === 2) return
@@ -188,6 +214,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
     node.addEventListener('keydown', key)
     node.focus()
     return () => {
+      active = false
       sheet.close()
       cancelAnimationFrame(frame)
       node.removeEventListener('pointerdown', roll)
@@ -221,6 +248,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
           <button
             className="v-primary"
             onClick={() => {
+              paint(canvas.current!.getContext('2d')!, game.current, artwork.current)
               const a = document.createElement('a')
               a.href = canvas.current!.toDataURL()
               a.download = '눈사람-포포.png'
@@ -235,7 +263,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
               game.current = start()
               show(false)
               update(0)
-              paint(canvas.current!.getContext('2d')!, game.current)
+              paint(canvas.current!.getContext('2d')!, game.current, artwork.current)
               canvas.current!.focus()
             }}
           >

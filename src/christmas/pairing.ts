@@ -5,7 +5,7 @@ import type { Action, RoomState } from './Room'
 
 export type Season =
   | { state: 'disabled'; opens_at?: never; expires_at?: never }
-  | { state: 'collecting' | 'sealed' | 'open' | 'expired'; opens_at: string; expires_at: string; mail_enabled?: boolean }
+  | { state: 'collecting' | 'sealed' | 'open' | 'expired'; opens_at: string; expires_at: string; mail_enabled?: boolean; questions?: { ageGapMax?: number } }
 
 export async function readSeason() {
   if (!client) throw new Error('Missing configuration')

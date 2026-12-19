@@ -19,18 +19,11 @@
   position: absolute;
   top: var(--level);
   translate: -50% -50%;
-  width: 8.8em;
-  height: 4.55em;
-  padding: 0.25em;
-  border-radius: 0.68em;
-  background: linear-gradient(#cd8751, #884124);
-  border: 0.15em solid #6e3925;
-  box-shadow:
-    inset 0 0.12em #ffd18e,
-    0 0.22em #562c22,
-    0 0.36em 0.46em #39213c44;
+  width: min(10.75em, 35vw);
+  aspect-ratio: 8 / 5.6;
   pointer-events: auto;
-  isolation: isolate;
+  filter: drop-shadow(0 4px 4px #34203044);
+  container-type: inline-size;
 }
 .v-board.left {
   left: calc(50% - var(--spread));
@@ -40,66 +33,69 @@
   left: calc(50% + var(--spread));
   rotate: 2deg;
 }
-.v-board::before {
-  content: '';
+.board-stand {
   position: absolute;
-  inset: -0.32em -0.08em auto;
-  height: 0.5em;
-  background: #fffef9;
-  border-radius: 0.64em 0.85em 0.23em 0.36em;
-  box-shadow:
-    0 0.11em #d4e8ff,
-    0 0.18em 0.2em #51262244;
-}
-.v-board::after {
-  content: '';
-  position: absolute;
-  top: 105%;
-  width: 5.9em;
-  height: 1.35em;
-  background:
-    linear-gradient(90deg, #773e21, #b97a4c 60%, #794022 90%) left/ 0.55em 100% no-repeat,
-    linear-gradient(90deg, #773e21, #b97a4c 60%, #794022 90%) right/ 0.55em 100% no-repeat;
-  border-bottom: 0.18em solid #65402f40;
-  border-radius: 0.1em 0.1em 0.3em 0.3em;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 .board-face {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.42em;
+  justify-content: space-around;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 6.6 / 3.25;
+  color: #fffbea;
+  background: var(--paint);
+  text-shadow: 0 2px 3px #280e3466;
+}
+.v-board .board-face {
+  position: absolute;
+  width: 82.4%;
+  left: 8.8%;
+  top: 14.2%;
+  border-radius: 3%;
+}
+.board-face img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(#ffffff15, #00000018), var(--paint);
-  color: #fff8df;
-  border: 0.09em solid #ffe7a9;
-  box-shadow: inset 0 0.13em 0.25em #35172e33;
-  border-radius: 0.38em;
-  text-shadow: 0 0.1em 0.12em #250e3544;
+  object-fit: cover;
 }
 .board-face svg {
-  width: 1.65em;
-  height: 1.65em;
-  color: #ffdd85;
+  width: 25%;
+  height: auto;
+  margin-right: 50%;
 }
 .board-face > span {
-  font-size: 1.55em;
-  line-height: 1.14;
+  position: absolute;
+  right: 1.5%;
+  width: 45%;
+  text-align: center;
+  font-size: 13.6cqw;
+  line-height: 1.3;
 }
 .board-face small {
   display: block;
-  font-size: 0.59em;
-  color: #fff6db;
+  font-size: 7.1cqw;
+  white-space: nowrap;
+  color: #ffebbf;
 }
 .board-tag {
   position: absolute;
-  bottom: -0.84em;
-  border-radius: 1em;
-  color: #ffeaca;
-  font-size: max(10px, 0.7em);
-  background: #693821;
-  padding: 0.12em 0.52em;
-  border: 1px solid #d99e60;
+  top: 77%;
+  translate: 0 -50%;
+  color: #fff0d4;
+  font-size: max(10px, 6cqw);
+  line-height: 1;
+}
+.v-promotion .board-face {
+  border-radius: 16px;
+  box-shadow: 0 4px #663921;
 }
 .v-promotion > small {
   color: #92603c;
@@ -135,7 +131,7 @@
     --level: 35%;
   }
   .village[data-place='snow'] .v-billboards {
-    --level: 31%;
+    --level: 25%;
   }
   .village[data-place='snow'] .v-board:only-child {
     left: 50%;
@@ -160,13 +156,13 @@
 
 @media (max-width: 575px) {
   .village .v-billboards {
-    --level: max(195px, 25%);
+    --level: max(193px, 25%);
   }
   .village[data-place='camp'] .v-billboards {
     --level: max(195px, 35%);
   }
   .village[data-place='snow'] .v-billboards {
-    --level: max(158px, 31%);
+    --level: max(158px, 25%);
   }
 }
 @media (min-width: 761px) and (min-height: 561px) {

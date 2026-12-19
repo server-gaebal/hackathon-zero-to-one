@@ -26,6 +26,7 @@ async function comparisonKey(owner: string, actor: Actor, input: Answers) {
   const age = { older: 1, younger: -1, same: 0 }[partner.ageRelation]
   const fields = [
     owner, ...(actor === 'A' ? people : people.reverse()).flat(), String(actor === 'A' ? age : -age),
+    ...(partner.ageGap == null ? [] : [String(partner.ageGap)]),
     place.type, place.detail, dates.startedAt, String(dates.durationYears * 12 + dates.durationMonths),
   ].map(v => v.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase())
   const data = new TextEncoder().encode(JSON.stringify(fields))

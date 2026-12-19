@@ -3,60 +3,7 @@ import type { Promotion } from './promotions'
 import { useEffect, useRef } from 'react'
 import { Snowflake } from 'lucide-react'
 import { campWalk } from './campWalk'
-import { paintField } from './snowScenery'
-import { paintPost } from './postScenery'
 import { art, type Hero } from './world'
-
-function snowFriend(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, scarf: string) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(size, size)
-  function oval(x: number, y: number, w: number, h: number, color: string | CanvasGradient) {
-    ctx.beginPath()
-    ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2)
-    ctx.fillStyle = color
-    ctx.fill()
-  }
-  function ball(y: number, r: number) {
-    const snow = ctx.createRadialGradient(-r * 0.4, y - r * 0.48, 0, 0, y, r)
-    snow.addColorStop(0, '#fffcee')
-    snow.addColorStop(0.56, '#f3faff')
-    snow.addColorStop(1, '#aac6e6')
-    oval(0, y, r, r * 0.96, snow)
-  }
-  oval(0.1, 0, 0.77, 0.17, '#4a669849')
-  ctx.strokeStyle = '#704537'
-  ctx.lineCap = 'round'
-  ctx.lineWidth = 0.054
-  for (const d of [-1, 1]) {
-    ctx.beginPath()
-    ctx.moveTo(0.42 * d, -0.64)
-    ctx.lineTo(0.84 * d, -1.03)
-    ctx.moveTo(0.72 * d, -0.92)
-    ctx.lineTo(0.72 * d, -1.08)
-    ctx.stroke()
-  }
-  ball(-0.57, 0.65)
-  for (const y of [-0.68, -0.43]) oval(0, y, 0.054, 0.054, '#613f38')
-  ctx.fillStyle = scarf
-  ctx.beginPath()
-  ctx.roundRect(0.19, -1.04, 0.19, 0.6, 0.07)
-  ctx.fill()
-  oval(0, -1, 0.51, 0.16, scarf)
-  ball(-1.43, 0.51)
-  for (const d of [-1, 1]) {
-    oval(0.17 * d, -1.41, 0.036, 0.055, '#452c29')
-    oval(0.31 * d, -1.3, 0.087, 0.048, '#ffafa1')
-  }
-  oval(0.07, -1.32, 0.14, 0.052, '#ef812d')
-  oval(0, -1.82, 0.44, 0.33, scarf)
-  oval(0.11, -2.15, 0.133, 0.133, '#fff4d6')
-  ctx.fillStyle = '#fff4db'
-  ctx.beginPath()
-  ctx.roundRect(-0.49, -1.87, 0.98, 0.19, 0.08)
-  ctx.fill()
-  ctx.restore()
-}
 
 export function WinterMap({
   hero,
@@ -85,8 +32,28 @@ export function WinterMap({
   useEffect(() => {
     const view = canvas.current!
     const ctx = view.getContext('2d', { alpha: false })!
-    const backdrop = document.createElement('canvas')
-    const sky = backdrop.getContext('2d')!
+    const backdrop = new Image()
+    backdrop.src = art(post ? 'xpost' : 'snowfield')
+    const prints: { x: number; v: number; born: number }[] = []
+    let step = -1,
+      elapsed = 0
+    const glow = document.createElement('canvas')
+    glow.width = glow.height = 96
+    const halo = glow.getContext('2d')!
+    const gradient = halo.createRadialGradient(48, 48, 0, 48, 48, 48)
+    gradient.addColorStop(0, '#ffd27ac0')
+    gradient.addColorStop(0.4, '#ff983e55')
+    gradient.addColorStop(1, '#ff982000')
+    halo.fillStyle = gradient
+    halo.fillRect(0, 0, 96, 96)
+    const lights = [
+      [0, 7.4],
+      [-4.25, 7.36],
+      [4.24, 7.36],
+      [-3.87, 4.2],
+      [3.87, 4.2],
+      [0, 3.49],
+    ]
     const walk = campWalk(
       view,
       () => !state.current.paused,
@@ -109,26 +76,15 @@ export function WinterMap({
       view.width = Math.round(view.clientWidth * ratio)
       view.height = Math.round(view.clientHeight * ratio)
       unit = Math.max(view.width / 23, view.height / 10.6)
-      const u = Math.min(unit, 146)
-      backdrop.width = Math.ceil(24 * u)
-      backdrop.height = Math.ceil(14 * u)
-      if (post) {
-        paintPost(sky, backdrop.width, backdrop.height, u)
-        return
-      }
-      paintField(sky, backdrop.width, backdrop.height, u, 0)
-      for (const [x, v, size, scarf] of [
-        [-4, 1.48, 0.86, '#298264'],
-        [-1.48, 1.5, 1.14, '#c92e39'],
-        [1.58, 1.39, 0.81, '#258272'],
-        [3.9, 1.55, 1.22, '#b83248'],
-      ] as const) {
-        snowFriend(sky, backdrop.width / 2 + x * u, backdrop.height / 2 + (2 - v) * u, u * size, scarf)
-      }
     }
     function draw(now: number) {
       frame = requestAnimationFrame(draw)
       if (now - last < (state.current.paused ? 96 : 16)) return
+      if (!backdrop.naturalWidth) {
+        ctx.fillStyle = '#b5c5e0'
+        ctx.fillRect(0, 0, view.width, view.height)
+        return
+      }
       const dt = Math.min(0.055, (now - last) / 1000)
       last = now
       if (state.current.paused) walk.clear()
@@ -148,6 +104,46 @@ export function WinterMap({
         view.width,
         view.height,
       )
+      const origin = view.width / 2 - player.offset * unit
+      if (!state.current.paused) elapsed += dt
+      if (post) {
+        ctx.fillStyle = '#fff3c2'
+        ctx.font = unit * 0.56 + 'px Jua'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('X우체국', origin, view.height / 2 - 2.68 * unit, 2.65 * unit)
+      } else {
+        ctx.globalCompositeOperation = 'lighter'
+        for (const [x, v] of lights) {
+          ctx.globalAlpha = 0.29 + 0.1 * Math.sin(time * 2.6 + x + v)
+          ctx.drawImage(
+            glow,
+            origin + (x - 0.8) * unit,
+            view.height / 2 + (1.2 - v) * unit,
+            1.6 * unit,
+            1.6 * unit,
+          )
+        }
+        ctx.globalCompositeOperation = 'source-over'
+        if (player.stride !== step) {
+          step = player.stride
+          if (step > 0)
+            prints.push({ x: player.x + (step % 2 === 0 ? 0.105 : -0.105), v: player.v, born: elapsed })
+        }
+        while (prints.length && elapsed - prints[0].born > 3.4) prints.shift()
+        for (const print of prints) {
+          ctx.globalAlpha = 0.31 * (1 - (elapsed - print.born) / 3.4)
+          const x = origin + print.x * unit,
+            y = view.height / 2 + (2 - print.v) * unit
+          for (const dy of [0.027, 0]) {
+            ctx.fillStyle = dy ? '#fffaff' : '#645680'
+            ctx.beginPath()
+            ctx.ellipse(x, y + dy * unit, 0.108 * unit, 0.055 * unit, 0, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
+        ctx.globalAlpha = 1
+      }
       const mailX = view.width / 2 + (0.32 - player.offset) * unit
       const mailY = view.height / 2 - 0.72 * unit
       if (hint.current) {
@@ -176,15 +172,9 @@ export function WinterMap({
       ctx.fill()
     }
     resize()
-    let disposed = false
-    if (post)
-      void document.fonts.ready.then(() => {
-        if (!disposed) resize()
-      })
     window.addEventListener('resize', resize)
     frame = requestAnimationFrame(draw)
     return () => {
-      disposed = true
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', resize)
       walk.close()

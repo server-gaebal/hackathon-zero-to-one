@@ -10,7 +10,10 @@ it('sends only masked summaries and compares reciprocal examples within one acco
   await sealLetter('one', 'A', exampleAnswers('A'))
   await sealLetter('one', 'B', exampleAnswers('B'))
   await sealLetter('two', 'A', exampleAnswers('A'))
-  const [a, b, other] = rpc.mock.calls.map(([, payload]) => payload.command)
+  const different = exampleAnswers('B')
+  different.partner.ageGap = 3
+  await sealLetter('one', 'B', different)
+  const [a, b, other, mismatch] = rpc.mock.calls.map(([, payload]) => payload.command)
   expect(a).toEqual({
     owner: 'one', actor: 'A', action: 'seal', self: '김**', partner: '이**', place: 'cafe',
     fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
@@ -18,4 +21,5 @@ it('sends only masked summaries and compares reciprocal examples within one acco
   })
   expect(a.fingerprint).toBe(b.fingerprint)
   expect(a.fingerprint).not.toBe(other.fingerprint)
+  expect(a.fingerprint).not.toBe(mismatch.fingerprint)
 })

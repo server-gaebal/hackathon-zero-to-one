@@ -17,13 +17,15 @@ export type RoomState =
   | { state: 'connected'; room: string; messages: { mine: boolean; code: keyof typeof phrases }[] }
 
 type Props = {
+  initial?: RoomState
   paired: boolean
   onHome: () => void
+  onSwitch?: () => void
   request: (action?: Action, preset?: string, expected?: string) => Promise<RoomState>
 }
 
-export function Room({ paired, onHome, request }: Props) {
-  const [result, setResult] = useState<RoomState>()
+export function Room({ initial, paired, onHome, onSwitch, request }: Props) {
+  const [result, setResult] = useState<RoomState | undefined>(initial)
   const [status, setStatus] = useState<'ready' | 'loading' | 'error'>('ready')
   const [confirm, setConfirm] = useState<ClosingAction>()
   const [reason, setReason] = useState('wrong_match')
@@ -138,6 +140,9 @@ export function Room({ paired, onHome, request }: Props) {
           )}
         </fieldset>
       )}
+      {!paired && onSwitch && <button disabled={busy} onClick={onSwitch}>
+        {t('상대 입장에서 보기', 'View the other side', '相手の立場で見る')}
+      </button>}
       <button onClick={onHome} disabled={busy}>{t('홈으로 돌아가기', 'Back to home', 'ホームに戻る')}</button>
     </section>
   )

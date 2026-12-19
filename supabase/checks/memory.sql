@@ -14,6 +14,10 @@ declare
   h uuid := gen_random_uuid();
   different_date uuid := gen_random_uuid();
   different_duration uuid := gen_random_uuid();
+  gap_a uuid := gen_random_uuid();
+  gap_b uuid := gen_random_uuid();
+  gap_c uuid := gen_random_uuid();
+  gap_d uuid := gen_random_uuid();
   person uuid;
   payload jsonb;
   summary jsonb;
@@ -46,7 +50,7 @@ begin
   assert not has_any_column_privilege('authenticated','public.memory_letters','INSERT');
   assert not has_function_privilege('anon','public.seal_memory(jsonb,boolean,boolean,boolean)','EXECUTE');
 
-  foreach person in array array[a,b,c,d,e,f,outsider,g,h,different_date,different_duration] loop
+  foreach person in array array[a,b,c,d,e,f,outsider,g,h,different_date,different_duration,gap_a,gap_b,gap_c,gap_d] loop
     insert into auth.users(id) values (person);
     insert into auth.sessions(id,user_id,created_at) values(person,person,now());
   end loop;
@@ -63,6 +67,7 @@ begin
     values (now() + interval '1 hour', now() + interval '1 day', now() + interval '2 days');
   set local role anon;
   assert public.memory_config() ->> 'state' = 'collecting';
+  assert public.memory_config() #> '{questions,ageGapMax}' = '99'::jsonb;
   assert public.memory_config() #>> '{questions,type}' = 'A';
   assert public.memory_config() #> '{questions,placeTypes}' ? 'cafe';
   set local role authenticated;
@@ -79,6 +84,14 @@ begin
   exception when invalid_parameter_value then null;
   end;
   foreach payload in array array[
+    jsonb_set(answers_a,'{partner,ageGap}','0'),
+    jsonb_set(answers_a,'{partner,ageGap}','-1'),
+    jsonb_set(answers_a,'{partner,ageGap}','100'),
+    jsonb_set(answers_a,'{partner,ageGap}','1.5'),
+    jsonb_set(answers_a,'{partner,ageGap}','"2"'),
+    jsonb_set(answers_a,'{partner,ageGap}','null'),
+    jsonb_set(answers_a,'{self,ageGap}','2'),
+    jsonb_set(jsonb_set(answers_a,'{partner,ageRelation}','"same"'),'{partner,ageGap}','1'),
     answers_a #- '{self,name}',
     answers_a #- '{self,occupation,name}',
     jsonb_set(answers_a,'{partner,occupation,name}','"  "'),
@@ -113,6 +126,11 @@ begin
   set local role authenticated;
   for person, payload in values
     (a, answers_a), (b, answers_b),
+    -- Same identities and relationship as a/b. Gap 1 matches, 98 vs 99 does not.
+    (gap_a, jsonb_set(answers_a,'{partner,ageGap}','1')),
+    (gap_b, jsonb_set(answers_b,'{partner,ageGap}','1')),
+    (gap_c, jsonb_set(answers_a,'{partner,ageGap}','98')),
+    (gap_d, jsonb_set(answers_b,'{partner,ageGap}','99')),
     (different_date, jsonb_set(answers_a,'{relationship,startedAt}','"2023-04-13"')),
     (different_duration, jsonb_set(answers_a,'{relationship,durationMonths}','3')),
     (c, jsonb_set(answers_a,'{partner,ageRelation}','"same"')),
@@ -126,7 +144,7 @@ begin
     perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',person,'session_id',person))::text,true);
     perform public.seal_memory(payload,true,true,true);
     select answers into strict summary from public.memory_letters;
-    assert summary::text !~ '김가람|이봄날|작가|가상학교|가상점|다른점';
+    assert summary::text !~ 'ageGap|김가람|이봄날|작가|가상학교|가상점|다른점';
     if person = a then
       assert summary #>> '{self,name}' = '김**';
       assert summary #>> '{partner,name}' = '이**';
@@ -137,17 +155,18 @@ begin
   end loop;
   reset role;
   perform memory_private.purge_expired();
-  assert (select count(*) = 11 from public.memory_letters);
+  assert (select count(*) = 15 from public.memory_letters);
   assert (select bool_and(to_jsonb(fact) - array['owner_id','self_token','partner_token','place_token'] = '{}')
           from memory_private.a_facts fact);
   assert memory_private.assign_pairs() = 0;
   update public.memory_schedule set closes_at = now() - interval '2 hours';
-  assert memory_private.assign_pairs() = 2;
+  assert memory_private.assign_pairs() = 3;
   assert memory_private.assign_pairs() = 0;
   assert public.memory_config() ->> 'state' = 'sealed';
   select id into strict pair_id from memory_private.rooms where a in (first_id,second_id) and b in (first_id,second_id);
   assert exists (select from memory_private.rooms where c in (first_id,second_id) and d in (first_id,second_id));
-  assert (select count(*) = 2 from memory_private.rooms);
+  assert exists (select from memory_private.rooms where gap_a in (first_id,second_id) and gap_b in (first_id,second_id));
+  assert (select count(*) = 3 from memory_private.rooms);
 
   set local role authenticated;
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a,'session_id',a))::text,true);
