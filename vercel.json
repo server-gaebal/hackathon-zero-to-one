@@ -50,7 +50,7 @@
       ]
     },
     {
-      "source": "/carol/:path*",
+      "source": "/carol((?:/.*)?)",
       "headers": [
         {
           "key": "Permissions-Policy",
