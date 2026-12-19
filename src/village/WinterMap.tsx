@@ -1,3 +1,4 @@
+import { actorFrame } from './actors'
 import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
 import { useEffect, useRef, useState } from 'react'
@@ -30,6 +31,7 @@ export function WinterMap({
   onStories?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const actors = useRef<HTMLCanvasElement>(null)
   const controls = useRef<ReturnType<typeof controlSnow> | null>(null)
   const [prompt, setPrompt] = useState({ hint: '눈 굴리기', key: 'E' as string | undefined })
   const [score, setScore] = useState(0)
@@ -52,6 +54,7 @@ export function WinterMap({
   }, [hero, paused, onWrite, onEnter, onLantern, onStories])
   useEffect(() => {
     const view = canvas.current!
+    const actorCanvas = actors.current!
     const ctx = view.getContext('2d', { alpha: false })!
     const backdrop = new Image()
     backdrop.src = art(garden ? 'garden' : post ? 'xpost' : 'snowfield')
@@ -287,37 +290,33 @@ export function WinterMap({
         if (hint.current.style.transform !== transform) hint.current.style.transform = transform
         hint.current.hidden = entering || center < 0 || center > cssWidth
       }
-      if (post && box.naturalWidth && player.v <= 0.2)
+      if (post && box.naturalWidth)
         ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
-      const snowLayer = (behind: boolean) => {
-        if (!game) return
+      if (game) {
         ctx.save()
         ctx.translate(origin, view.height / 2 + 2 * unit)
         ctx.scale(unit, unit)
-        paintSnow(ctx, game, player.v, reduced.matches, behind)
+        paintSnow(ctx, game, reduced.matches)
         ctx.restore()
       }
-      snowLayer(true)
-      player.draw(ctx, state.current.hero, doorway)
-      snowLayer(false)
-      if (post && box.naturalWidth && player.v > 0.2)
-        ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
+      const front = actorFrame(ctx, actorCanvas)
+      player.draw(front, state.current.hero, doorway)
       if (!reduced.matches && !state.current.paused) time += dt
-      ctx.fillStyle = '#ffffffe0'
-      ctx.beginPath()
+      front.fillStyle = '#ffffffe0'
+      front.beginPath()
       for (let i = 0; i < 95; i++) {
         const x = ((i * 0.618 + time * 0.013) % 1) * view.width
         const y = ((i * 0.731 + time * (0.05 + 0.011 * (i % 6))) % 1) * view.height
         const r = unit * (0.008 + (i % 4) * 0.004)
-        ctx.moveTo(x + r, y)
-        ctx.arc(x, y, r, 0, 7)
+        front.moveTo(x + r, y)
+        front.arc(x, y, r, 0, 7)
       }
-      ctx.fill()
+      front.fill()
       if (threshold > 0.23) {
-        ctx.globalAlpha = Math.min(1, (threshold - 0.23) / 0.3)
-        ctx.fillStyle = '#fff2cf'
-        ctx.fillRect(0, 0, view.width, view.height)
-        ctx.globalAlpha = 1
+        front.globalAlpha = Math.min(1, (threshold - 0.23) / 0.3)
+        front.fillStyle = '#fff2cf'
+        front.fillRect(0, 0, view.width, view.height)
+        front.globalAlpha = 1
       }
     }
     resize()
@@ -357,6 +356,8 @@ export function WinterMap({
           <span>사연 게시판</span>
         </button>
       )}
+      {onAd && <Billboards place="snow" boards={boards} onSelect={onAd} />}
+      <canvas ref={actors} className="v-actors" aria-hidden="true" />
       {onEnter && (
         <div className="v-actions">
           <button onClick={() => enter.current()}>
@@ -370,10 +371,9 @@ export function WinterMap({
           X 정보 입력
         </button>
       )}
-      {onAd && <Billboards place="snow" boards={boards} onSelect={onAd} />}
       {piles && (
         <>
-          <SnowControls canvas={canvas} hint={prompt.hint} shortcut={prompt.key}
+          <SnowControls canvas={canvas} actors={actors} hint={prompt.hint} shortcut={prompt.key}
             action={() => controls.current?.action('KeyE')} photo={photo}
             onRank={onRank} onWish={onWish} flying={flying} />
           {score > 0 && <div role="status" className="v-toast">눈사람 완성! · {(score / 1000).toFixed(3)}초</div>}
