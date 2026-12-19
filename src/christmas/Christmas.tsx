@@ -267,7 +267,8 @@ function PostOffice({ reset }: { reset: () => void }) {
       </section> : fromPost && page === 'home' && busy ? <p className="panel" role="status">{t('편지함을 확인하고 있어요…', 'Checking your mailbox…', '郵便箱を確認中…')}</p> : page === 'home' ? <>
         <div className="intro">
           <div className="date"><Mail size={19} />
-            {!xMatchingEnabled ? matchNotice : season?.state === 'expired' ? t('시즌이 끝났어요', 'This season has ended', '今シーズンは終了しました')
+            {!xMatchingEnabled ? matchNotice : season?.state === 'disabled' ? t('X 매칭 접수 전', 'X matching has not opened yet', 'Xマッチング受付前')
+              : season?.state === 'expired' ? t('시즌이 끝났어요', 'This season has ended', '今シーズンは終了しました')
               : t('편지함에서 무료로 매칭 확인', 'Check your mailbox for matches for free', '郵便受けで無料でマッチを確認')}</div>
           <h1>{locale === 'en' ? <>Do you<br/>remember <em>that<br/>moment</em> too?</>
             : locale === 'ja' ? <>あなたも<br/><em>あの日のこと</em>を<br/>思い出してる？</>
