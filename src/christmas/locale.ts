@@ -33,5 +33,5 @@ export function changeLanguage(next: string) {
 
 if (typeof document !== 'undefined') {
   document.documentElement.lang = locale
-  document.title = t('메리포스트 · 크리스마스 기억 편지', 'Merry Post · Christmas Memory Letters', 'Merry Post · クリスマスの思い出の手紙')
+  document.title = t('x-mas · 크리스마스 기억 편지', 'x-mas · Christmas Memory Letters', 'x-mas · クリスマスの思い出の手紙')
 }

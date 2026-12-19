@@ -299,3 +299,37 @@
   .dates > header { text-align: left; }
   .dates > header .date-label { justify-content: flex-start; }
 }
+
+.village.date-showcase {
+  background: #bacbdb url('/village/square.webp') center / cover;
+}
+.village .dates .date-try {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  background: #fff1f1;
+  border: 1px solid #e6a1a2;
+  color: #a12529;
+  border-radius: 14px;
+  text-align: left;
+  white-space: normal;
+  word-break: keep-all;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: none;
+}
+.village .date-try strong { display: block; font-size: 18px; }
+.village .date-try svg { flex: none; }
+.village .date-try svg:last-child { margin-left: auto; }
+.village .dates .date-try:hover { background: #ffe5e6; }
+.village .demo-mail {
+  padding: 14px 16px 2px;
+  border: 1px solid #f2d2cf;
+  border-radius: 16px;
+  color: #98272c;
+  background: #fffbfa;
+}
+.demo-mail strong { display: flex; gap: 6px; align-items: center; justify-content: center; }

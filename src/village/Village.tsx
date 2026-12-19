@@ -25,7 +25,7 @@ import { Campfire } from './Campfire'
 import { CommonSquare } from './CommonSquare'
 import { Garden } from './Garden'
 import { Stories } from './Stories'
-import { Dates } from './Dates'
+import { Dates, DemoMatch } from './Dates'
 import { useWishSky } from '../WishSky'
 import type { SnowPile } from './snow'
 import { Memories, PostOffice } from './PostOffice'
@@ -268,7 +268,7 @@ function Wish({ hero, fly, flying }: {
       )
       ctx.fillStyle = '#f9cf85'
       ctx.font = '32px Jua'
-      ctx.fillText('★  크리스마스 우체국', 66, 526)
+      ctx.fillText('★  x-mas', 66, 526)
       setReady(true)
     })
     return () => {
@@ -297,6 +297,20 @@ function Wish({ hero, fly, flying }: {
   )
 }
 export function Village() {
+  if (new URLSearchParams(location.search).get('demo') === 'date') {
+    const exit = () => location.replace(location.pathname + '#common')
+    return (
+      <main className="village date-showcase">
+        <Sheet close={exit}>
+          <div className="dates"><DemoMatch hero="sol" exit={exit} /></div>
+        </Sheet>
+      </main>
+    )
+  }
+  return <VillageEntry />
+}
+
+function VillageEntry() {
   const [nickname, setNickname] = useState(readNickname)
   const [temporary, setTemporary] = useState(false)
   function chooseName(name: string) {

@@ -337,7 +337,7 @@ function Letter() {
           {start && (
             <>
               <div className="hero">
-                <div className="stamp">✦　MERRY POST　✦</div>
+                <div className="stamp">✦　x-mas　✦</div>
                 <h1>
                   우리의 기억이
                   <br />

@@ -82,7 +82,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
       if (action === 'copy') {
         const url = new URL(publicUrl, window.location.href)
         await navigator.clipboard.writeText(url.origin + url.pathname)
-        setNotice(t('서비스 링크를 복사했어요.', 'Copied the Merry Post link.', 'サービスのリンクをコピーしました。'))
+        setNotice(t('서비스 링크를 복사했어요.', 'Copied the x-mas link.', 'サービスのリンクをコピーしました。'))
         return
       }
       const card = canvas.current
@@ -94,7 +94,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
         setNotice(t('이 브라우저에서는 카드 공유를 지원하지 않아요.', 'This browser cannot share cards.', 'このブラウザではカードを共有できません。'))
         return
       }
-      await navigator.share({ files: [file], title: t('크리스마스 소원 카드', 'Christmas wish card', 'クリスマスの願い事カード') })
+      await navigator.share({ files: [file], title: 'x-mas · ' + t('크리스마스 소원 카드', 'Christmas wish card', 'クリスマスの願い事カード') })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       setNotice(t('요청을 처리하지 못했어요. 브라우저 권한을 확인하고 다시 시도해 주세요.', 'Check your browser permissions and try again.', 'ブラウザの権限を確認して、もう一度お試しください。'))
@@ -138,7 +138,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
               </button>
               <button onClick={() => exportCard('share')}><Share2 size={17} /> {t('카드 공유', 'Share card', 'カードを共有')}</button>
             </div>
-            <button onClick={() => exportCard('copy')}><Copy size={17} /> {t('서비스 링크 복사', 'Copy Merry Post link', 'サービスのリンクをコピー')}</button>
+            <button onClick={() => exportCard('copy')}><Copy size={17} /> {t('서비스 링크 복사', 'Copy x-mas link', 'サービスのリンクをコピー')}</button>
             {premium && <button onClick={() => setPreview(true)}>{t('프리미엄 개인 엽서 보기', 'Preview a premium postcard', 'プレミアムポストカードを見る')}</button>}
           </>
         )}
