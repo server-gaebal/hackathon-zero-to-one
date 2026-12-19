@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { OccupationInput } from './OccupationInput'
 import { Guide } from './Guide'
+import { PlaceSuggestions } from './PlaceSuggestions'
 import { locale, t } from './locale'
 import { ChoiceIcon, DurationPicker, MemoryPair, MemoryTree, MemorySteps, Suggestions } from './MemoryChoices'
 import './questions.css'
@@ -318,6 +319,8 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
         <input maxLength={locationLimit} value={location}
           onChange={e => patch({ location: e.target.value })} placeholder={t('직접 입력', 'Enter details', '直接入力')} />
       </label>}
+      {canMatch && place && !['online', 'gathering', 'introduction'].includes(place) &&
+        <PlaceSuggestions key={place + ':' + location} query={clean(location)} choose={location => patch({ location })} />}
       {fromPost && locale === 'ko' && place && placeDetails[place].length > 0 && <Suggestions
         items={placeDetails[place]} value={location}
         choose={location => patch({location})} />}

@@ -66,6 +66,12 @@
   "functions": {
     "api/carol.ts": {
       "maxDuration": 60
+    },
+    "api/place-search.ts": {
+      "maxDuration": 30,
+      "includeFiles": ".place-model/*",
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**"
     }
-  }
+  },
+  "buildCommand": "node scripts/places/model.mjs && npm run build"
 }
