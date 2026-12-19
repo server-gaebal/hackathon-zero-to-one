@@ -46,7 +46,7 @@ export function readMailbox(owner: string, actor: Actor) {
   return run({ owner, actor, action: 'read' })
 }
 
-// Called only after the adult check, both review consents and verified Google login.
+// The matching consent includes adult confirmation. Sealing also requires processing consent and Google login.
 export async function sealLetter(owner: string, actor: Actor, answers: Answers) {
   const { self, partner, meetingPlace } = answers
   const place = meetingPlace.type === 'other' && meetingPlace.detail.startsWith('지인 소개 · ')
