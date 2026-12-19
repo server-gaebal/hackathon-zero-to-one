@@ -90,12 +90,12 @@ dialog *::-webkit-scrollbar {
   outline-offset: 4px;
 }
 @media (hover: hover) {
-  .village button:hover:not(:disabled) {
+  .village button:hover:not(:disabled, .story-board) {
     scale: 1.045;
     filter: brightness(1.055);
   }
 }
-.village button:active:not(:disabled) {
+.village button:active:not(:disabled, .story-board) {
   scale: 0.96;
 }
 .village button:disabled {

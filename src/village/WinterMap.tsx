@@ -352,7 +352,7 @@ export function WinterMap({
           aria-label="사연 게시판 읽기"
           onClick={onStories}
         >
-          <img src={art('story-board')} alt="" />
+          <img src={art('story-board')} draggable={false} alt="" />
           <span>사연 게시판</span>
         </button>
       )}
