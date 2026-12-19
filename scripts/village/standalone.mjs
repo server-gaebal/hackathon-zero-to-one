@@ -43,6 +43,6 @@ const html = `<!doctype html>
 <!-- ${license} -->
 <style>${css}</style></head>
 <body><div id="root"></div>
-<script type="module">globalThis.villageImages=${JSON.stringify(photos)};\n${js}</script>
+<script type="module">globalThis.villageImages=${JSON.stringify(photos)};globalThis.villageFilm='${data('village/first-snow.mp4', 'video/mp4')}';\n${js}</script>
 </body></html>`
 writeFileSync(destination, html)
