@@ -243,7 +243,7 @@ function PostOffice({ reset }: { reset: () => void }) {
         <Send size={31} color="var(--red)" /> {fromPost ? t('X우체국', 'X Post', 'X郵便局') : 'x-mas'}
       </button>
       <div className="tools">
-        <button className="help" aria-label={t('시연 방법', 'How to try the demo', 'デモの使い方')} onClick={() => help.current?.showModal()}><CircleHelp /></button>
+        <button className="help" aria-label={t('이용 방법', 'How it works', '使い方')} onClick={() => help.current?.showModal()}><CircleHelp /></button>
       </div>
     </header>
     <main key={actor} inert={operation === 'logout'} className={page === 'home' && !inbox ? 'landing' : 'stage'}>
@@ -337,7 +337,7 @@ function PostOffice({ reset }: { reset: () => void }) {
         </>}
         <button disabled={busy} onClick={refresh}>{t('매칭 다시 확인', 'Check for a match again', 'マッチ状況を再確認')}</button>
         {!paired && !mailbox.letters[other] && <>
-          <p className="muted">{t('이 데모에서는 같은 계정으로 상대 입장의 편지도 써야 두 기억을 비교할 수 있어요.', 'For this demo, write the other letter on this account to compare both memories.', 'このデモでは同じアカウントでもう一人の手紙を書くと、二人の思い出を比較できます。')}</p>
+          <p className="muted">{t('같은 계정으로 상대 입장의 편지도 쓰면 두 기억을 비교할 수 있어요.', 'Write the other letter on this account to compare both memories.', '同じアカウントでもう一人の手紙を書くと、二人の思い出を比較できます。')}</p>
           <button className="primary" disabled={busy} onClick={() => switchTo(other)}>{t('상대 입장에서 편지 쓰기', 'Write the other letter', '相手の立場で手紙を書く')}</button>
         </>}
         {owner && room && <MailAlerts key={owner + letter.sealedAt} owner={owner} sealedAt={letter.sealedAt}
@@ -365,7 +365,7 @@ function PostOffice({ reset }: { reset: () => void }) {
         : requestRoom(owner, actor, action, preset, expected, sender)}/>}
     </main>
     <footer>
-      {xMatchingEnabled && page !== 'questions' && <>{paired ? t('두 계정 시연 · 가상 인물 전용', 'Two-account demo · Fictional details only', '2アカウントのデモ · 架空の人物限定') : t('가상 참여자 데모', 'Fictional participant demo', '架空の参加者によるデモ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}</>}
+      {xMatchingEnabled && page !== 'questions' && <>{paired ? t('베타 · 가상 정보만 사용해 주세요', 'Beta · Fictional details only', 'ベータ版 · 架空の情報のみ') : t('한 계정 모드 · 가상 정보만 사용해 주세요', 'Single-account mode · Fictional details only', '1アカウントモード · 架空の情報のみ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}</>}
       <Account owner={owner} busy={busy} logout={logout} reset={reset}/>
       {page === 'home' && <select className="language" aria-label={t('언어 선택', 'Language', '言語を選択')}
         value={locale} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
@@ -380,10 +380,10 @@ function PostOffice({ reset }: { reset: () => void }) {
         <h2>{matchNotice}</h2>
         <p>{t('여섯 가지 기억은 이 기기에만 저장할 수 있어요. 상대에게 전달되지 않아요.', 'Your six memories stay on this device and are not sent to anyone.', '6つの思い出はこの端末にのみ保存され、相手には送られません。')}</p>
       </> : <>
-      <h2>{t('두 사람으로 시연하기', 'Try the demo with two participants', '二人の参加者で試す')}</h2>
+      <h2>{t('X 매칭 참여 방법', 'How to join X matching', 'Xマッチングの参加方法')}</h2>
       {paired ? <ol>
-        <li>{t('두 사람이 서로 다른 Google 계정으로 참여해요.', 'Sign in with two different Google accounts.', 'それぞれ別の Google アカウントでログインします。')}</li>
-        <li>{t('서로의 입장에서 같은 기억을 적고 각각 봉인하세요.', 'Write the same memories from each perspective and seal both letters.', 'それぞれの立場で同じ思い出を書き、封をしてください。')}</li>
+        <li>{t('각자 여섯 가지 질문에 답해 주세요.', 'Each person answers six questions.', 'それぞれ6つの質問に答えてください。')}</li>
+        <li>{t('매칭을 신청하고 각자 본인의 Google 계정으로 로그인해 편지를 봉인하세요.', 'Apply for matching, sign in with your own Google account and seal your letter.', 'マッチングに申し込み、ご自身の Google アカウントでログインして手紙に封をしてください。')}</li>
         <li>{t('편지함에서 매칭을 확인하세요. 두 사람 모두 동의하면 대화할 수 있어요.', 'Check your mailbox for a match. You can chat if both people agree.', '郵便受けでマッチを確認し、二人とも同意するとチャットできます。')}</li>
       </ol> : <ol>
         <li>{t('한 사람의 입장에서 여섯 가지 질문에 답해 주세요.', 'Answer all six questions from one perspective.', '6つの質問に答えてください。')}</li>
