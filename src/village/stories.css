@@ -34,6 +34,15 @@
     width: min(32vw, 16vh);
   }
 }
+@media (max-aspect-ratio: 1/1) and (max-height: 710px) {
+  .village .story-board {
+    top: max(23%, 146px);
+    width: 27vh;
+  }
+  .village[data-place='common'] .v-billboards {
+    --level: max(37%, 214px);
+  }
+}
 @media (max-width: 520px) {
   .village[data-place='post'] .v-actions button,
   .village[data-place='xpost'] .v-actions button {

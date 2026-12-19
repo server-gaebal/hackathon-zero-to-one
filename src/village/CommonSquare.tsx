@@ -491,8 +491,8 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
         const p = residents[greeting]
         bubble({ x: p.x, v: p.v + 2.18 }, p.lines[(count[greeting] - 1) % 2])
       } else if (t - coinAt > 0.86 && t - coinAt < 3.9)
-        bubble({ x: 0, v: 3.24 }, '소원이 꼭 이루어지길!')
-      else if (t < 4.8) bubble({ x: 0, v: 3.24 }, '분수를 눌러 소원 빌기')
+        bubble({ x: 0, v: 3.24 }, width < 460 ? '이뤄져라!' : '소원이 꼭 이루어지길!')
+      else if (t < 4.8) bubble({ x: 0, v: 3.24 }, width < 460 ? '소원 빌기' : '분수를 눌러 소원 빌기')
     }
     resize()
     raf = requestAnimationFrame(render)
