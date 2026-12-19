@@ -19,7 +19,12 @@
         {
           "key": "Cross-Origin-Opener-Policy",
           "value": "same-origin-allow-popups"
-        },
+        }
+      ]
+    },
+    {
+      "source": "/((?!carol(?:/|$)).*)",
+      "headers": [
         {
           "key": "Permissions-Policy",
           "value": "camera=(), microphone=(), geolocation=(), usb=(), payment=()"
@@ -27,7 +32,7 @@
       ]
     },
     {
-      "source": "/((?!alert-checkout[.]html$).*)",
+      "source": "/((?!alert-checkout[.]html$|carol(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -43,6 +48,24 @@
           "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://*.tosspayments.com; object-src 'none'; frame-src https://*.tosspayments.com; script-src 'self' https://js.tosspayments.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.tosspayments.com"
         }
       ]
+    },
+    {
+      "source": "/carol/:path*",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(self), geolocation=(), usb=(), payment=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://*.tosspayments.com; object-src 'none'; frame-src https://*.tosspayments.com; script-src 'self' https://js.tosspayments.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.tosspayments.com; worker-src 'self'"
+        }
+      ]
     }
-  ]
+  ],
+  "functions": {
+    "api/carol.ts": {
+      "maxDuration": 60
+    }
+  }
 }

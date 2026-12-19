@@ -2,7 +2,7 @@ import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
 import { submit } from './Ranking'
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Flame, Gift, Trophy } from 'lucide-react'
+import { Camera, Flame, Gift, Mic2, Trophy } from 'lucide-react'
 import { campWalk } from './campWalk'
 import { art, type Hero } from './world'
 
@@ -335,6 +335,9 @@ export function Campfire({
               산책
             </button>
           )}
+          <a className="camp-carol" href="/carol/">
+            <Mic2 aria-hidden="true" />캐롤 부르기
+          </a>
           {onBox && (
             <button onClick={onBox}>
               <Gift />내 선물
