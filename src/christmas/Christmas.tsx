@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState } from 'react'
+import { CalendarDays, CircleHelp, Copy, Mail, Send, Sparkles, X } from 'lucide-react'
+import { Guide } from './Guide'
+import { Questions, type Answers } from './Questions'
+import { Room } from './Room'
+import { Wish } from './Wish'
+import { comparisonKey, request } from './demo'
+import type { Actor } from './session'
+import postbox from './postbox.svg'
+
+const features = { memory: true, wish: true, premium: false }
+const opening = Date.parse('2026-12-25T00:00:00+09:00')
+const publicUrl = location.origin + location.pathname
+type Page = 'home' | 'memory-intro' | 'wish-intro' | 'questions' | 'sealed' | 'room' | 'wish'
+const backgrounds: Record<Page, string> = {
+  home: 'BG01', 'memory-intro': 'BG01', 'wish-intro': 'BG01',
+  questions: 'BG02', sealed: 'BG03', room: 'BG03', wish: 'BG05',
+}
+
+function Countdown() {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  const left = Math.max(0, Math.ceil((opening - now) / 1000))
+  const time = [Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
+  return <p className="timer" role="timer">{left
+    ? Math.floor(left / 86400) + '일 ' + time.map(n => String(n).padStart(2, '0')).join(':')
+    : '공개 시간이 됐어요'}</p>
+}
+
+export function Christmas() {
+  const [page, setPage] = useState<Page>('home')
+  const [actor, setActor] = useState<Actor>('A')
+  const [letters, setLetters] = useState({ A: false, B: false })
+  const [released, setReleased] = useState(false)
+  const [adult, setAdult] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [expired, setExpired] = useState(false)
+  const help = useRef<HTMLDialogElement>(null)
+  const remove = useRef<HTMLDialogElement>(null)
+  const both = letters.A && letters.B
+  const other = actor === 'A' ? 'B' : 'A'
+  const isWish = page === 'wish-intro'
+  const home = () => go('home')
+
+  useEffect(() => {
+    const expire = () => setExpired(true)
+    window.addEventListener('demo-expired', expire)
+    return () => window.removeEventListener('demo-expired', expire)
+  }, [])
+
+  function go(next: Page) {
+    setPage(next)
+    setNotice('')
+    setAdult(false)
+    window.scrollTo(0, 0)
+  }
+
+  function switchTo(next: Actor) {
+    if (actor === next || busy) return
+    if (page === 'questions' && !window.confirm('작성 중인 답변을 지우고 참여자를 바꿀까요?')) return
+    setActor(next)
+    go(letters[next] ? (released ? 'room' : 'sealed') : 'home')
+  }
+
+  async function seal(answers: Answers) {
+    setBusy(true)
+    try {
+      await request({ actor, action: 'seal', fingerprint: await comparisonKey(actor, answers) })
+      setLetters({ ...letters, [actor]: true })
+      go('sealed')
+    } finally { setBusy(false) }
+  }
+
+  async function changeLetter(action: 'release' | 'delete') {
+    remove.current?.close()
+    setBusy(true)
+    try {
+      await request({ actor, action })
+      setReleased(action === 'release')
+      if (action === 'delete') {
+        setLetters({ ...letters, [actor]: false })
+        home()
+        setNotice('편지와 연결된 대화를 삭제했어요.')
+      } else go('room')
+    } catch {
+      setNotice('요청을 처리하지 못했어요. 다시 시도해 주세요.')
+    } finally { setBusy(false) }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(publicUrl)
+      setNotice('공용 링크를 복사했어요.')
+    } catch { setNotice('주소창에서 링크를 직접 복사해 주세요.') }
+  }
+
+  return <div className="world" data-scene={backgrounds[page]}>
+    <div className="backdrop" aria-hidden />
+    <header className="mast">
+      <button className="brand" onClick={() => {
+        if (page !== 'questions' || window.confirm('작성 중인 답변을 지우고 홈으로 돌아갈까요?')) home()
+      }} disabled={busy} aria-label="메리포스트 홈">
+        <Send size={31} color="var(--red)" /> Merry Post
+      </button>
+      <div className="tools">
+        <div className="actors" role="group" aria-label="데모 참여자">
+          <span>데모</span>
+          {(['A', 'B'] as const).map(id => <button key={id} aria-label={'참여자 ' + id}
+            disabled={busy} aria-pressed={actor === id} onClick={() => switchTo(id)}>{id}</button>)}
+        </div>
+        <button className="help" aria-label="시연 방법" onClick={() => help.current?.showModal()}><CircleHelp /></button>
+      </div>
+    </header>
+    <main key={actor} className={page === 'home' ? 'landing' : 'stage'}>
+      {expired ? <section className="panel stack">
+        <h1>데모 시간이 끝났어요</h1>
+        <p>이전 편지는 복구할 수 없어요. 새로고침하고 다시 시작해 주세요.</p>
+        <button onClick={() => location.reload()}>다시 시작</button>
+      </section> : page === 'home' ? <>
+        <div className="intro">
+          <div className="date"><CalendarDays size={19} />12월 25일 결과 공개</div>
+          <h1>혹시, 너도<br/><em>같은 기억</em>을<br/>떠올리고 있니?</h1>
+          <div className="actions">
+            {features.memory && <button className="primary" onClick={() => go(letters[actor] ? 'sealed' : 'memory-intro')}>
+              <Mail size={20}/>{letters[actor] ? '내 편지 보기' : '기억 남기기'}
+            </button>}
+            {features.wish && <button onClick={() => go('wish-intro')}><Sparkles size={19}/>소원 카드 만들기</button>}
+          </div>
+          {notice && <p role="status">{notice}</p>}
+        </div>
+        <div className="scene"><img src={postbox} alt="눈 덮인 크리스마스 우체통" /><Guide motion="WAVE" /></div>
+      </> : page === 'memory-intro' || isWish ? <section className="panel stack">
+        <Guide motion="TALK" />
+        <h1>{isWish ? '크리스마스 소원을 카드에 담아 보세요.' : '함께했던 기억으로 다시 이야기하고 싶은 사람이 있는지 찾아볼게요.'}</h1>
+        <p>{isWish ? '기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.' :
+          '일곱 가지 답변을 봉인하면 서로의 기억을 비교해요. 두 사람이 모두 원할 때만 익명으로 대화할 수 있어요.'}</p>
+        <p className="muted">{isWish ? '공유할 문구에는 개인 정보를 적지 마세요.' :
+          '가상 인물만 사용해 주세요. 첫 질문에서 예시를 채울 수 있어요. 봉인 전에는 답변이 전송되지 않아요.'}</p>
+        <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> 성인입니다</label>
+        <div className="actions"><button onClick={home}>이전</button>
+          <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>시작하기</button>
+        </div>
+      </section> : page === 'questions' ? <Questions actor={actor} onBack={() => go('memory-intro')} onSeal={seal}/>
+      : page === 'sealed' ? <section className="panel stack">
+        <Guide motion="SEAL"/>
+        <h1>기억 편지를 봉인했어요</h1>
+        <p>12월 25일 0시 공개 · 한국 시간</p>
+        <Countdown />
+        {!both ? <>
+          <p className="muted">데모에서는 두 사람의 편지를 모두 봉인하면 바로 개봉할 수 있어요.</p>
+          <button className="primary" onClick={() => switchTo(other)}>{other}로 전환하기</button>
+        </> : <button className="primary" disabled={busy} onClick={() => released ? go('room') : changeLetter('release')}>
+          {released ? '결과 보기' : '데모 결과 공개하기'}
+        </button>}
+        <div className="actions">
+          {features.wish && <button disabled={busy} onClick={() => go('wish')}>소원 카드 만들기</button>}
+          <button onClick={copyLink}><Copy size={16}/> 공용 링크 복사</button>
+        </div>
+        {notice && <p role="status">{notice}</p>}
+        <button disabled={busy} onClick={() => remove.current?.showModal()}>편지 철회·삭제</button>
+      </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
+        onBack={() => go(letters[actor] ? 'sealed' : 'home')}/>
+      : <Room onHome={home} request={(action, preset, expected) => request({ actor, action, preset, expected })}/>}
+    </main>
+    <footer>가상 참여자 데모 <span>·</span> 새로고침하면 처음부터 시작해요</footer>
+    <dialog ref={help}>
+      <button className="help" aria-label="닫기" onClick={() => help.current?.close()}><X /></button>
+      <h2>두 사람으로 시연하기</h2>
+      <ol>
+        <li>A로 기억을 남기세요. 첫 질문에서 예시 입력을 누르면 일곱 답변을 채워 줘요.</li>
+        <li>편지를 봉인하고 B로 전환해 같은 순서로 진행하세요.</li>
+        <li>데모 결과를 공개하고 두 사람 모두 편지를 열어 대화에 동의하면 대화가 시작돼요.</li>
+      </ol>
+      <p className="muted">{import.meta.env.DEV ? '개발 서버에서 비교값만 최대 30분 동안 보관해요.' : '이 탭 안에서만 동작하는 모의 시연이에요.'} 실제 개인정보는 입력하지 마세요.</p>
+    </dialog>
+    <dialog ref={remove}>
+      <h2>편지를 삭제할까요?</h2>
+      <p>후보에서 제외되고 연결된 대화도 지워져요.</p>
+      <div className="actions">
+        <button onClick={() => remove.current?.close()}>취소</button>
+        <button className="primary" onClick={() => changeLetter('delete')}>삭제하기</button>
+      </div>
+    </dialog>
+  </div>
+}

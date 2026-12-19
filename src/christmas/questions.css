@@ -1,0 +1,75 @@
+.questions,
+.questions fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.questions fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.questions legend {
+  padding: 0 0 6px;
+  font-weight: 600;
+}
+
+.question-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.question-options button {
+  flex: 1 0 auto;
+  padding-inline: 14px;
+}
+
+.question-options button[aria-pressed="true"] {
+  color: var(--green);
+  border-color: var(--green);
+  background: #edf6f1;
+}
+
+.question-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.questions .question-example {
+  justify-self: start;
+  color: var(--green);
+  font-size: 13px;
+  padding-inline: 12px;
+  min-height: 36px;
+}
+
+.question-review button {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) auto;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--green);
+  text-align: left;
+}
+
+.question-review span {
+  color: var(--muted);
+}
+
+.question-review strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.questions .primary {
+  flex: 1;
+}
