@@ -911,3 +911,76 @@ if part=='embrace':
                 visitor(side==1,0,'blink' if j>=7 else 'smile',amount)
         save('hug'+str(j))
         for o in set(s.objects)-base: b.data.objects.remove(o,do_unlink=True)
+
+def campfire(visitors=True):
+    bg.inputs[0].default_value=(.086,.144,.514,1)
+    light(-4,2,8,.96,'849fff',.36,'SUN',(-.35,-.62,0))
+    box(0,0,-.32,44,42,.632,snow)
+    for j in range(25):
+        pine(-16+j*1.336,rand(10,16),rand(1.47,2.52))
+    for i in (-1,1):
+        cabin(5.26*i,8.62,-.323*i,.94)
+        for x,y,k in [(8.7,5,1.53),(3.34,9.74,1.96),(7.65,1.76,1.4),(10.3,1.4,1.77),(11.51,-3.13,2.1),(7.87,-6.73,1.51),(6.45,-8.46,1.41),(4.89,-10.25,1.42),(2.17,-11.1,1.18)]:
+            pine(i*x,y,k)
+        fence(i*5.12-2.28,4.9,0,13)
+        for j in range(4): bush(i*(3.44+j),4.6,rand(.76,1.12))
+        lamp(4.377*i,2.29,1.16)
+        lamp(i*5.22,-5.676,1.12)
+        for j in range(3): bush(i*(4.7+j),-5.741,1.22)
+        candy(i*4.081,-5.722,1.24,.19 if i<0 else 2.73)
+        x=i*4.49
+        tube(x,3.55,2.863,.086,5.763,wood)
+        ball(x,3.55,5.73,.165,gold)
+        stringlights((x,3.55,5.63),(10.2*i,1.62,4.451),1.18,17)
+        for a,y,k in [(3.726,-4.17,.67),(4.413,-4.16,.541),(4.1,-4.71,.433)]:
+            present(i*a,y,.01,k,pick([green,red,wine]),gold,rand(-.39,.39))
+    stringlights((-4.49,3.55,5.615),(4.49,3.55,5.615),1.481,28)
+    pine(0,6.74,1.061,True)
+    for j in range(254):
+        x,y=rand(-13,13),rand(-14,9)
+        if hypot(x,y)<3.87: continue
+        ball(x,y,-.02,rand(.15,.511),snow,rand(.216,.616),rand(.046,.171))
+    for i in (-1,1):
+        if visitors:
+            with group(i*2.162,.266,az=-i*.702,k=1.149):
+                visitor(i==1,0,'smile')
+            line([(i*1.783,-.171,.623),(i*.721,-.252,1.333)],.025,wood)
+            tube(i*.805,-.23,1.282,.139,.282,cream,rot=(0,-i*.973,0),bev=.048)
+        with group(i*3.436,2.786,az=-i*.41,k=.923):
+            villager(i<0,wave=True)
+        for n in range(11):
+            ball(i*(1.52+.081*n+(-1)**n*.127),-1.034-.408*n,.001,.089,'a0accb',.149,.013,(0,0,i*.188))
+        with group(i*3.692,-1.415,az=-i*.573):
+            tube(0,0,.334,.537,.683,wood,.478,bev=.053)
+            tube(0,0,.664,.448,.069,oak)
+            tube(0,0,.869,.172,.348,red if i==-1 else green,.197)
+            ball(0,0,1.057,.182,white,.182,.072)
+            star(0,-.182,.879,.096,gold)
+            for a in range(3): ball(.284,-.063+a*.073,.736+a*.039,.103,'dc9045',.146,.037)
+    snowman(-5.561,1.71)
+    for i in range(3):
+        with group(5.58,1.682,i*.367,az=-.616,k=.912):
+            for j in range(3-i):
+                x=(j-1+i*.5)*.433
+                tube(x,0,.229,.213,1.41,wood,rot=(pi/2,0,0))
+                tube(x,-.711,.229,.17,.063,oak,rot=(pi/2,0,0))
+    tube(0,0,.029,1.41,.06,'492736')
+    for j in range(17):
+        a=tau*j/17
+        ball(sin(a)*1.272,cos(a)*1.272,.118,rand(.24,.314),pick(['625472','997875','786579']),.223,rand(.168,.27),(0,0,-a))
+    for j in range(36):
+        a=tau*j/36
+        ball(sin(a)*rand(.47,.991),cos(a)*rand(.47,.991),.134,.118,pick(['e22407:2','ff5809:5',wood]))
+    for j in range(8):
+        with group(az=j*tau/8):
+            tube(0,-.541,.549,.163,1.268,'603021',rot=(-.861,0,0))
+            tube(0,-1.031,.132,.133,.039,'ed8551',rot=(-.861,0,0))
+    light(0,-.21,1.251,579,'ff8322',.63)
+    light(0,-1.64,2.216,179,'ffb761',1.05)
+    light(0,1.56,1.854,141,'ff8c39',.757)
+    light(0,-6,5,201,'ffcf94',5,'AREA',(.698,0,0))
+if part in ("camp","camp-empty"):
+    if quality!="draft": s.cycles.samples=17
+    campfire(visitors=part=="camp")
+    camera(0,2,24,16,54 if quality=='draft' else 119)
+    save(part)

@@ -1,3 +1,5 @@
+import { createParty } from './party'
+
 export type Hero = 'sol' | 'jun'
 export type Action =
   | 'letters'
@@ -39,6 +41,8 @@ const places = [
   { name: 'stall', x: -6.08, v: 1.799, w: 1.961, h: 2.68 },
 ] as const
 const blocks = places.slice(0, 4)
+const rightExit = 7.34
+const bounds = { left: -7.32, bottom: -2.13, top: 1.48 }
 const faces = ['front', 'wave', 'blink']
 const steps = ['side', 'walk', 'back'].flatMap((d) => [0, 1, 2].map((n) => d + n))
 const images = new Map<string, HTMLImageElement>()
@@ -52,6 +56,7 @@ function load(name: string) {
 }
 export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => void) {
   const ctx = canvas.getContext('2d')!
+  const party = createParty('post')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const down = new Set<string>()
   let width = 0,
@@ -129,7 +134,64 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     )
     ctx.restore()
   }
+  let directionTarget: DOMRect | null = null
+  function signpost() {
+    const k = clamp(unit / 85, 0.84, 1.3)
+    const px = X(6.76)
+    const py = Y(1.64)
+    if (px > width + 70 * k || px < -70 * k) return
+    const cx = clamp(px, 74 * k, width - 74 * k)
+    directionTarget = new DOMRect(cx - 70 * k, py - 26 * k, 140 * k, 92 * k)
+    ctx.save()
+    ctx.translate(cx, py)
+    ctx.scale(k, k)
+    ctx.fillStyle = '#623422'
+    ctx.beginPath()
+    ctx.roundRect(-10, 0, 20, 65, 5)
+    ctx.fill()
+    ctx.fillStyle = '#a56636'
+    ctx.fillRect(-6, 0, 11, 63)
+    ctx.lineWidth = 4
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = '#65331d'
+    ctx.fillStyle = '#98592f'
+    ctx.beginPath()
+    ctx.moveTo(-63, -20)
+    ctx.lineTo(45, -20)
+    ctx.lineTo(67, 0)
+    ctx.lineTo(45, 20)
+    ctx.lineTo(-63, 20)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = '#fff8de'
+    ctx.font = '22px Jua, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('중앙 광장', -12, 2, 88)
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#ffce69'
+    ctx.beginPath()
+    ctx.moveTo(39, -7)
+    ctx.lineTo(47, 0)
+    ctx.lineTo(39, 7)
+    ctx.stroke()
+    ctx.fillStyle = '#fffefa'
+    ctx.beginPath()
+    ctx.roundRect(-64, -24, 111, 8, 5)
+    ctx.fill()
+    ctx.restore()
+  }
+  let mailTarget: DOMRect | null = null
   function hit(a: number, b: number): Action | undefined {
+    if (
+      mailTarget &&
+      X(a) >= mailTarget.left &&
+      X(a) <= mailTarget.right &&
+      Y(b) >= mailTarget.top &&
+      Y(b) <= mailTarget.bottom
+    )
+      return 'letters'
     if (Math.abs(a - x) < 0.779 && b > v && b < v + 2.62 && (v < 0.21 || Math.abs(a - 1.324) > 0.641))
       return 'wardrobe'
     return places.find((p) => Math.abs(a - p.x) < p.w && b > p.v - 0.12 && b < p.v + p.h)?.name
@@ -142,6 +204,12 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
   function pointer(e: PointerEvent) {
     if (!ready || game.paused || !e.isPrimary) return
     const [a, b] = point(e)
+    const sign =
+      directionTarget &&
+      e.clientX >= directionTarget.left &&
+      e.clientX <= directionTarget.right &&
+      e.clientY >= directionTarget.top &&
+      e.clientY <= directionTarget.bottom
     const action = hit(a, b)
     if (e.type === 'pointermove') {
       if (drag) {
@@ -149,7 +217,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
         drag.dy = drag.y - e.clientY
         if (Math.hypot(drag.dx, drag.dy) > 10) drag.active = true
       }
-      canvas.style.cursor = drag?.active ? 'grabbing' : action ? 'pointer' : 'default'
+      canvas.style.cursor = drag?.active ? 'grabbing' : sign || action ? 'pointer' : 'default'
       return
     }
     if (e.type === 'pointerdown' && e.button === 0) {
@@ -164,8 +232,9 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     drag = null
     canvas.style.cursor = 'default'
     if (!tap) return
-    if (action) game.act(action)
-    else dest = [clamp(a, -6.32, 6.32), clamp(b, -1.76, 1.05)]
+    if (sign) location.hash = 'common'
+    else if (action) game.act(action)
+    else dest = [clamp(a, bounds.left, rightExit + 0.1), clamp(b, bounds.bottom, bounds.top)]
   }
   function clear() {
     down.clear()
@@ -181,6 +250,10 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       dest = null
     } else if (!e.repeat && ['KeyE', 'Space', 'Enter'].includes(e.code)) {
       e.preventDefault()
+      if (x > 5.9) {
+        location.hash = 'common'
+        return
+      }
       const distance = (p: (typeof places)[number]) => Math.hypot(x - p.x, v - p.v)
       game.act(places.reduce((a, b) => (distance(a) < distance(b) ? a : b)).name)
     }
@@ -207,12 +280,13 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
         dest = null
         dx = dv = 0
       }
+    }
+    if ((dx && !dv) || dest) {
       // Walk around a post or neighbour even when the destination is directly behind it.
       for (const p of blocks) {
         if (
-          dest &&
           (p.x - x) * dx > 0 &&
-          Math.abs(dx) > Math.abs(x - p.x) &&
+          (!dest || Math.abs(dx) > Math.abs(x - p.x)) &&
           Math.abs(x - p.x) < 1.09 &&
           Math.abs(v - p.v) < 0.47
         ) {
@@ -224,8 +298,8 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     moving = len > 0
     if (!moving) return
     const stride = Math.min(dt * 3.09, len)
-    let a = clamp(x + (dx * stride) / len, -6.48, 6.48)
-    let b = clamp(v + (dv * stride) / len / 1.86, -1.76, 1.05)
+    let a = clamp(x + (dx * stride) / len, bounds.left, rightExit)
+    let b = clamp(v + (dv * stride) / len / 1.86, bounds.bottom, bounds.top)
     for (const p of blocks) {
       const dist = Math.hypot(a - p.x, (b - p.v) * 1.86)
       if (dist < 0.842 && dist > 0) {
@@ -239,6 +313,10 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     }
     x = a
     v = b
+    if (x >= rightExit && dx > 0) {
+      clear()
+      location.hash = 'common'
+    }
     tick += dt * 9
     flip = dx < 0
     const dir = Math.abs(dx) > Math.abs(dv) * 0.87 ? 'side' : dv > 0 ? 'back' : 'walk'
@@ -292,25 +370,38 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.globalAlpha = 1
   }
   function marker(u: number, w: number, t: number, mail: boolean) {
-    const k = clamp(unit / 91, 0.73, 1.45)
+    const k = clamp(unit / 91, mail ? 0.84 : 0.73, 1.45)
+    const anchor = X(u)
+    const bottom = Y(w) - Math.sin(t * 2.7 + u) * 4
+    const margin = 65 * k
+    const center = mail ? clamp(anchor, margin, width - margin) : anchor
+    const tip = (anchor - center) / k
+    if (mail) {
+      if (Math.abs(tip) > 50) return
+      mailTarget = new DOMRect(center - margin, bottom - 58 * k, margin * 2, 62 * k)
+    }
     ctx.save()
-    ctx.translate(X(u), Y(w) - Math.sin(t * 2.7 + u) * 4)
+    ctx.translate(center, bottom)
     ctx.scale(k, k)
     ctx.shadowColor = '#5b272645'
     ctx.shadowBlur = 9
     ctx.shadowOffsetY = 4
     ctx.fillStyle = '#fff9e8'
     ctx.beginPath()
-    if (mail) ctx.roundRect(-30, -53, 60, 47, 21)
+    if (mail) ctx.roundRect(-60, -53, 120, 47, 23)
     else ctx.roundRect(-22, -35, 44, 29, 16)
     ctx.fill()
     ctx.shadowColor = 'transparent'
     ctx.beginPath()
-    ctx.moveTo(-8, -9)
-    ctx.lineTo(0, 1)
-    ctx.lineTo(8, -9)
+    ctx.moveTo(tip - 8, -10)
+    ctx.lineTo(tip, 1)
+    ctx.lineTo(tip + 8, -10)
     ctx.fill()
     if (mail) {
+      ctx.save()
+      ctx.translate(-31, -29)
+      ctx.rotate(-0.13)
+      ctx.translate(0, 29)
       ctx.fillStyle = '#de3b3a'
       ctx.beginPath()
       ctx.roundRect(-15, -39, 30, 20, 4)
@@ -322,6 +413,18 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       ctx.lineTo(0, -27)
       ctx.lineTo(14, -37)
       ctx.stroke()
+      ctx.fillStyle = '#fff6d6'
+      ctx.beginPath()
+      ctx.moveTo(0, -21)
+      ctx.bezierCurveTo(-14, -30, -4, -36, 0, -30)
+      ctx.bezierCurveTo(4, -36, 14, -30, 0, -21)
+      ctx.fill()
+      ctx.restore()
+      ctx.font = '23px Jua, sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#9f252a'
+      ctx.fillText('EX에게', 18, -28, 62)
     } else {
       ctx.fillStyle = '#765339'
       for (const i of [-1, 0, 1]) {
@@ -344,7 +447,9 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     const follow = motion.matches ? 1 : 1 - Math.exp(-dt * 6)
     const range = Math.max(0, 11.91 - width / 2 / unit)
     const horizontal = width / unit
-    const goal = x * clamp((18 - horizontal) / 11, 0, 1) + (width < height ? 0.2 : 0)
+    const limit = Math.max(0, horizontal / 2 - 2.12)
+    const goal =
+      clamp(x * clamp((18 - horizontal) / 11, 0, 1), x - limit, x + limit) + (width < height ? 0.2 : 0)
     camX = clamp(camX + (goal - camX) * follow, -range, range)
     // Give the treetop extra room under the wooden sign on phones.
     const headroom = width < height ? Math.min(0.68, 48 / unit) : 0
@@ -376,6 +481,8 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
     trail()
+    directionTarget = null
+    if (!game.paused) signpost()
     const drawables: { v: number; draw: () => void }[] = people.map((p) => ({
       v: p.v,
       draw: () => {
@@ -394,6 +501,8 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     }))
     drawables.push({ v: 0.21, draw: () => picture('mail', 1.324, 1.32, 2, 2.8) })
     const idle = t % 4.82 > 4.67 ? 'blink' : t > 0.6 && t < 1.62 ? 'wave' : 'front'
+    party.update(x, v, moving ? pose : idle, moving && flip, game.hero)
+    party.draw(ctx, X, Y, unit)
     drawables.push({
       v,
       draw: () =>
@@ -410,6 +519,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     drawables.sort((a, b) => b.v - a.v).forEach((p) => p.draw())
     picture('near', 0, 0, 24, 10)
     for (const a of [-5.491, 5.491]) pool(a, 0.08, 1.06, '#ffb04a65')
+    mailTarget = null
     if (!game.paused) {
       if (Math.abs(x - 1.324) > 1 || v < 0.21) marker(1.324, 2.561, t, true)
       if (Math.abs(x + 3.24) > 1) marker(-3.24, 2.066, t, false)
@@ -429,6 +539,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
   canvas.addEventListener('pointermove', pointer)
   return () => {
     disposed = true
+    party.close()
     cancelAnimationFrame(id)
     window.removeEventListener('resize', resize)
     window.removeEventListener('keydown', press)

@@ -633,3 +633,113 @@
     left: 7px;
   }
 }
+.v-directions {
+  top: calc(var(--edge) + clamp(76px, 6.1vw, 111px));
+  left: var(--edge);
+  display: flex;
+  gap: 9px;
+}
+.v-directions a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 14px;
+  height: 43px;
+  border: 2px solid #fff9e7;
+  border-radius: 25px;
+  color: #523426;
+  background: #fff1d3;
+  text-decoration: none;
+  box-shadow:
+    0 3px #aa744a,
+    0 6px 12px #3e233a42;
+  font-size: 18px;
+}
+.v-directions a:hover {
+  background: #fffdf1;
+}
+.v-directions a:focus-visible {
+  outline: 4px solid #ffc148;
+}
+.v-directions svg {
+  width: 20px;
+  color: #21674d;
+}
+.v-directions a[href='#camp'] svg {
+  fill: #ffb63b;
+  color: #bc4522;
+}
+.v-directions a[href='#post'] svg {
+  color: #c13930;
+}
+.camp-note:not(:empty) {
+  left: 50%;
+  translate: -50%;
+  bottom: 26%;
+  border-radius: 40px;
+  color: #fffcea;
+  background: #542c20e6;
+  padding: 10px 20px;
+  white-space: nowrap;
+}
+.camp-actions button {
+  font-size: clamp(21px, 1.8vw, 30px);
+}
+.camp-actions button:disabled {
+  opacity: 0.8;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .v-directions {
+    top: 77px;
+    left: 12px;
+    gap: 6px;
+  }
+  .v-directions a {
+    font-size: 15px;
+    height: 36px;
+    padding: 0 9px;
+  }
+  .v-directions svg {
+    width: 17px;
+  }
+  .camp-actions button {
+    font-size: clamp(15px, 4.55vw, 20px);
+    min-width: 7.4em;
+  }
+  .camp-note:not(:empty) {
+    font-size: 17px;
+  }
+}
+@media (max-height: 470px) {
+  .v-directions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.v-online {
+  right: var(--edge);
+  top: calc(var(--edge) + clamp(64px, 5vw, 84px));
+  background: #174b40e6;
+  border: 2px solid #fcf1ca;
+  border-radius: 24px;
+  padding: 6px 13px;
+  color: #fffce9;
+  font-size: 16px;
+}
+.v-online::before {
+  content: '';
+  display: inline-block;
+  background: #9deda9;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .v-online {
+    right: 12px;
+    top: 76px;
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+}

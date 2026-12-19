@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
+  Flame,
+  Trees,
+  Mail,
   ChevronRight,
   Download,
   MailOpen,
@@ -14,15 +17,23 @@ import {
 import { art, createWorld, type Action, type Game, type Hero } from './world'
 import { playWaltz } from './music'
 import { Journey, firstRide } from './RailwayIntro'
+import { Campfire } from './Campfire'
+import { CommonSquare } from './CommonSquare'
 import './village.css'
+
+const plazas = { post: '크리스마스 우체국', common: '중앙 광장', camp: '모닥불 광장' }
+type Plaza = keyof typeof plazas
+function currentPlaza(): Plaza {
+  return location.hash === '#camp' ? 'camp' : location.hash === '#common' ? 'common' : 'post'
+}
 
 type Panel = Action | 'write' | 'saved' | 'delete'
 type Letter = { kind: 'red' | 'green'; message: string }
-const letterTypes = { red: '기억 속 그 사람에게', green: '새로운 인연에게' }
+const letterTypes = { red: '전 연인(EX)에게', green: '새로운 인연에게' }
 const neighbours = {
   bunny: [
     '토끼 우체부 모모',
-    '돌아가는 길에 편지를 한 통 써 볼래? 빨간 우체통 옆에서 기다릴게.',
+    '다시 만나고 싶은 전 연인이 있다면 빨간 우체통에 편지를 넣어 봐.',
     'letters',
     '편지 쓰기',
   ],
@@ -230,7 +241,26 @@ function visitPostbox() {
 export function Village() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hero, setHero] = useState<Hero>(() => (read('hero') === 'jun' ? 'jun' : 'sol'))
-  const [riding, ride] = useState(firstRide)
+  const [players, count] = useState(0)
+  useEffect(() => {
+    function update(event: Event) {
+      count((event as CustomEvent<number>).detail)
+    }
+    window.addEventListener('plaza-count', update)
+    return () => window.removeEventListener('plaza-count', update)
+  }, [])
+  const [place, go] = useState(currentPlaza)
+  const [riding, ride] = useState(() => !location.hash && firstRide())
+  useEffect(() => {
+    function change() {
+      go(currentPlaza())
+      open(null)
+      notify('')
+      ride(false)
+    }
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
   const [panel, open] = useState<Panel | null>(null)
   const [failed, setFailed] = useState(false)
   const [music, musicOn] = useState(false)
@@ -244,17 +274,24 @@ export function Village() {
     hero,
     paused: false,
     act(action) {
-      if (localLetters && action === 'letters') return visitPostbox()
+      if (action === 'letters') {
+        if (localLetters) return visitPostbox()
+        setKind('red')
+        open('write')
+        return
+      }
       open(action)
     },
   })
-  useEffect(() => createWorld(canvas.current!, game.current, () => setFailed(true)), [])
+  useEffect(() => {
+    if (place === 'post') return createWorld(canvas.current!, game.current, () => setFailed(true))
+  }, [place])
   useEffect(() => {
     game.current.hero = hero
     game.current.paused = riding || panel !== null
     error(false)
     if (!panel && !riding) canvas.current?.focus({ preventScroll: true })
-  }, [hero, panel, riding])
+  }, [hero, panel, riding, place])
   useEffect(() => () => stop.current?.(), [])
   useEffect(() => {
     if (toast) {
@@ -291,20 +328,36 @@ export function Village() {
   const neighbour =
     panel && Object.hasOwn(neighbours, panel) ? neighbours[panel as keyof typeof neighbours] : null
   return (
-    <main className="village">
-      <canvas
-        className="v-scene"
-        ref={canvas}
-        tabIndex={0}
-        aria-label="눈 내리는 마을 광장. 방향키 또는 WASD로 걷고 E로 가까운 곳과 상호작용하세요."
-      />
+    <main className="village" data-place={place}>
+      {place === 'camp' ? (
+        <Campfire hero={hero} paused={riding || !!panel} />
+      ) : place === 'common' ? (
+        <CommonSquare hero={hero} paused={riding || !!panel} />
+      ) : (
+        <canvas
+          className="v-scene"
+          ref={canvas}
+          tabIndex={0}
+          aria-label="눈 내리는 마을 광장. 방향키 또는 WASD로 걷고 E로 가까운 곳과 상호작용하세요."
+        />
+      )}
       {riding && <Journey hero={hero} finish={finish} music={music} onMusic={toggleMusic} />}
       <h1>
         <i aria-hidden="true">
           <b />
         </i>
-        크리스마스 우체국
+        {plazas[place]}
       </h1>
+      <div className="v-directions" role="navigation" aria-label="광장 이동">
+        {(['post', 'common', 'camp'] as const)
+          .filter((id) => id !== place)
+          .map((id) => (
+            <a key={id} href={'#' + id}>
+              {id === 'post' ? <Mail /> : id === 'common' ? <Trees /> : <Flame />}
+              {id === 'post' ? '우체국' : plazas[id]}
+            </a>
+          ))}
+      </div>
       <nav aria-label="마을 메뉴">
         <button
           className="v-round"
@@ -339,26 +392,31 @@ export function Village() {
           ?
         </button>
       </nav>
-      <Clock />
-      <div className="v-actions">
-        <button onClick={() => open('letters')}>
-          <Stamp />
-          편지 쓰기
-        </button>
-        <button onClick={() => open('wish')}>
-          <Stamp star />
-          소원 카드
-        </button>
-      </div>
-      <button className="v-bag" onClick={() => open('inbox')}>
-        <MailOpen size={26} />내 편지{letter && <i />}
-      </button>
+      {players > 0 && <div className="v-online">같은 광장 {players}명</div>}
+      {place !== 'camp' && (
+        <>
+          <Clock />
+          <div className="v-actions">
+            <button onClick={() => open('letters')}>
+              <Stamp />
+              편지 쓰기
+            </button>
+            <button onClick={() => open('wish')}>
+              <Stamp star />
+              소원 카드
+            </button>
+          </div>
+          <button className="v-bag" onClick={() => open('inbox')}>
+            <MailOpen size={26} />내 편지{letter && <i />}
+          </button>
+        </>
+      )}
       {toast && (
         <div className="v-toast" role="status">
           {toast}
         </div>
       )}
-      {failed && (
+      {place === 'post' && failed && (
         <button className="v-toast" onClick={() => location.reload()}>
           마을 다시 불러오기
         </button>
@@ -399,8 +457,8 @@ export function Village() {
                 만난 친구를 누르면 말을 걸 수 있어.
               </p>
               <p>
-                빨간 우체통에서 편지를 쓰고, 트리에서 소원 카드를 만들 수 있어. 가까이 다가가서 E를
-                눌러도 돼.
+                빨간 우체통은 전 연인(EX)에게 편지를 쓰는 곳이야. 중앙 광장에서 친구들과 인사하고 모닥불
+                광장에서는 마시멜로를 구워 봐.
               </p>
               <button className="v-primary" onClick={close}>
                 산책 계속하기
@@ -461,7 +519,11 @@ export function Village() {
                 value={draft[kind]}
                 onChange={(e) => write({ ...draft, [kind]: e.target.value })}
                 aria-label="편지 내용"
-                placeholder="전하고 싶은 이야기를 적어 봐."
+                placeholder={
+                  kind === 'red'
+                    ? '헤어진 뒤에도 기억나는 순간이 있어?'
+                    : '전하고 싶은 이야기를 적어 봐.'
+                }
               />
               <p className="v-note">
                 {letter
@@ -495,7 +557,7 @@ export function Village() {
               <h2 id="panel-title">내 편지</h2>
               {localLetters && (
                 <button className="v-choice red" onClick={visitPostbox}>
-                  <Stamp /> 빨간 우체통 열기 <ChevronRight />
+                  <Stamp /> EX 우체통 열기 <ChevronRight />
                 </button>
               )}
               {letter ? (
