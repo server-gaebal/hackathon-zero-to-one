@@ -74,6 +74,7 @@
   --radius-toast: 12px;
 
   /* Typography · web font stack, separate from Figma's 60 variables */
+  --ds-font: Pretendard, "IBM Plex Sans KR", "Noto Sans KR", sans-serif;
 }
 
 /* 7 shared text styles */

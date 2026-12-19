@@ -23,7 +23,7 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero, arri
       ]
   const images = new Map<string, HTMLImageElement>()
   await Promise.all([
-    document.fonts.load('700 30px "Pretendard Variable"', '크리스마스역 재회역 출발 도착'),
+    document.fonts.load('30px Jua', '크리스마스역 재회역 출발 도착'),
     ...frames.map(async (name) => {
       const image = new Image()
       image.src = art(name)
@@ -138,9 +138,9 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero, arri
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.scale(0.01, 0.01)
-      ctx.font = '700 53px "Pretendard Variable", sans-serif'
+      ctx.font = '53px Jua'
       ctx.fillText(label, 0, 4, 316)
-      ctx.font = '700 31px "Pretendard Variable", sans-serif'
+      ctx.font = '31px Jua'
       ctx.fillText('★', -187.8, 3.4)
       ctx.fillText('★', 187.8, 3.4)
       ctx.fillStyle = '#482821'
@@ -153,7 +153,7 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero, arri
       ctx.fillStyle = '#fff0c8'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = '700 ' + 0.238 * unit + 'px "Pretendard Variable", sans-serif'
+      ctx.font = 0.238 * unit + 'px Jua'
       ctx.fillText(arrival ? '크리스마스역행' : '재회역행', X(x), Y(2.682), 1.42 * unit)
       if (arrival && occupied && t < 2.95) {
         const windowX = x - 2.085

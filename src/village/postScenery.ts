@@ -227,7 +227,7 @@ export function paintPost(
   path('M-1.23 -3.46 L-.94 -3.24 -.66 -3.46', '#be3824', 0.035)
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
-  ctx.font = '700 0.54px "Pretendard Variable", sans-serif'
+  ctx.font = '0.54px Jua, sans-serif'
   ctx.fillStyle = '#781723'
   ctx.fillText('X우체국', 0.39, -3.2, 1.78)
   ctx.fillStyle = '#fff4b7'

@@ -177,7 +177,7 @@ export function WinterMap({
       }
       if (hint.current) {
         const center = (mailX + unit) * px
-        const x = Math.max(52, Math.min(cssWidth - 52, center))
+        const x = Math.max(77, Math.min(cssWidth - 77, center))
         const transform = `translate(${Math.round(x)}px,${Math.round(mailY * px)}px)`
         if (hint.current.style.transform !== transform) hint.current.style.transform = transform
         hint.current.hidden = entering || center < 0 || center > cssWidth
@@ -227,7 +227,7 @@ export function WinterMap({
       if (!state.current.paused) elapsed += dt
       if (post) {
         ctx.fillStyle = '#fff3c2'
-        ctx.font = unit * 0.56 + 'px "Pretendard Variable", sans-serif'
+        ctx.font = unit * 0.56 + 'px Jua'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText('X우체국', origin, view.height / 2 - 2.68 * unit, 2.65 * unit)
@@ -348,7 +348,7 @@ export function WinterMap({
           garden
             ? '재회의 정원. 눈길을 걷고 꽃 아치를 누르거나 E로 마음등을 띄우세요.'
             : post
-              ? 'X우체국 앞마당. 초록 문으로 걸어 들어가세요. 왼쪽 우체통은 알림 확인, 오른쪽 게시판은 사연 읽기입니다. 가까이에서 E를 누르세요.'
+              ? 'X우체국 앞마당. 초록 문으로 걸어 들어가세요. 왼쪽 우체통은 편지 관리와 알림 확인, 오른쪽 게시판은 사연 읽기입니다. 가까이에서 E를 누르세요.'
               : '눈사람 들판. 방향키나 WASD와 E를 함께 누르고 있으면 걷는 쪽으로 눈사람을 쌓아요. 다 자란 눈은 E나 F로 놓을 수 있어요.'
         }
       />
@@ -375,7 +375,7 @@ export function WinterMap({
       )}
       {onNotifications && (
         <button ref={hint} className="v-mail-hint" onClick={onNotifications}>
-          알림 확인
+          우체통 · 알림
         </button>
       )}
       {piles && (

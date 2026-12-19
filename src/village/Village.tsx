@@ -55,7 +55,6 @@ function pendingNotice(id: Plaza) {
 
 type Panel =
   | 'nickname'
-  | 'notifications'
   | 'xSoon'
   | Action
   | 'stories'
@@ -65,7 +64,9 @@ type Panel =
   | 'buildSnow'
   | 'write'
   | 'saved'
-  | 'delete'
+  | 'delete-red'
+  | 'delete-green'
+  | 'delete-draft'
   | 'box'
   | 'received'
   | 'ranking'
@@ -339,6 +340,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
     }
   })
   const kind = isOffice ? 'red' : 'green'
+  const deleting = panel === 'delete-red' ? 'red' : panel === 'delete-green' ? 'green' : null
   const letter = letters[kind]
   const [draft, write] = useState({ red: '', green: '' })
   const [storageError, error] = useState(false)
@@ -383,7 +385,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
     setMusic(!music)
     if (!riding) canvas.current?.focus()
   }
-  function save(value: LocalLetter | null) {
+  function save(value: LocalLetter | null, recipient: Letter['kind'] = kind) {
     try {
       // Older versions stored both recipients in a single slot.
       const previous = storedLetter()
@@ -391,13 +393,13 @@ function VillageGame({ nickname, chooseName, temporary }: {
         if (!storedLetter('xletter')) localStorage.setItem('post.xletter', JSON.stringify(previous))
         localStorage.removeItem('post.letter')
       }
-      const key = isOffice ? 'post.xletter' : 'post.letter'
+      const key = recipient === 'red' ? 'post.xletter' : 'post.letter'
       if (value) localStorage.setItem(key, JSON.stringify(value))
       else localStorage.removeItem(key)
-      setLetters({ ...letters, [kind]: value })
-      if (isOffice) editMemories([])
+      setLetters({ ...letters, [recipient]: value })
+      if (recipient === 'red') editMemories([])
       selectGift(undefined)
-      write({ ...draft, [kind]: '' })
+      write({ ...draft, [recipient]: '' })
       open(value ? 'saved' : 'inbox')
     } catch {
       error(true)
@@ -449,7 +451,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
           key="courtyard"
           hero={hero}
           paused={!!panel}
-          onNotifications={() => open('notifications')}
+          onNotifications={() => open('inbox')}
           onEnter={() => setInside(true)}
           onStories={() => open('stories')}
         />
@@ -508,12 +510,14 @@ function VillageGame({ nickname, chooseName, temporary }: {
           <img src={art(hero + '-front')} alt="" />
         </button>
         <button
-          className="v-round"
-          title={music ? '재회하는 주파수 · 음악 끄기' : '재회하는 주파수 · 음악 켜기'}
-          aria-label={music ? '음악 끄기' : '음악 켜기'}
+          className="v-round v-frequency"
+          title="재회주파수 · 528Hz"
+          aria-label={music ? '재회주파수 끄기' : '재회주파수 켜기'}
+          aria-pressed={music}
           onClick={toggleMusic}
         >
           {music ? <Music2 /> : <VolumeX />}
+          <span>재회주파수<small>528 Hz · {music ? '재생 중' : '꺼짐'}</small></span>
         </button>
         <button
           className="v-round"
@@ -539,12 +543,6 @@ function VillageGame({ nickname, chooseName, temporary }: {
               <button onClick={() => open('stories')}><MailOpen />사연 게시판</button>
             )}
           </div>}
-          <button
-            className="v-bag"
-            onClick={() => open('inbox')}
-          >
-            <MailOpen size={26} />내 편지{letter && <i />}
-          </button>
         </>
       )}
       {toast && (
@@ -565,12 +563,6 @@ function VillageGame({ nickname, chooseName, temporary }: {
             if (isOffice) setInside(false)
             else location.hash = 'xpost'
           }} />}
-          {panel === 'notifications' && (
-            <>
-              <h2 id="panel-title">X우체국 알림</h2>
-              {xMatchingEnabled ? <MailboxFeed live={accountInbox} /> : <p className="v-note">X 매칭 알림 · 추후 예정</p>}
-            </>
-          )}
           {panel === 'stories' && <Stories garden={place === 'garden' ? undefined : () => { location.hash = 'garden' }} find={findX} />}
           {panel === 'dates' && <Dates hero={hero} />}
           {panel === 'travel' && (
@@ -625,9 +617,6 @@ function VillageGame({ nickname, chooseName, temporary }: {
                   open('write')
                 }}
               />
-              <button className="v-back" onClick={() => open('inbox')}>
-                내 편지
-              </button>
             </>
           )}
           {panel === 'received' && received?.gift && (
@@ -819,71 +808,61 @@ function VillageGame({ nickname, chooseName, temporary }: {
           {panel === 'saved' && (
             <>
               <h2 id="panel-title">{offlineMemory ? '기억을 봉인했어!' : '편지를 봉인했어!'}</h2>
-              <p>네 편지는 이 브라우저의 ‘내 편지’에서 언제든 다시 읽을 수 있어.</p>
+              <p>저장한 편지는 크리스마스역이나 X우체국 앞 우체통에서 확인할 수 있어.</p>
               {letter && <Share letter={letter} />}
-              <button className="v-primary" onClick={() => open('inbox')}>
-                내 편지 확인
-              </button>
+              <button className="v-primary" onClick={close}>완료</button>
             </>
           )}
           {panel === 'inbox' && (
             <>
-              <h2 id="panel-title">{isOffice ? 'X에게 쓴 편지' : '내 편지'}</h2>
-              {isOffice && accountInbox && (
+              <h2 id="panel-title">우체통</h2>
+              {xMatchingEnabled && accountInbox && <MailboxFeed live />}
+              {location.protocol !== 'file:' && (
                 <button className="v-choice red" onClick={() => location.assign('?mailbox=inbox')}>
-                  <Mail /> 기존 편지함 열기 <ChevronRight />
+                  <Mail /> 계정 편지함 열기 <ChevronRight />
                 </button>
               )}
-              {!isOffice && location.protocol !== 'file:' && (
-                <button className="v-choice green" onClick={() => location.assign('?mailbox')}>
-                  <MailOpen /> 기존 편지함 열기 <ChevronRight />
+              <h3>이 기기에 보관한 편지</h3>
+              {(['red', 'green'] as const).map(id => {
+                const item = letters[id]
+                if (!item) return null
+                return (
+                  <section className="mailbox-letter" key={id}>
+                    <strong>{letterTypes[id]}</strong>
+                    {item.memories && <Memories values={item.memories} />}
+                    {item.message && <p className="v-letter">{item.message}</p>}
+                    {item.gift && <Present id={item.gift} />}
+                    <Share letter={item} />
+                    <button className="v-back" onClick={() => open(id === 'red' ? 'delete-red' : 'delete-green')}>
+                      <Trash2 size={18} /> {id === 'red' ? 'X 편지 삭제' : '새로운 인연 편지 삭제'}
+                    </button>
+                  </section>
+                )
+              })}
+              {!letters.red && !letters.green && <p>이 기기에 보관한 편지가 없어.</p>}
+              {read('memoryDraft.v1') && (
+                <button className="v-back" onClick={() => open('delete-draft')}>
+                  <Trash2 size={18} /> 저장한 답변 삭제
                 </button>
-              )}
-              {!isOffice && (
-                <button
-                  className="v-choice red"
-                  onClick={() => {
-                    location.hash = 'xpost'
-                  }}
-                >
-                  <Stamp /> X우체국 가기 <ChevronRight />
-                </button>
-              )}
-              {letter ? (
-                <>
-                  <strong>{letterTypes[letter.kind]}</strong>
-                  {isOffice && letter.memories && <Memories values={letter.memories} />}
-                  {letter.message && <p className="v-letter">{letter.message}</p>}
-                  {letter.gift && <Present id={letter.gift} />}
-                  <Share letter={letter} />
-                  <button className="v-back" onClick={() => open('delete')}>
-                    <Trash2 size={18} />
-                    편지 삭제
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p>{isOffice ? '이 기기에 저장된 X 편지가 없어.' : '아직 이곳에 보관한 편지가 없어.'}</p>
-                  <button
-                    className="v-primary"
-                    onClick={isOffice ? writeLetter : () => open('letters')}
-                  >
-                    {isOffice ? (offlineMemory ? 'X 정보 입력' : 'X에게 편지 쓰기') : '편지 쓰기'}
-                  </button>
-                </>
               )}
             </>
           )}
-          {panel === 'delete' && (
+          {(deleting || panel === 'delete-draft') && (
             <>
-              <h2 id="panel-title">편지를 지울까?</h2>
-              <p>이 브라우저에서 삭제한 편지는 되돌릴 수 없어.</p>
-              <button className="v-primary" onClick={() => save(null)}>
+              <h2 id="panel-title">{deleting ? letterTypes[deleting] + ' 쓴 편지를 지울까?' : '저장한 답변을 지울까?'}</h2>
+              <p>이 기기에서 삭제하면 되돌릴 수 없어. 계정에 봉인한 편지는 그대로 남아.</p>
+              <button className="v-primary" onClick={() => {
+                if (deleting) return save(null, deleting)
+                try {
+                  localStorage.removeItem('post.memoryDraft.v1')
+                  open('inbox')
+                } catch {
+                  error(true)
+                }
+              }}>
                 삭제하기
               </button>
-              <button className="v-back" onClick={() => open('inbox')}>
-                취소
-              </button>
+              <button className="v-back" onClick={() => open('inbox')}>취소</button>
             </>
           )}
           {storageError && <p role="alert">브라우저 저장 공간을 확인하고 다시 시도해 주세요.</p>}

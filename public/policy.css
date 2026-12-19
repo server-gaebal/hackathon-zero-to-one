@@ -1,4 +1,3 @@
-@import './typography.css';
 * { box-sizing: border-box }
 body {
   color: #223e46;
@@ -6,7 +5,7 @@ body {
   max-width: 48rem;
   padding: 0 1rem 3rem;
   background: linear-gradient(#dbeef6, #f7fcfe) fixed;
-  font: 1rem/1.75 var(--ds-font);
+  font: 1rem/1.75 system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 :lang(ko) { word-break: keep-all }
@@ -14,7 +13,7 @@ a { color: #145443; text-underline-offset: .25em }
 a:focus-visible { outline: 3px solid #2279aa; outline-offset: 2px }
 header, nav, footer { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center }
 header { justify-content: space-between; padding: 1rem 0 }
-header > a { font: bold 1.45rem/1.5 var(--ds-font); text-decoration: none }
+header > a { font: bold 1.45rem/1.5 Georgia, serif; text-decoration: none }
 nav { font-size: .9rem }
 nav a, footer a { padding: .6rem 0 }
 [aria-current] { color: #972e2d; font-weight: bold }
