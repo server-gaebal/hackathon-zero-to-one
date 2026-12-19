@@ -37,13 +37,13 @@ begin
         started := started + 7;
         partner := partner || '{"birthday":"02-28"}'::jsonb;
       end if;
-      -- 50 score exactly 80, and 50 score 77 after a date error.
+      -- Both birthdays wrong, even with every other answer correct.
       if k between 201 and 300 then
         mine := mine || '{"birthday":"12-24"}'::jsonb;
         partner := partner || '{"birthday":"02-28"}'::jsonb;
         if k > 250 then started := started + 1; end if;
       end if;
-      -- 50 exceed 80 but fail reciprocal name confirmation.
+      -- High score but failed reciprocal name confirmation.
       if k between 301 and 350 then mine := mine || '{"name":"박다른"}'::jsonb; end if;
     else
       mine := left_person;
@@ -60,14 +60,27 @@ begin
     reset role;
   end loop;
   assert (select count(*) = 1000 from memory_private.a_facts);
+  -- 351/352: both birthdays, 45 + 5 age + 4 date + 4 duration = 58 or 56.5.
+  update memory_private.a_facts set self_role = partner_role, partner_role = self_role,
+    place_token = self_token, started_at = started_at + 8,
+    duration_months = duration_months + case when owner_id = lpad('702',32,'0')::uuid then 1 else 2 end
+    where owner_id in (lpad('702',32,'0')::uuid,lpad('704',32,'0')::uuid);
+  -- 353/354: one birthday, 30 + 30 roles + 7.2 date + 4 duration = 71.2 or 69.7.
+  update memory_private.a_facts set self_birth = partner_birth, age_direction = 0,
+    place_token = self_token, started_at = started_at + 7,
+    duration_months = duration_months + case when owner_id = lpad('706',32,'0')::uuid then 1 else 2 end
+    where owner_id in (lpad('706',32,'0')::uuid,lpad('708',32,'0')::uuid);
+  -- Non-reciprocal distractors do not block a genuine pair.
+  update memory_private.a_facts set self_token = partner_token
+    where owner_id = lpad('801',32,'0')::uuid;
   update public.memory_schedule set closes_at = now()-interval '1 hour';
   created := memory_private.assign_pairs();
-  assert created = 200, format('Expected 200 rooms, got %s',created);
+  assert created = 149, format('Expected 149 rooms, got %s',created);
   for k in 1..400 loop
     assert (exists (select from memory_private.rooms
       where first_id = lpad((2*k-1)::text,32,'0')::uuid
         and second_id = lpad((2*k)::text,32,'0')::uuid))
-      = (k between 101 and 250 or k > 350), format('Incorrect assignment for pair %s',k);
+      = (k in (1,351,353) or k between 101 and 200 or k > 354), format('Incorrect assignment for pair %s',k);
   end loop;
   assert memory_private.assign_pairs() = 0;
   raise notice '1000 letters, % expected pairs, no incorrect rooms', created;

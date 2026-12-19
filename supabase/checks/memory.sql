@@ -105,7 +105,9 @@ begin
     elsif person in (e,f,outsider) then
       payload := jsonb_set(payload,'{relationship,startedAt}','"2021-06-01"');
       if person = outsider then
-        payload := jsonb_set(payload,'{self,name}','"최다른"');
+        -- A reciprocal rival still blocks e/f even with zero matching birthdays.
+        payload := jsonb_set(payload,'{self,birthday}','"01-01"');
+        payload := jsonb_set(payload,'{partner,birthday}','"01-02"');
       end if;
     elsif person in (g,h) then
       payload := jsonb_set(payload,'{relationship,startedAt}','"2020-06-01"');
@@ -129,16 +131,16 @@ begin
   select * into strict y from memory_private.a_facts where owner_id = b;
   assert x.self_birth = y.partner_birth and x.partner_birth = y.self_birth;
   assert x.duration_months = 14 and x.started_at = date '2023-04-12';
-  assert memory_private.red_score(x,y) = 95;
+  assert memory_private.red_score(x,y) = 97.8;
   y.started_at := x.started_at;
   y.duration_months := x.duration_months;
   assert memory_private.red_score(x,y) = 100;
   y.self_birth := x.self_birth;
-  assert memory_private.red_score(x,y) = 90;
+  assert memory_private.red_score(x,y) = 85;
   y.partner_birth := x.partner_birth;
-  assert memory_private.red_score(x,y) = 80;
-  y.duration_months := null;
   assert memory_private.red_score(x,y) = 70;
+  y.duration_months := null;
+  assert memory_private.red_score(x,y) = 65;
   assert not has_function_privilege('authenticated',
     'memory_private.red_score(memory_private.a_facts,memory_private.a_facts)','EXECUTE');
   assert memory_private.assign_pairs() = 0;
