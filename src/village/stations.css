@@ -153,3 +153,47 @@
     font-size: 15px;
   }
 }
+
+/* Keep the sign above the space used by the rolling and lifting animation. */
+@media (min-aspect-ratio: 1/1) {
+  .village[data-place='snow'] .v-billboards {
+    --level: 16%;
+    --spread: min(18vw, 40vh);
+    font-size: clamp(9px, 2.15vh, 20px);
+  }
+}
+.village .snow-controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 16px);
+  bottom: max(3.5%, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50%;
+}
+.village .snow-hint {
+  border: 3px solid #fff8de;
+  border-radius: 36px;
+  padding: 0 clamp(10px, 2vw, 25px);
+  gap: 8px;
+  height: clamp(46px, 4.6vw, 74px);
+  color: #fff9e6;
+  font-size: clamp(17px, 1.55vw, 28px);
+  background: linear-gradient(#d8533e, #b32c30);
+  box-shadow: 0 4px #852635, 0 6px 12px #37305850;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.snow-hint kbd {
+  font: inherit;
+  color: #713334;
+  background: #fff5d8;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.village .snow-hint[aria-keyshortcuts~='F'] {
+  background: #17604b;
+  box-shadow: 0 4px #104634;
+}
+@media (pointer: coarse), (max-width: 360px) {
+  .snow-hint kbd { display: none; }
+}

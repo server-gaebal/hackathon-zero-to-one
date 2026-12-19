@@ -71,7 +71,7 @@ export function Ranking({ game }: { game: Game }) {
       <p className="v-note">
         {game === 'camp'
           ? '3.300초와의 차이가 작을수록 높은 순위예요.'
-          : '첫 이동부터 완성까지 빠른 순서예요.'}
+          : '밑동을 굴리기 시작해 머리를 쌓을 때까지 빠른 순서예요.'}
         <br />
         {personal !== null && '내 최고 기록 · ' + format(personal)}
       </p>

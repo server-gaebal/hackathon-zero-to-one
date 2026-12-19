@@ -1,3 +1,4 @@
+import type { SnowGame } from './snow'
 import { type Hero } from './world'
 import { avatar, createParty } from './party'
 const keys: Record<string, number[]> = {
@@ -17,9 +18,12 @@ export function campWalk(
   place: 'camp' | 'snow' | 'garden' | 'xpost' = 'camp',
   writeLetter?: () => void,
   enterOffice?: () => void,
+  scene?: SnowGame,
 ) {
   const party = place === 'xpost' || place === 'garden' ? null : createParty(place)
   const exit = place === 'xpost' ? 'post' : 'common'
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let heading = 0, speed = 0, lean = 0
   const down = new Set<string>()
   let x = place === 'xpost' ? -0.57 : place === 'snow' || place === 'garden' ? 0 : first === 'jun' ? 2.16 : -2.16,
     v = place === 'camp' ? 0.12 : place === 'garden' ? -0.68 : -0.4,
@@ -46,6 +50,7 @@ export function campWalk(
   }
   function clear() {
     goal = drag = null
+    speed = 0
     down.clear()
   }
   function pointer(e: PointerEvent) {
@@ -66,7 +71,7 @@ export function campWalk(
         enterOffice()
         return
       }
-      if (a < -4.55 && Math.abs(b - 1.18) < 0.55) {
+      if (a < (scene ? -5.5 : -4.55) && Math.abs(b - 1.18) < 0.55) {
         location.hash = exit
         return
       }
@@ -113,8 +118,14 @@ export function campWalk(
         Math.abs(x) < 2.12
       )
         dv = (v > 0 ? 1 : -1) * Math.abs(dx) * 1.8
-      const d = Math.hypot(dx, dv),
-        stride = Math.min(d, dt * 3.5)
+      const d = Math.hypot(dx, dv)
+      const steering = d > 0.001
+      if (steering) heading = Math.atan2(dv, dx)
+      const pushing = scene && (scene.phase === 'rolling' || scene.phase === 'ready')
+      const speedLimit = pushing ? 2.9 - 0.95 * scene.growth : 3.5
+      if (!steering) speed = 0
+      else speed += (speedLimit - speed) * (1 - Math.exp(-dt * 16))
+      const stride = Math.min(d, dt * (scene ? speed : 3.5))
       let a = x + (dx * stride) / (d || 1),
         b = v + (dv * stride) / (d || 1) / 1.9
       const r = Math.hypot(a, b * 1.9)
@@ -122,35 +133,63 @@ export function campWalk(
         a *= 1.74 / (r || 1)
         b *= 1.74 / (r || 1)
       }
-      a = Math.max(-5.96, Math.min(5.96, a))
-      b = Math.max(-1.82, Math.min(1.25, b))
-      if (a <= -5.95) location.hash = exit
-      const moving = Math.hypot(a - x, b - v) > 0.001
+      const edge = scene ? 6.6 : 5.96
+      a = Math.max(-edge, Math.min(edge, a))
+      b = Math.max(scene ? -1.15 : -1.82, Math.min(1.25, b))
+      let sidestep = false
+      if (scene) {
+        if (active() && scene.phase === 'lifting' && scene.target) {
+          // Step beside a vertical build so the new snowman doesn't hide its maker.
+          b = v
+          const gap = x - scene.target.x
+          const side = Math.abs(gap) < 0.01 ? (x > 0 ? -1 : 1) : Math.sign(gap)
+          const remaining = Math.max(0, 1.28 - Math.abs(gap))
+          a = x + side * Math.min(remaining, reduced.matches ? remaining : dt * 3.9)
+          a = Math.max(-edge, Math.min(edge, a))
+          sidestep = a !== x
+        }
+        if (!scene.canStep({ x, v }, { x: a, v: b })) {
+          a = x
+          b = v
+          sidestep = false
+        }
+      }
+      if (!scene && a <= -5.95) location.hash = 'common'
+      const distance = Math.hypot(a - x, (b - v) * 1.9)
+      const moving = distance > 0.001
       if (!moving || d < 0.05) goal = null
+      const steppedLeft = a < x
       x = a
       v = b
-      if (moving) step += dt * 10
-      const pose = moving
-        ? (Math.abs(dx) > Math.abs(dv) ? 'side' : dv > 0 ? 'back' : 'walk') +
-          [1, 2, 1, 0][Math.floor(step) % 4]
-        : 'front'
+      if (moving) step += scene ? distance * 3.15 : dt * 10
+      const facingSide = sidestep || Math.abs(Math.cos(heading)) > 0.7
+      const direction = facingSide ? 'side' : Math.sin(heading) > 0 ? 'back' : 'walk'
+      const pose = moving ? direction + [1, 2, 1, 0][Math.floor(step) % 4]
+        : scene && (pushing || steering || scene.phase === 'lifting') ? direction + '1' : 'front'
+      const flip = sidestep ? steppedLeft : pose !== 'front' && facingSide && Math.cos(heading) < 0
+      const bob = scene && moving && !reduced.matches ? 0.05 * Math.abs(Math.sin(step * Math.PI / 2)) : 0
+      const tilt = pushing && facingSide && !reduced.matches ? (flip ? -1 : 1) * 0.095 : 0
+      lean += (tilt - lean) * (1 - Math.exp(-dt * 13))
       const half = canvas.width / unit / 2
       const limit = Math.max(0, 12 - half)
-      const follow = roasting ? 0 : Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(0, half - 1.37))
+      const follow = roasting ? 0 : Math.sign(x) * Math.max(0, Math.abs(x) - Math.max(0, half - (scene ? 3.35 : 1.37)))
       offset = Math.max(-limit, Math.min(limit, offset + (follow - offset) * (1 - Math.exp(-8 * dt))))
       return {
         offset,
+        heading,
+        steering,
+        distance,
         x,
         stride: Math.floor(step / 1.8),
         v,
         draw(ctx: CanvasRenderingContext2D, hero: Hero) {
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit
           const Y = (n: number) => canvas.height / 2 + (mid - n) * unit
-          party?.update(x, v, pose, dx < 0, hero)
+          party?.update(x, v, pose, flip, hero)
           party?.draw(ctx, X, Y, unit)
-          avatar(ctx, hero, pose, dx < 0, X(x), Y(v), unit * 1.1)
+          avatar(ctx, hero, pose, flip, X(x), Y(v), unit * 1.1, lean, bob)
           ctx.save()
-          ctx.translate(X(-5.43), Y(1.18))
+          ctx.translate(X(scene ? -6.4 : -5.43), Y(1.18))
           ctx.scale(unit, unit)
           ctx.fillStyle = '#81472d'
           ctx.fillRect(-0.055, 0, 0.11, 1.25)

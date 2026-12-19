@@ -18,6 +18,8 @@ export function avatar(
   x: number,
   y: number,
   unit: number,
+  lean = 0,
+  bob = 0,
 ) {
   const key = hero + '-' + pose
   let pic = sprites.get(key)
@@ -26,7 +28,10 @@ export function avatar(
     pic.src = art(key)
     sprites.set(key, pic)
   }
-  if (!pic.naturalWidth) return
+  if (!pic.naturalWidth) {
+    if (pose !== 'front') avatar(ctx, hero, 'front', flip, x, y, unit, lean, bob)
+    return
+  }
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(flip ? -unit : unit, unit)
@@ -38,7 +43,8 @@ export function avatar(
   ctx.fillStyle = g
   ctx.fillRect(-1, -1, 2, 2)
   ctx.restore()
-  ctx.drawImage(pic, -1.2, -2.7, 2.4, 2.95)
+  ctx.rotate(flip ? -lean : lean)
+  ctx.drawImage(pic, -1.2, -2.7 - bob, 2.4, 2.95)
   ctx.restore()
 }
 export function createParty(place: Place) {

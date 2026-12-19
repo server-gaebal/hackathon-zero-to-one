@@ -1,15 +1,16 @@
 import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
-import { useEffect, useRef } from 'react'
-import { Snowflake } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { SnowGame, type SnowPile } from './snow'
+import { SnowControls, controlSnow, paintSnow } from './SnowGame'
 import { campWalk } from './campWalk'
 import { art, type Hero } from './world'
 
 export function WinterMap({
   hero,
   paused,
-  onBuild,
   onLantern,
+  piles, onRank, onWish, flying,
   onAd,
   onWrite,
   onEnter,
@@ -17,12 +18,24 @@ export function WinterMap({
   hero: Hero
   paused: boolean
   onLantern?: () => void
-  onBuild?: () => void
+  piles?: SnowPile[]
+  onRank?: () => void
+  onWish?: () => void
+  flying?: boolean
   onAd?: (ad: Promotion) => void
   onWrite?: () => void
   onEnter?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const controls = useRef<ReturnType<typeof controlSnow> | null>(null)
+  const [prompt, setPrompt] = useState({ hint: '눈 굴리기', key: 'E' as string | undefined })
+  const [score, setScore] = useState(0)
+  const [photo, setPhoto] = useState(() => !!piles?.some(p => p.count === 3))
+  useEffect(() => {
+    if (!score) return
+    const timer = setTimeout(() => setScore(0), 3200)
+    return () => clearTimeout(timer)
+  }, [score])
   const boards = useBillboards()
   const hint = useRef<HTMLButtonElement>(null)
   const post = !!onWrite
@@ -65,13 +78,23 @@ export function WinterMap({
           [3.87, 4.2],
           [0, 3.49],
         ]
+    const active = () => !state.current.paused && !document.hidden
+    const game = piles ? new SnowGame(piles) : undefined
+    if (game) controls.current = controlSnow(game, active, (hint, result) => {
+      setPrompt({ hint, key: game.key })
+      if (result) {
+        setScore(result)
+        setPhoto(true)
+      }
+    })
     const walk = campWalk(
       view,
-      () => !state.current.paused,
+      active,
       state.current.hero,
       garden ? 'garden' : post ? 'xpost' : 'snow',
       garden ? () => state.current.onLantern?.() : post ? () => state.current.onWrite?.() : undefined,
       post ? () => state.current.onEnter?.() : undefined,
+      game,
     )
     const box = new Image()
     if (post) box.src = art('mail')
@@ -86,7 +109,8 @@ export function WinterMap({
       const ratio = Math.min(2, devicePixelRatio, 2048 / Math.max(view.clientWidth, view.clientHeight))
       view.width = Math.round(view.clientWidth * ratio)
       view.height = Math.round(view.clientHeight * ratio)
-      unit = Math.max(view.width / 23, view.height / 10.6)
+      unit = post || garden ? Math.max(view.width / 23, view.height / 10.6)
+        : Math.max(view.height / 14, Math.min(view.width / 7.5, view.height / 12.6))
     }
     function draw(now: number) {
       frame = requestAnimationFrame(draw)
@@ -98,11 +122,12 @@ export function WinterMap({
       }
       const dt = Math.min(0.055, (now - last) / 1000)
       last = now
-      if (state.current.paused) walk.clear()
+      if (!active()) walk.clear()
       const player = walk.move(dt, unit, 2, false)
+      controls.current?.move(dt, player, reduced.matches)
       if (!post) boards.position((-player.offset * unit * cssWidth) / view.width, 0)
       const k = backdrop.width / (24 * unit)
-      const w = view.width * k,
+      const w = Math.min(backdrop.width, view.width * k),
         h = view.height * k
       ctx.drawImage(
         backdrop,
@@ -167,7 +192,17 @@ export function WinterMap({
       }
       if (post && box.naturalWidth && player.v <= 0.2)
         ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
+      const snowLayer = (behind: boolean) => {
+        if (!game) return
+        ctx.save()
+        ctx.translate(origin, view.height / 2 + 2 * unit)
+        ctx.scale(unit, unit)
+        paintSnow(ctx, game, player.v, reduced.matches, behind)
+        ctx.restore()
+      }
+      snowLayer(true)
       player.draw(ctx, state.current.hero)
+      snowLayer(false)
       if (post && box.naturalWidth && player.v > 0.2)
         ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
       if (!reduced.matches && !state.current.paused) time += dt
@@ -188,9 +223,11 @@ export function WinterMap({
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', resize)
+      controls.current?.close()
+      controls.current = null
       walk.close()
     }
-  }, [post, garden])
+  }, [post, garden, piles])
   return (
     <>
       <canvas
@@ -202,7 +239,7 @@ export function WinterMap({
             ? '재회의 정원. 눈길을 걷고 꽃 아치를 누르거나 E로 마음등을 띄우세요.'
             : post
               ? 'X우체국. 빨간 우체통을 누르거나 E로 X 정보를 입력하세요. 초록 문을 누르면 우체국에 들어갑니다.'
-              : '눈사람 들판. 눈길을 누르거나 방향키로 걸어 보세요.'
+              : '눈사람 들판. 방향키나 WASD와 E를 함께 누르고 있으면 걷는 쪽으로 눈사람을 쌓아요. 다 자란 눈은 E나 F로 놓을 수 있어요.'
         }
       />
       {onWrite && (
@@ -211,13 +248,13 @@ export function WinterMap({
         </button>
       )}
       {onAd && <Billboards place="snow" boards={boards} onSelect={onAd} />}
-      {onBuild && (
-        <div className="v-actions">
-          <button onClick={onBuild}>
-            <Snowflake />
-            눈사람 만들기
-          </button>
-        </div>
+      {piles && (
+        <>
+          <SnowControls canvas={canvas} hint={prompt.hint} shortcut={prompt.key}
+            action={() => controls.current?.action('KeyE')} photo={photo}
+            onRank={onRank} onWish={onWish} flying={flying} />
+          {score > 0 && <div role="status" className="v-toast">눈사람 완성! · {(score / 1000).toFixed(3)}초</div>}
+        </>
       )}
     </>
   )

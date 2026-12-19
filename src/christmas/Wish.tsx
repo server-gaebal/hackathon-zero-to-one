@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Download, Share2 } from 'lucide-react'
+import { Copy, Send, Share2 } from 'lucide-react'
+import { useWishSky } from '../WishSky'
 import { Guide } from './Guide'
 import { locale, t } from './locale'
 import './wish.css'
@@ -9,7 +10,6 @@ const themes = [
   { name: t('산타 레드', 'Santa red', 'サンタレッド'), sky: '#ae3038' },
   { name: t('눈 내린 밤', 'Snowy night', '雪の夜'), sky: '#29385f' },
 ]
-const saved = t('카드 다운로드를 시작했어요.', 'Your card is downloading.', 'カードのダウンロードを開始しました。')
 const example = t('올겨울엔 더 자주 웃게 해 주세요.', 'I hope we laugh more this winter.', 'この冬はもっと笑えますように。')
 
 function paintCard(ctx: CanvasRenderingContext2D, text: string, sky: string) {
@@ -58,6 +58,8 @@ function paintCard(ctx: CanvasRenderingContext2D, text: string, sky: string) {
 type WishProps = { onBack: () => void; publicUrl: string; premium: boolean }
 
 export function Wish({ onBack, publicUrl, premium }: WishProps) {
+  const arrival = t('소원이 하늘의 별이 되었어요.', 'Your wish became a star.', '願い事が空の星になりました。')
+  const { launch, sky: stars, flying } = useWishSky(arrival)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [message, setMessage] = useState('')
   const [theme, setTheme] = useState(themes[0])
@@ -74,7 +76,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
     else setNotice(t('미리보기를 만들 수 없어요. 다른 브라우저에서 열어 주세요.', 'Preview unavailable. Try another browser.', 'プレビューを表示できません。別のブラウザで開いてください。'))
   }, [text, sky])
 
-  async function exportCard(action: 'save' | 'share' | 'copy') {
+  async function exportCard(action: 'share' | 'copy') {
     setNotice('')
     try {
       if (action === 'copy') {
@@ -88,20 +90,11 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
       const blob = await new Promise<Blob | null>(resolve => card.toBlob(resolve, 'image/png'))
       if (!blob) throw new Error()
       const file = new File([blob], 'wish.png', { type: 'image/png' })
-      if (action === 'share') {
-        if (!navigator.canShare?.({ files: [file] })) {
-          setNotice(t('이 브라우저에서는 이미지를 저장한 뒤 직접 공유해 주세요.', 'Save the image first, then share it from your device.', 'このブラウザでは画像を保存してから共有してください。'))
-          return
-        }
-        await navigator.share({ files: [file], title: t('크리스마스 소원 카드', 'Christmas wish card', 'クリスマスの願い事カード') })
-      } else {
-        const link = document.createElement('a')
-        link.href = URL.createObjectURL(file)
-        link.download = file.name
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000)
-        setNotice(saved)
+      if (!navigator.canShare?.({ files: [file] })) {
+        setNotice(t('이 브라우저에서는 카드 공유를 지원하지 않아요.', 'This browser cannot share cards.', 'このブラウザではカードを共有できません。'))
+        return
       }
+      await navigator.share({ files: [file], title: t('크리스마스 소원 카드', 'Christmas wish card', 'クリスマスの願い事カード') })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       setNotice(t('요청을 처리하지 못했어요. 브라우저 권한을 확인하고 다시 시도해 주세요.', 'Check your browser permissions and try again.', 'ブラウザの権限を確認して、もう一度お試しください。'))
@@ -110,6 +103,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
 
   return (
     <section className="panel wish">
+      {stars}
       <canvas ref={canvas} width={1080} height={1920} role="img" aria-label={`${t('소원 카드 미리보기', 'Wish card preview', '願い事カードのプレビュー')} · ${text}`} />
       <div className="wish-tools">
         {paid ? (
@@ -121,7 +115,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
           </>
         ) : (
           <>
-            <div className="actions"><Guide motion={notice === saved ? 'HAPPY' : 'IDLE'}/><h1>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</h1></div>
+            <div className="actions"><Guide motion={flying ? 'HAPPY' : 'IDLE'}/><h1>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</h1></div>
             <label>{t('소원 문구', 'Your wish', '願い事')}
               <input maxLength={36} value={message} placeholder={example}
                 onChange={e => setMessage(e.target.value)} />
@@ -135,7 +129,13 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
               ))}
             </div>
             <div className="actions">
-              <button className="primary" onClick={() => exportCard('save')}><Download size={17} /> {t('이미지 저장', 'Save image', '画像を保存')}</button>
+              <button className="primary" disabled={flying || !message.trim()} onClick={() => {
+                if (!canvas.current?.getContext('2d')) return
+                launch(canvas.current)
+                setNotice('')
+              }}>
+                <Send size={17} /> {t('소원카드 날리기', 'Send wish to the stars', '願い事カードを飛ばす')}
+              </button>
               <button onClick={() => exportCard('share')}><Share2 size={17} /> {t('카드 공유', 'Share card', 'カードを共有')}</button>
             </div>
             <button onClick={() => exportCard('copy')}><Copy size={17} /> {t('서비스 링크 복사', 'Copy Merry Post link', 'サービスのリンクをコピー')}</button>
