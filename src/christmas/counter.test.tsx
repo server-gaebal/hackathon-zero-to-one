@@ -6,7 +6,6 @@ const { rpc, user } = vi.hoisted(() => {
   vi.stubEnv('VITE_MEMORY_MODE', 'demo')
   return { rpc: vi.fn(), user: vi.fn(async (): Promise<string | null> => 'test') }
 })
-vi.mock('../config/x-matching', () => ({ xMatchingEnabled: true }))
 vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
 vi.mock('./Guide', () => ({ Guide: () => null }))
 vi.mock('./google', () => ({

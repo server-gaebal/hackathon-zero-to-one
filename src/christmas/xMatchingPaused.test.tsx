@@ -7,6 +7,7 @@ const rpc = vi.hoisted(() => {
   return vi.fn()
 })
 vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
+vi.mock('../config/x-matching', () => ({ xMatchingEnabled: false }))
 vi.mock('./Guide', () => ({ Guide: () => null }))
 vi.mock('./google', () => ({
   client: { rpc },
