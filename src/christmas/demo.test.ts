@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { exampleAnswers } from './Questions'
-import { sealLetter } from './demo'
+import { requestRoom, sealLetter } from './demo'
 
 const rpc = vi.hoisted(() => vi.fn())
 vi.mock('./google', () => ({ client: { rpc } }))
@@ -22,4 +22,18 @@ it('sends only masked summaries and compares reciprocal examples within one acco
   expect(a.fingerprint).toBe(b.fingerprint)
   expect(a.fingerprint).not.toBe(other.fingerprint)
   expect(a.fingerprint).not.toBe(mismatch.fingerprint)
+})
+
+it('keeps the viewer’s perspective when sending from the other demo panel', async () => {
+  const messages = [{ mine: false, code: 'hello' }, { mine: true, code: 'text:새해 복 많이 받아!' }]
+  const room = { state: 'connected', room: 'pair', messages }
+  rpc.mockResolvedValue({ data: { letters: {}, room } })
+  const result = await requestRoom('one', 'A', 'send', messages[1].code, 'pair', 'B')
+  expect(rpc).toHaveBeenLastCalledWith('demo_mailbox', { command: {
+    owner: 'one', actor: 'B', action: 'send', preset: messages[1].code, expected: 'pair',
+  } })
+  expect(result).toEqual({ ...room, messages: [
+    { mine: true, code: 'hello' }, { mine: false, code: 'text:새해 복 많이 받아!' },
+  ] })
+  await expect(requestRoom('one', 'A', 'read', undefined, 'another')).rejects.toThrow()
 })

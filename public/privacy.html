@@ -44,7 +44,7 @@
     <p>편지함에서 매칭을 무료로 확인할 수 있습니다. 기본 데모는 결제와 메일 발송을 하지 않습니다. 두 계정 모드에서 알림을 제공할 경우, 로그인한 후 편지 한 통에 대해 990원을 한 번 결제하고 신청할 수 있습니다. 매칭이 생길 때만 Google 계정의 확인된 주소로 한 번 알립니다. 메일에 상대 정보나 답변은 포함하지 않습니다. 발송 전에 수신을 중지하거나 다시 켤 수 있습니다. 알림 언어와 수신 설정, 주문 번호, 결제 확인용 비교값과 발송 기록은 편지 삭제 또는 시즌 종료 시까지 보관합니다.</p>
 
     <h2>대화와 신고</h2>
-    <p>양측이 따로 동의하면 대화가 열립니다. 입력한 메시지 내용과 발신자 구분을 저장합니다. 대화 종료, 차단 또는 신고 시 대화를 닫고 메시지를 지웁니다. 기본 데모의 신고는 연습용입니다. 두 계정 시연에서는 운영팀의 검토를 위해 방 식별자, 신고한 쪽, 사유, 접수 시각과 처리 상태를 연결된 편지가 삭제되거나 시즌이 끝날 때까지 보관합니다.</p>
+    <p>양측이 따로 동의하면 대화가 열립니다. 대화를 전달하고 복원하기 위해 전송한 메시지 본문과 발신자 구분을 서버에 저장합니다. 이전 버전에서 선택한 문장은 코드로 저장되어 있습니다. 대화를 종료하거나 연결된 편지를 삭제하면 메시지를 지웁니다. 그 외에는 편지함 보관 기간이 끝날 때까지 보관합니다. 이전 버전의 두 계정 시연에서 접수한 신고는 운영팀 검토를 위해 방 식별자, 신고한 쪽, 사유, 접수 시각과 처리 상태를 연결된 편지가 삭제되거나 시즌이 끝날 때까지 보관합니다.</p>
     <p>반복 요청을 제한하기 위해 계정별 편지함·대화·알림 조회와 봉인 및 전송 횟수를 1분 단위로 셉니다. 매시간 지난 집계와 보관 기간이 끝난 편지 및 관련 데이터를 삭제합니다.</p>
 
     <h2>마을과 게임</h2>
@@ -86,7 +86,7 @@
     <p>Checking your mailbox for matches is free. The default demo takes no payments and sends no email. When offered in two-account mode, you can sign in and pay KRW 990 once for one letter. We send one email to your verified Google address only if a match appears. It contains no identifying details or answers. You can pause or resume the alert before delivery. We keep language, preferences, order ID, payment verification digest and delivery status until you delete the letter or the season ends.</p>
 
     <h2>Chat and reports</h2>
-    <p>Chat requires separate agreement from both sides. We store message contents and which side sent each one. Ending, blocking, or reporting closes the chat and clears its messages. Reports in the default demo are simulated. In the two-account test, we keep the room ID, reporting side, reason, time, and review status for team review until either letter is deleted or the season ends.</p>
+    <p>Both sides must agree to chat. To deliver and restore messages, we store the text you send and which side sent it on the server. Older preset messages are stored as codes. We delete messages when the chat ends, a linked letter is deleted or the mailbox retention period ends. For reports from earlier versions of the two-account test, we keep the room ID, reporting side, reason, time and review status for team review until either letter is deleted or the season ends.</p>
     <p>To limit repeated requests, we count mailbox, chat and notification reads, seals and sends per account in one-minute windows. An hourly job deletes expired counters, letters, and related records.</p>
 
     <h2>Village and games</h2>
@@ -129,7 +129,7 @@
     <p>郵便受けで無料でマッチを確認できます。通常のデモでは決済もメール送信も行いません。2アカウント用の通知機能を提供している場合、ログイン後、手紙1通につき990ウォンを一度支払って申し込めます。マッチした場合のみ、Google アカウントの確認済みアドレスに一度通知します。相手の情報や回答は記載しません。送信前に停止や再開ができます。通知の言語、受信設定、注文番号、決済確認用のハッシュ値と送信記録は、手紙の削除時またはシーズン終了時まで保管します。</p>
 
     <h2>チャットと通報</h2>
-    <p>双方が別途同意するとチャットが始まります。入力したメッセージの内容と送信者の区別を保存します。終了、ブロック、通報をすると会話が閉じ、メッセージが消えます。通常のデモでの通報は練習用です。2アカウント用テストでは運営チームが確認するため、ルーム ID、通報した側、理由、受付時刻と対応状況を、どちらかの手紙が削除されるかシーズンが終わるまで保管します。</p>
+    <p>双方が個別に同意するとチャットが始まります。メッセージの配信と復元のため、送信した本文と送信者の区別をサーバーに保存します。以前の定型文はコードで保存されています。チャットの終了、関連する手紙の削除、または郵便箱の保存期間の終了時にメッセージを削除します。旧バージョンの2アカウント用テストで受け付けた通報については、運営チームの確認のため、ルーム ID、通報した側、理由、受付時刻と対応状況を、どちらかの手紙が削除されるかシーズンが終わるまで保管します。</p>
     <p>連続操作を制限するため、アカウントごとに郵便受け・チャット・通知の照会、封印、送信の回数を1分単位で集計します。毎時、期限を過ぎた集計、手紙と関連データを削除します。</p>
 
     <h2>村とゲーム</h2>

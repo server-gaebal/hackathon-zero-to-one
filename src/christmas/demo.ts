@@ -33,13 +33,13 @@ async function comparisonKey(owner: string, actor: Actor, input: Answers) {
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 }
 
-async function run(command: Json) {
+async function run(command: Json, expectedRoom?: string) {
   if (!client) throw new Error('Supabase 설정을 확인해 주세요.')
   const { data, error } = await client.rpc('demo_mailbox', { command })
   if (error) throw error
   const box = data as Mailbox | null
   if (!box?.letters) throw new Error('편지함을 불러오지 못했어요.')
-  return { ...box, room: roomState(box.room) }
+  return { ...box, room: roomState(box.room, expectedRoom) }
 }
 
 export function readMailbox(owner: string, actor: Actor) {
@@ -62,6 +62,13 @@ export function deleteLetter(owner: string, actor: Actor, expected: string) {
   return run({ owner, actor, action: 'delete', expected })
 }
 
-export async function requestRoom(owner: string, actor: Actor, action: Action | 'read' = 'read', preset?: string, expected?: string) {
-  return (await run({ owner, actor, action, preset, expected })).room
+export async function requestRoom(
+  owner: string, viewer: Actor, action: Action | 'read' = 'read', text?: string,
+  expected?: string, sender: Actor = viewer,
+) {
+  const actor = action === 'send' ? sender : viewer
+  const { room } = await run({ owner, actor, action, preset: text, expected }, expected)
+  if (actor === viewer || room.state !== 'connected') return room
+  // The RPC returns 'mine' from the sender's perspective. Both panels share the viewer's timeline.
+  return { ...room, messages: room.messages.map(message => ({ ...message, mine: !message.mine })) }
 }

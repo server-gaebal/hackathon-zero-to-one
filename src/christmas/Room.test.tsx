@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Room, roomState, type RoomState } from './Room'
 
@@ -85,4 +85,24 @@ it('recovers from an ambiguous send by reading without resending', async () => {
 it('rejects foreign rooms and unsupported messages', () => {
   expect(() => roomState(chat, 'other')).toThrow()
   expect(() => roomState({ ...chat, messages: [{ mine: false, code: 'constructor' }] })).toThrow()
+})
+
+it('sends from either demo panel without losing the other draft', async () => {
+  const request = vi.fn().mockResolvedValue({
+    ...chat, messages: [{ mine: false, code: 'text:잘 지냈어? 🎄' }],
+  })
+  render(<Room paired={false} actor="A" initial={chat} onHome={vi.fn()} request={request} />)
+  const [a, b] = screen.getAllByRole('textbox')
+  expect(screen.queryByRole('button', { name: /신고|차단|새로고침/ })).toBeNull()
+  fireEvent.change(a, { target: { value: '아직 쓰는 중' } })
+  fireEvent.change(b, { target: { value: '잘 지냈어? 🎄' } })
+  fireEvent.keyDown(b, { key: 'Enter', isComposing: true })
+  expect(request).not.toHaveBeenCalled()
+  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: '전송' })[1]) })
+  expect(request).toHaveBeenCalledWith('send', 'text:잘 지냈어? 🎄', 'a', 'B')
+  const [left, right] = screen.getAllByRole('log')
+  expect(within(left).getByText('잘 지냈어? 🎄')).toHaveTextContent('상대')
+  expect(within(right).getByText('잘 지냈어? 🎄')).toHaveTextContent('나')
+  expect(a).toHaveValue('아직 쓰는 중')
+  expect(b).toHaveValue('')
 })
