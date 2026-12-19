@@ -21,6 +21,7 @@ begin
   assert public.memory_config()->>'mail_enabled' = 'false';
   foreach person in array array[a,b,c] loop
     insert into auth.users(id,email,email_confirmed_at) values (person,person||'@example.invalid',now());
+    insert into auth.sessions(id,user_id,created_at) values(person,person,now());
     insert into auth.identities(user_id, provider, provider_id, identity_data)
       values (person,'google',person::text,jsonb_build_object('sub',person,'email',person||'@example.invalid'));
     insert into public.memory_letters(owner_id,answers,adult,processing,reconnect,consent_version,sealed_at)
@@ -28,7 +29,7 @@ begin
   end loop;
   perform set_config('request.jwt.claim.sub','',true);
   set local role authenticated;
-  perform set_config('request.jwt.claims', (google || jsonb_build_object('sub',a))::text,true);
+  perform set_config('request.jwt.claims', (google || jsonb_build_object('sub',a,'session_id',a))::text,true);
   assert not public.memory_notifications(a,seal);
   begin
     perform public.memory_notifications(a,seal,true,'ko');
@@ -46,7 +47,7 @@ begin
     raise exception 'Stale seal';
   exception when insufficient_privilege then null; end;
   foreach person in array array[a,b,c] loop
-    perform set_config('request.jwt.claims', (google || jsonb_build_object('sub',person))::text,true);
+    perform set_config('request.jwt.claims', (google || jsonb_build_object('sub',person,'session_id',person))::text,true);
     assert public.memory_notifications(person,seal,true,'ja');
     assert public.memory_notifications(person,seal);
   end loop;

@@ -1,11 +1,24 @@
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { clientIp, perMinute } from '../server/request-limits.js'
+
+const retryRequest = perMinute(240)
+const retryPost = perMinute(120)
+const retryPlayer = perMinute(20)
+
+function limited(res: ServerResponse, seconds: number) {
+  res.setHeader('Retry-After', seconds)
+  res.writeHead(429).end()
+}
 
 // Like plaza rooms, these casual leaderboards live for one server instance.
 type Row = { player: string; name: string; score: number }
 const boards: Record<'camp' | 'snow', Row[]> = { camp: [], snow: [] }
 export function scores(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Cache-Control', 'no-store')
+  const ip = clientIp(req)
+  const retry = retryRequest(ip) || (req.method === 'POST' && retryPost(ip))
+  if (retry) return limited(res, retry)
   const game = new URL(req.url || '/', 'http://localhost').searchParams.get('game')
   const player = req.headers['x-player']
   if (
@@ -28,6 +41,8 @@ export function scores(req: IncomingMessage, res: ServerResponse) {
       res.writeHead(400).end()
       return
     }
+    const wait = retryPlayer(player)
+    if (wait) return limited(res, wait)
     const old = rows.find((row) => row.player === player)
     if (old) old.score = Math.min(score, old.score)
     else rows.push({ player, score, name: '친구 ' + randomUUID().slice(0, 4).toUpperCase() })
