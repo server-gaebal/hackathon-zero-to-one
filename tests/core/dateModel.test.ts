@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { compatible, parseProfile, type DateProfile } from '../../src/village/dateModel'
+import { compatible, parseGreeting, parseProfile, type DateProfile } from '../../src/village/dateModel'
 
 const base: DateProfile = {
   mode: 'ideal',
@@ -40,4 +40,14 @@ it('rejects empty exclusions, extra fields, and non-preset values', () => {
   ]) {
     expect(parseProfile({ ...base, ...invalid })).toBeUndefined()
   }
+})
+
+it('keeps an optional greeting private when blank and accepts up to 80 characters', () => {
+  const to = '그에게'
+  expect(parseGreeting(undefined)).toBeUndefined()
+  expect(parseGreeting({ to, text: '   ' })).toBeUndefined()
+  const full = { to, text: '눈'.repeat(80) }
+  expect(parseGreeting(full)).toEqual(full)
+  expect(parseGreeting({ to, text: full.text + '꽃' })).toBeNull()
+  expect(parseGreeting({ to, text: '  첫눈  ' })).toEqual({ to, text: '첫눈' })
 })
