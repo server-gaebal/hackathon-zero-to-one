@@ -27,6 +27,16 @@ describe('application entrypoint', () => {
         : []
 
       expect(javascriptAssets).not.toHaveLength(0)
+      for (const scene of ['FirstSnow', 'LetterIntro']) {
+        const source = readFileSync(resolve(repositoryRoot, 'src/village', scene + '.tsx'), 'utf8')
+        const names = new Set(Array.from(source.matchAll(/art\(['"]([\w-]+)['"]\)/g), m => m[1]))
+        expect(names.size).toBeGreaterThan(0)
+        for (const name of names) {
+          const file = resolve(outputDirectory, 'village', name + '.webp')
+          expect(readFileSync(file).toString('ascii', 8, 12), file).toBe('WEBP')
+        }
+      }
+
 
       const sourceDocument = new DOMParser().parseFromString(
         readFileSync(resolve(repositoryRoot, 'index.html'), 'utf8'),
