@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { art, createWorld, type Action, type Game, type Hero } from './world'
 import { playWaltz } from './music'
+import { Welcome, previewFilm } from './Welcome'
 import { Journey } from './RailwayIntro'
 import { Present, Share, TreatBox } from './TreatBox'
 import { flavors, sharedLetter, treats, type Letter, type Treat } from './treats'
@@ -102,6 +103,13 @@ function read(key: string) {
     return null
   }
 }
+const welcomeKey = 'welcome.first-snow'
+function shouldShowWelcome() {
+  if (location.hash) return false
+  if (previewFilm()) return true
+  return !matchMedia('(prefers-reduced-motion: reduce)').matches && read(welcomeKey) !== 'yes'
+}
+
 function firstArrival() {
   if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return false
   try {
@@ -311,12 +319,39 @@ export function Village() {
 }
 
 function VillageEntry() {
+  const [intro, showIntro] = useState(shouldShowWelcome)
   const [nickname, setNickname] = useState(readNickname)
+  useEffect(() => {
+    if (!intro) return
+    const leave = () => showIntro(false)
+    window.addEventListener('hashchange', leave)
+    return () => window.removeEventListener('hashchange', leave)
+  }, [intro])
+  function finishIntro() {
+    // Avoid two consecutive films.
+    try {
+      sessionStorage.setItem('post.christmasArrival', 'yes')
+    } catch {
+      // Session storage is optional.
+    }
+    if (previewFilm()) {
+      const url = new URL(location.href)
+      url.searchParams.delete('intro')
+      history.replaceState(null, '', url)
+    }
+    try {
+      localStorage.setItem('post.' + welcomeKey, 'yes')
+    } catch {
+      // Storage may be disabled in private browsing.
+    }
+    showIntro(false)
+  }
   const [temporary, setTemporary] = useState(false)
   function chooseName(name: string) {
     setTemporary(!saveNickname(name))
     setNickname(name)
   }
+  if (intro) return <Welcome finish={finishIntro} />
   if (!nickname) return <main className="winter-gate"><NicknameForm submit={chooseName} /></main>
   return <VillageGame nickname={nickname} chooseName={chooseName} temporary={temporary} />
 }
@@ -342,7 +377,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
     return () => window.removeEventListener('plaza-count', update)
   }, [])
   const [place, go] = useState(currentPlaza)
-  const [trip, travel] = useState<'arrival' | null>(() => (firstArrival() ? 'arrival' : null))
+  const [trip, travel] = useState<'welcome' | 'arrival' | null>(() => (firstArrival() ? 'arrival' : null))
   const riding = trip !== null
   const isOffice = place === 'xpost'
   const [inside, setInside] = useState(false)
@@ -365,7 +400,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
     const timer = window.setTimeout(() => prepareStation(true), 2800)
     return () => clearTimeout(timer)
   }, [trip])
-  const loadPost = place === 'post' && (trip !== 'arrival' || nearStation)
+  const loadPost = place === 'post' && (!trip || (trip === 'arrival' && nearStation))
   useEffect(() => {
     function change() {
       setInside(false)
@@ -469,6 +504,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
       history.replaceState(null, '', location.pathname + location.search + '#post')
     open(null)
   }
+  if (trip === 'welcome') return <Welcome finish={finishTrip} />
   const neighbour =
     panel && Object.hasOwn(neighbours, panel) ? neighbours[panel as keyof typeof neighbours] : null
   return (
@@ -714,6 +750,9 @@ function VillageGame({ nickname, chooseName, temporary }: {
           {panel === 'help' && (
             <>
               <h2 id="panel-title">마을 산책 안내</h2>
+              <button className="v-back" onClick={() => { close(); travel('welcome') }}>
+                x-mas 소개 다시 보기
+              </button>
               <p>
                 눈길을 누르거나 가고 싶은 방향으로 드래그해 봐. 방향키나 WASD로도 걸을 수 있어.
                 마을에서 만난 친구를 누르면 말을 걸 수 있어.

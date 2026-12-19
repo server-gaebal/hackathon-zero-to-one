@@ -1,0 +1,93 @@
+.welcome-film {
+  position: fixed;
+  inset: 0;
+  background: #14213e;
+  overflow: hidden;
+  color: #fff8df;
+  font:
+    18px Jua,
+    sans-serif;
+  isolation: isolate;
+  user-select: none;
+  --inset: clamp(12px, 3vw, 36px);
+}
+.welcome-film *,
+.welcome-film *::before,
+.welcome-film *::after {
+  box-sizing: border-box;
+}
+.welcome-stage {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.welcome-film[data-paused='true'] .welcome-stage *,
+.welcome-film[data-paused='true'] .welcome-stage *::before,
+.welcome-film[data-paused='true'] .welcome-stage *::after {
+  animation-play-state: paused !important;
+}
+.welcome-film :is(header, footer) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: var(--inset);
+  gap: 8px;
+  pointer-events: none;
+}
+.welcome-film header {
+  top: max(env(safe-area-inset-top), var(--inset));
+  justify-content: space-between;
+}
+.welcome-film header span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: clamp(17px, 2vw, 25px);
+  text-shadow: 0 1px 6px #162038;
+}
+.welcome-film footer {
+  bottom: max(16px, env(safe-area-inset-bottom));
+  justify-content: center;
+}
+.welcome-film button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
+  font-size: clamp(14px, 1.5vw, 17px);
+  color: #fffbe9;
+  background: #14203dbd;
+  border: 1px solid #fff7;
+  border-radius: 28px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.welcome-film button:focus-visible {
+  outline: 3px solid #ffc864;
+  outline-offset: 3px;
+}
+.welcome-film button:hover {
+  background: #fff4d8;
+  color: #47282c;
+}
+.welcome-still {
+  height: 100%;
+  overflow: auto;
+  text-align: center;
+  padding: max(18vh, 90px) 16px 50px;
+  background: linear-gradient(#101e40, #40395d);
+}
+.welcome-still h1 {
+  font-size: clamp(26px, 5vw, 48px);
+  font-weight: 400;
+}
+.welcome-still p {
+  font-size: clamp(15px, 3vw, 22px);
+  line-height: 1.6;
+}
