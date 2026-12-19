@@ -1,39 +1,45 @@
-# 학교명 검색 · 빨간 편지 Q3
+# 학교·직업 로컬 검색 · 빨간 편지 Q3
 
-학생을 선택한 경우 본인과 상대의 학교 입력란에서 각각 사용한다. 이메일 인증 전에도 조회할 수 있다. 검색 대상은 공개된 학교 목록뿐이며 편지와 사용자 테이블은 읽지 않는다. API는 검색어를 별도 테이블에 기록하지 않는다.
+[학교 JSON](../public/catalogs/schools.json)과 [직업 JSON](../public/catalogs/jobs.json)은 GitHub Pages 빌드에 포함된다. 최초 사용 시 해당 파일만 가져온다. 페이지가 열린 동안 본인과 상대 입력에서 다운로드와 색인을 공유한다. 새로고침 후에는 브라우저의 HTTP 캐시 정책을 따른다. 검색어를 네트워크로 보내지 않는다. 기존 Supabase 검색 RPC는 이 경로에서 호출하지 않는다.
 
 ## 연결
 
-[TypeScript 함수](../src/features/schools/search-schools.ts)를 호출한다. 입력이 바뀌면 기존 선택을 지우고, 한글 조합 완료 후 200ms 정도 기다렸다가 두 글자 이상일 때 요청한다. 입력란마다 독립적인 AbortController를 사용해 이전 요청을 취소하고 가장 최근 응답만 표시한다.
+[학교 검색](../src/features/schools/search-schools.ts)과 [직군 선택](../src/features/jobs/search-jobs.ts)은 인증 없이 사용할 수 있다. 이전 버전의 첫 번째 인자였던 Supabase 클라이언트는 제거됐다.
 
 ```ts
-const options = await searchSchools(client, '한성대', { level: '대학', area: '서울' })
-// 사용자가 고른 행만 해당 사람의 occupation에 넣는다.
-const selected = options[selectedIndex]
-if (selected) answers.self.occupation = selected.occupation
+const schools = await searchSchools('가람초', { area: '고양', level: '초등학교' })
+const categories = await searchJobs() // 글자를 입력하지 않아도 선택 가능
+const jobs = await searchJobs('백엔드') // IT·개발
+// 각 목록에서 사용자가 명시적으로 선택한 항목만 저장
+answers.self.occupation = schools[schoolIndex].occupation
+answers.partner.occupation = jobs[jobIndex].occupation
 ```
 
-상대 입력에는 같은 방식으로 `answers.partner.occupation`에 넣는다. 원시 RPC는 다음과 같다.
+이전 입력을 수정하면 기존 선택을 지운다. 입력란마다 별도 AbortController를 두고, 이전 검색은 취소한다. 학교에는 두 번째 인자 객체의 signal, 직업에는 두 번째 인자로 signal을 전달한다. 취소된 요청은 무시하고 다운로드 오류 시 재시도를 제공한다. 네트워크 연결이 없어도 두 파일이 이미 불러와졌다면 검색할 수 있다. 봉인에는 서버 연결이 필요하다.
 
-```sql
-select * from public.search_schools('한성대');
-select * from public.search_schools('가람초', school_level => '초등학교', area => '고양');
-```
+## 직군 12개와 기타 상태 7개
 
-| 반환 열 | 용도 |
-| --- | --- |
+- 사무·경영, IT·개발, 디자인·문화·미디어, 교육·연구, 의료·복지, 영업·판매·마케팅
+- 서비스·요식업, 공공·행정·군인, 금융·법률, 기술·생산·건설, 운송·물류, 농림·어업
+- 자영업·사업, 프리랜서, 아르바이트, 취업 준비, 전업주부, 쉬는 중, 기타
+
+직군을 우선 선택하고 직군을 모를 때만 당시 상태를 선택한다. 회사명과 세부 직무를 묻지 않는다. ‘간호사’로 찾아도 전송값은 `{"type":"job","name":"의료·복지"}`다. 넓은 표현은 여러 직군에 해당할 수 있어 첫 항목을 자동 확정하지 않는다. 검색창 입력 원문은 제출하지 않는다. 현행 서버는 유형과 이름 형식만 검증하며 클라이언트 선택 목록을 강제하지 않는다. 기존처럼 같은 직군에 직업 점수가 부여되므로 대분류 전환 후 판별력은 재검증이 필요하다.
+
+## 학교 추천
+
+| 필드 | 용도 |
+|---|---|
 | name | 표시할 공식 학교명 |
 | level | 초등학교, 중학교, 고등학교, 대학, 전문대학, 대학원 |
-| region | 시도·시군구. 세종은 시도만 사용 |
-| match_name | 봉인용 occupation.name. 동명 학교는 지역·학교급을 붙여 구분 |
+| region | 시도·시군구 |
+| occupation.name | 기존 매칭값. 동명 학교는 지역과 학교급으로 구분 |
+
+학교명 두 글자부터 최대 8건을 보여 준다. 항목의 occupation을 그대로 사용한다. 결과가 없으면 ‘직접 입력’을 명시적으로 선택한 경우에만 예전 학교명을 입력받는다.
 
 예를 들어 한성대와 한성대학교 검색 결과에서 같은 항목을 고르면 모두 `{"type":"student","name":"한성대학교"}`로 봉인한다. 고양시와 진주시의 가람초등학교는 서로 다른 값이 된다. 두 이름을 임의로 잘라 보내지 않는다. 학번·학과·상세 주소를 추가로 입력받지 않는다.
 
 - 정식 명칭 일치 → 약칭 일치 → 앞부분 일치 → 부분 일치 순이다. 공백, 괄호, 일부 구두점과 영문 대소문자를 정리한다. 한성여고, 한양대 ERICA처럼 규칙으로 만든 약칭을 지원한다. 모든 별칭·옛 교명·초성·오타가 지원되는 것은 아니다.
-- RPC 기본 8건, 최대 20건. `area`는 지역 일부, `school_level`은 위 분류 중 한 값으로 제한한다. 앱에서는 결과가 많을 때 지역과 학교급으로 좁힐 수 있다.
 - 결과가 없으면 직접 입력을 제공한다. 네트워크 오류는 재시도와 직접 입력을 함께 제공한다. 임의 입력이나 이전 버전에서 봉인한 약칭을 소급 변환하지 않으므로 표기가 다를 때는 학교 점수를 받지 못할 수 있다.
-- 조회용 테이블은 `memory_private.school_directory`에 있다. `match_name`이 기본 키이며 검색용 세 열은 DB에서 생성한다. 클라이언트는 읽기 전용 RPC만 이용한다.
-
 ## 데이터 출처와 갱신
 
 | 공공데이터포털 원본 | 기준일 | 포함 행 |
@@ -53,3 +59,17 @@ psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/checks/schools
 ```
 
 두 명령 사이에 새 마이그레이션의 행 수와 중복, 교명 변경을 검토하고 테스트 DB에 적용한다. 데이터 파일은 조회 목록만 트랜잭션으로 교체한다. 포털의 다운로드 형식이 바뀌면 생성 스크립트도 확인한다.
+
+## 정적 파일 재생성
+
+직업명은 [한국고용정보원 임금직업포털 직업별 직능수준](https://www.data.go.kr/data/15179216/fileData.do) 2026-09-07 자료에서 492개 직업명과 고용직업분류코드를 사용했다. 분류코드의 가장 긴 일치 접두어에 따라 서비스용 직군으로 묶고 구어체 검색어와 상태를 추가했다. 19개 선택지는 자체 기획이며 공식 분류명과 다르다.
+
+저장소 루트에서 학교 데이터 마이그레이션 파일과 포털에서 내려받은 원본 ZIP을 지정한다. 기존 학교 스냅샷으로도 생성할 수 있다. 앱 실행 중에는 SQL이나 외부 원본 다운로드가 필요 없다.
+
+```sh
+python3 scripts/catalogs.py supabase/migrations/20261219060000_school_data.sql /path/to/KEIS.zip
+npm test
+npm run build
+```
+
+학교 JSON 행은 [학교명, 학교급, 지역, 동명 구분용 매칭값] 순서다. 마지막 칸이 비어 있으면 첫 칸을 쓴다. 직업 JSON 행은 [직군 또는 상태, 검색어 배열]이다. 검색용 별칭만 변경할 때는 봉인용 명칭을 유지한다. 이미 봉인한 데이터는 소급 변경되지 않는다.
