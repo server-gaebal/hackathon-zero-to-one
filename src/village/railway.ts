@@ -27,7 +27,7 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
   ]
   const images = new Map<string, HTMLImageElement>()
   await Promise.all([
-    document.fonts.load('30px Jua', '첫눈 환승역'),
+    document.fonts.load('30px Jua', '크리스마스역 재회역 출발 도착'),
     ...frames.map(async (name) => {
       const image = new Image()
       image.src = art(name)
@@ -119,7 +119,7 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
       ctx.shadowColor = '#47242188'
       ctx.shadowBlur = size * 0.14
       ctx.shadowOffsetY = size * 0.076
-      ctx.fillStyle = '#144d41'
+      ctx.fillStyle = arriving ? '#892f46' : '#144d41'
       ctx.beginPath()
       ctx.roundRect(-2.296, -0.536, 4.592, 1.072, 0.186)
       ctx.fill()
@@ -127,6 +127,10 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
       ctx.lineWidth = 0.036
       ctx.strokeStyle = '#ffe1a3'
       ctx.stroke()
+      ctx.fillStyle = '#ffe1a3'
+      ctx.beginPath()
+      ctx.roundRect(-0.63, 0.49, 1.26, 0.46, [0, 0, 0.13, 0.13])
+      ctx.fill()
       ctx.fillStyle = '#fff0c6'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
@@ -136,6 +140,8 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
       ctx.font = '31px Jua'
       ctx.fillText('★', -187.8, 3.4)
       ctx.fillText('★', 187.8, 3.4)
+      ctx.fillStyle = '#482821'
+      ctx.fillText(arriving ? '도착' : '출발', 0, 74)
       ctx.restore()
     }
     function carriage(x: number, amount: number, occupied = false) {
@@ -145,7 +151,7 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.font = 0.238 * unit + 'px Jua'
-      ctx.fillText('성탄 특급', X(x), Y(2.682))
+      ctx.fillText('재회역행', X(x), Y(2.682))
       if (occupied) character(hero, x, 0.174, arriving ? 'front' : 'wave', false, 0.927)
       ctx.save()
       ctx.beginPath()
@@ -330,7 +336,7 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
     }
     ctx.globalAlpha = 1
     sign(
-      arriving ? '크리스마스 마을' : '첫눈 환승역',
+      arriving ? '재회역' : '크리스마스역',
       arriving ? 1 - ease(13.21, 14.28) : 1 - ease(5.2, 6.175),
     )
     if (reveal < 1) {

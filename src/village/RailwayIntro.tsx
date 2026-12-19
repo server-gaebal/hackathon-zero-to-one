@@ -3,26 +3,15 @@ import { ChevronsRight, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { prepareJourney, duration } from './railway'
 import type { Hero } from './world'
 
-export function firstRide() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false
-  try {
-    return !sessionStorage.getItem('post.arrived')
-  } catch {
-    return true
-  }
-}
-
 export function Journey({
   hero,
   music,
   onMusic,
-  onApproach,
   finish,
 }: {
   hero: Hero
   music: boolean
   onMusic: () => void
-  onApproach?: () => void
   finish: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -30,7 +19,6 @@ export function Journey({
   const [paused, setPaused] = useState(false)
   const pause = useRef(false)
   const end = useRef(finish)
-  const approach = useRef(onApproach)
   const wake = useRef<(() => void) | null>(null)
   function toggle() {
     pause.current = !pause.current
@@ -67,10 +55,6 @@ export function Journey({
           if (!pause.current) time += Math.max(0, Math.min(0.1, (now - last) / 1000))
           last = now
           paint(time)
-          if (time >= 12 && approach.current) {
-            approach.current()
-            approach.current = undefined
-          }
           if (time >= duration - 0.72)
             overlay.style.opacity = String(Math.max(0, (duration - time) / 0.72))
           if (time >= duration) end.current()
@@ -93,11 +77,11 @@ export function Journey({
     }
   }, [hero])
   return (
-    <dialog className="v-journey" ref={dialog} onCancel={finish} aria-label="크리스마스 열차 여행">
+    <dialog className="v-journey" ref={dialog} onCancel={finish} aria-label="크리스마스역에서 재회역으로 가는 열차 여행">
       <canvas
         ref={canvas}
         tabIndex={-1}
-        aria-label="첫눈 환승역에서 성탄 특급을 타고 크리스마스 마을에 도착한 솔이와 준이가 만나 서로를 안아요."
+        aria-label={`크리스마스역에서 성탄 특급을 탄 ${hero === 'sol' ? '솔이가 재회역에서 준이와' : '준이가 재회역에서 솔이와'} 만나 서로를 안아요.`}
       />
       <footer>
         <button onClick={toggle} aria-label={paused ? '재생' : '일시 정지'}>

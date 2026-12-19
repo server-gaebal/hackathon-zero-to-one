@@ -5,7 +5,7 @@ import type { Duplex } from 'node:stream'
 import { WebSocketServer, WebSocket } from 'ws'
 
 type Avatar = {
-  place: 'post' | 'common' | 'camp'
+  place: 'snow' | 'common' | 'camp'
   x: number
   v: number
   pose: string
@@ -22,7 +22,7 @@ export function decodeAvatar(text: string): Avatar | null {
   }
   if (!value || typeof value !== 'object') return null
   const { place, x, v, pose, flip, hero } = value
-  if (place !== 'post' && place !== 'camp' && place !== 'common') return null
+  if (place !== 'snow' && place !== 'camp' && place !== 'common') return null
   if (hero !== 'jun' && hero !== 'sol') return null
   if (!Number.isFinite(x) || Math.abs(x) > 12 || !Number.isFinite(v) || v < -6 || v > 10) return null
   if (

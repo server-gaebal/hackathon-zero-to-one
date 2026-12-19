@@ -1,6 +1,6 @@
 import { art, type Hero } from './world'
 
-type Place = 'camp' | 'post' | 'common'
+type Place = 'camp' | 'snow' | 'common'
 type Guest = { id: string; x: number; v: number; pose: string; flip: boolean; hero: Hero }
 type RemoteGuest = Guest & {
   u: number
@@ -136,6 +136,16 @@ export function createParty(place: Place) {
         dirty = true
       }
       flush()
+    },
+    drawPhotoGuests(ctx: CanvasRenderingContext2D) {
+      if (!guests.size) return
+      const { width, height } = ctx.canvas
+      const group = Array.from(guests.values()).slice(0, 8)
+      const unit = Math.min(height * .068, width / (group.length * 2.4))
+      group.forEach((guest, i) => {
+        const x = width / 2 + (i - (group.length - 1) / 2) * unit * 2.2
+        avatar(ctx, guest.hero, 'front', x > width / 2, x, height - unit * .36, unit)
+      })
     },
     draw(
       ctx: CanvasRenderingContext2D,

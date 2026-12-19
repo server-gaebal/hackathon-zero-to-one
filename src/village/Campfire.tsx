@@ -1,22 +1,50 @@
+import { submit } from './Ranking'
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Flame } from 'lucide-react'
+import { Camera, Flame, Gift, Trophy } from 'lucide-react'
 import { campWalk } from './campWalk'
 import { art, type Hero } from './world'
 
-const results = ['조금 더 구워 볼까?', '겉은 바삭, 속은 사르르!', '앗, 너무 오래 구웠어!']
-const golden = 2.4
-const burnt = 4.2
-export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
+import {
+  burnt,
+  collect,
+  endPerfect,
+  golden,
+  grade,
+  perfect,
+  timeout,
+  treats,
+  type Treat,
+} from './treats'
+import { chime, drawRoast } from './roast'
+
+export function Campfire({
+  paused,
+  hero,
+  sound,
+  onBox,
+  onRank,
+}: {
+  paused: boolean
+  hero: Hero
+  sound?: boolean
+  onBox?: () => void
+  onRank?: () => void
+}) {
+  const result = useRef<{ id: Treat; seconds: number } | null>(null)
+  const [finished, finish] = useState(false)
   const chosen = useRef(hero)
   useEffect(() => {
     chosen.current = hero
   }, [hero])
+  const photoGuests = useRef<((ctx: CanvasRenderingContext2D) => void) | null>(null)
   const view = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState(false)
   const timer = useRef(-1)
+  const started = useRef(0)
+  const pausedAt = useRef(0)
   const syncPlayback = useRef<(() => void) | null>(null)
   const frozen = useRef(paused)
   useEffect(() => {
@@ -24,13 +52,31 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     syncPlayback.current?.()
   }, [paused])
   function stop() {
-    const elapsed = timer.current
+    const elapsed = Math.min(timeout, (performance.now() - started.current) / 1000)
+    const id = grade(elapsed)
+    result.current = { id, seconds: elapsed }
+    finish(true)
     timer.current = -1
     setPlaying(false)
-    setMessage(results[elapsed < golden ? 0 : elapsed < burnt ? 1 : 2])
+    const score = Math.abs(Math.round(elapsed * 1000) - 3300)
+    submit('camp', score)
+    const item = treats[id]
+    setMessage(
+      item.stars +
+        ' ' +
+        item.name +
+        ' · 오차 ' +
+        score +
+        'ms' +
+        (collect(id) ? (item.sticker ? ' + ' + item.sticker + ' 스티커' : ' 수집!') : ' · 저장 실패'),
+    )
+    if (id === 'gold' && sound) chime()
   }
   function toast() {
     if (timer.current >= 0) return stop()
+    result.current = null
+    finish(false)
+    started.current = performance.now()
     timer.current = 0
     setPlaying(true)
     setMessage('')
@@ -43,7 +89,12 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     roastingPair.src = art('camp')
     const camp = new Image()
     camp.src = art('camp-empty')
-    const walk = campWalk(canvas, () => !frozen.current && timer.current < 0, chosen.current)
+    const walk = campWalk(
+      canvas,
+      () => !frozen.current && timer.current < 0 && !result.current,
+      chosen.current,
+    )
+    photoGuests.current = walk.drawPhotoGuests
     let frame = 0,
       disposed = false,
       last = 0,
@@ -51,8 +102,16 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
       painted = false
     function resize() {
       const k = Math.min(2, devicePixelRatio, 2400 / canvas.clientWidth)
-      canvas.width = Math.round(canvas.clientWidth * k)
-      canvas.height = Math.round(canvas.clientHeight * k)
+      const width = Math.round(canvas.clientWidth * k)
+      const height = Math.round(canvas.clientHeight * k)
+      if (width === canvas.width && height === canvas.height) return
+      canvas.width = width
+      canvas.height = height
+      if (painted && frozen.current) {
+        cancelAnimationFrame(frame)
+        painted = false
+        draw(last)
+      }
     }
     const flakes = Array.from({ length: 5 }, (_, layer) =>
       Array.from({ length: 33 }, () => ({
@@ -105,14 +164,17 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     function sync() {
       cancelAnimationFrame(frame)
       if (frozen.current || document.hidden) {
+        if (!pausedAt.current) pausedAt.current = performance.now()
         walk.clear()
         return
       }
       last = performance.now()
+      if (pausedAt.current && timer.current >= 0) started.current += last - pausedAt.current
+      pausedAt.current = 0
       frame = requestAnimationFrame(draw)
     }
     function draw(now: number) {
-      frame = requestAnimationFrame(draw)
+      if (!frozen.current) frame = requestAnimationFrame(draw)
       const delta = Math.max(0, Math.min(0.08, (now - last) / 1000))
       if (delta < 0.025 && painted) return
       if (!painted) {
@@ -122,16 +184,17 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
       last = now
       if (!reduce.matches) time += delta
       if (timer.current >= 0) {
-        timer.current += delta
-        if (timer.current >= 5.5) stop()
+        if (!frozen.current) timer.current = Math.max(0, (now - started.current) / 1000)
+        if (timer.current >= timeout) stop()
       }
       const w = canvas.width,
         h = canvas.height
       const scale = Math.max(w / 24, h / 16, Math.min(w / 7.14, h / 11.9))
       const center = Math.min(2.79, 10 - h / (2 * scale))
-      if (timer.current >= 0) walk.clear()
-      const player = walk.move(delta, scale, center, timer.current >= 0)
-      const closeUp = timer.current >= 0 && roastingPair.naturalWidth > 0
+      const roasting = timer.current >= 0 || !!result.current
+      if (roasting) walk.clear()
+      const player = walk.move(delta, scale, center, roasting)
+      const closeUp = roasting && roastingPair.naturalWidth > 0
       ctx.save()
       ctx.translate(w / 2 - player.offset * scale, h / 2 + center * scale)
       ctx.scale(scale, scale)
@@ -165,24 +228,7 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         ctx.fill()
       }
       ctx.globalAlpha = 1
-      if (timer.current >= 0) {
-        const p = timer.current
-        ctx.save()
-        ctx.translate(0.256, -1.491)
-        ctx.rotate(0.788)
-        ctx.fillStyle = '#7e431d'
-        ctx.fillRect(0, -0.04, 6, 0.08)
-        const g = ctx.createLinearGradient(0, -0.23, 0, 0.23)
-        const shade = p < golden ? '#fff1d9' : p < burnt ? '#ffb353' : '#834426'
-        g.addColorStop(0, shade)
-        g.addColorStop(0.37, p < burnt ? '#fff9de' : '#cb7e41')
-        g.addColorStop(1, p < golden ? '#deb487' : '#903a1d')
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.roundRect(-0.283, -0.233, 0.596, 0.466, 0.126)
-        ctx.fill()
-        ctx.restore()
-      }
+      if (roasting) drawRoast(ctx, result.current?.seconds ?? timer.current, time, result.current?.id)
       ctx.restore()
       if (!closeUp) player.draw(ctx, chosen.current)
       ctx.fillStyle = 'white'
@@ -210,9 +256,11 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         ctx.fillStyle = '#fff4d4'
         ctx.fillRect(0, 0, u, u * 0.061)
         ctx.fillStyle = '#2ba467'
-        ctx.fillRect((u * golden) / 5.5, 0, (u * (burnt - golden)) / 5.5, u * 0.061)
+        ctx.fillRect((u * golden) / timeout, 0, (u * (burnt - golden)) / timeout, u * 0.061)
+        ctx.fillStyle = '#ffbd38'
+        ctx.fillRect((u * perfect) / timeout, 0, (u * (endPerfect - perfect)) / timeout, u * 0.061)
         ctx.fillStyle = '#cb3418'
-        ctx.fillRect((u * timer.current) / 5.5 - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
+        ctx.fillRect((u * timer.current) / timeout - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
         ctx.restore()
       }
     }
@@ -231,6 +279,7 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     return () => {
       syncPlayback.current = null
       document.removeEventListener('visibilitychange', sync)
+      photoGuests.current = null
       walk.close()
       disposed = true
       cancelAnimationFrame(frame)
@@ -238,10 +287,21 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     }
   }, [])
   function save() {
-    const a = document.createElement('a')
-    a.href = view.current!.toDataURL('image/jpeg', 0.96)
-    a.download = '모닥불-광장.jpg'
-    a.click()
+    const source = view.current!
+    const photo = document.createElement('canvas')
+    photo.width = source.width
+    photo.height = source.height
+    const ctx = photo.getContext('2d')!
+    ctx.drawImage(source, 0, 0)
+    if (result.current) photoGuests.current?.(ctx)
+    photo.toBlob(blob => {
+      if (!blob) return setMessage('사진을 저장하지 못했어요.')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = '모닥불-광장.jpg'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+    }, 'image/jpeg', .96)
   }
   return (
     <>
@@ -251,12 +311,38 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         aria-label="눈 내리는 광장에서 솔이와 준이가 모닥불에 마시멜로를 구워요."
       />
       <div className="camp-note" role="status">
-        {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸에 오면 꺼내기!' : message}
+        {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸은 초코, 금색 칸은 황금!' : message}
       </div>
+      {ready && !playing && (
+        <div className="camp-tools">
+          {finished && (
+            <button
+              onClick={() => {
+                result.current = null
+                finish(false)
+                setMessage('')
+              }}
+            >
+              산책
+            </button>
+          )}
+          {onBox && (
+            <button onClick={onBox}>
+              <Gift />내 선물
+            </button>
+          )}
+          {onRank && (
+            <button onClick={onRank}>
+              <Trophy />
+              랭킹
+            </button>
+          )}
+        </div>
+      )}
       <div className="v-actions camp-actions">
         <button disabled={!ready} onClick={toast}>
           <Flame />
-          {playing ? '꺼내기' : message ? '다시 굽기' : '마시멜로 굽기'}
+          {playing ? '꺼내기' : finished ? '다시 굽기' : '마시멜로 굽기'}
         </button>
         <button disabled={!ready || playing} onClick={save}>
           <Camera />

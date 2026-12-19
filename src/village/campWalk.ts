@@ -10,11 +10,11 @@ const keys: Record<string, number[]> = {
   KeyD: [1, 0],
   ArrowRight: [1, 0],
 }
-export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first: Hero) {
-  const party = createParty('camp')
+export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first: Hero, place: 'camp' | 'snow' = 'camp') {
+  const party = createParty(place)
   const down = new Set<string>()
-  let x = first === 'jun' ? 2.16 : -2.16,
-    v = 0.12,
+  let x = place === 'snow' ? 0 : first === 'jun' ? 2.16 : -2.16,
+    v = place === 'snow' ? -0.4 : 0.12,
     goal: number[] | null = null,
     drag: number[] | null = null,
     step = 0
@@ -60,6 +60,7 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
   window.addEventListener('blur', clear)
   return {
     clear,
+    drawPhotoGuests: party.drawPhotoGuests,
     move(dt: number, unit: number, mid: number, roasting: boolean) {
       scale = unit
       center = mid
@@ -77,14 +78,14 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
         dx = drag[2]
         dv = drag[3]
       }
-      if (goal && dx * x < 0 && Math.abs(dx) > Math.abs(x) && Math.abs(v) < 0.95 && Math.abs(x) < 2.12)
+      if (place === 'camp' && goal && dx * x < 0 && Math.abs(dx) > Math.abs(x) && Math.abs(v) < 0.95 && Math.abs(x) < 2.12)
         dv = (v > 0 ? 1 : -1) * Math.abs(dx) * 1.8
       const d = Math.hypot(dx, dv),
         stride = Math.min(d, dt * 3.5)
       let a = x + (dx * stride) / (d || 1),
         b = v + (dv * stride) / (d || 1) / 1.9
       const r = Math.hypot(a, b * 1.9)
-      if (r < 1.74) {
+      if (place === 'camp' && r < 1.74) {
         a *= 1.74 / (r || 1)
         b *= 1.74 / (r || 1)
       }

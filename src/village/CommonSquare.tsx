@@ -5,7 +5,7 @@ import { art, type Hero } from './world'
 type Point = { x: number; v: number }
 const boundary = 7.45
 const gates = [
-  { x: -6.27, label: '← 우체국', route: 'post' },
+  { x: -6.27, label: '← 크리스마스역', route: 'post' },
   { x: 6.27, label: '모닥불 →', route: 'camp' },
 ]
 const residents = [
@@ -159,7 +159,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
         ctx.roundRect(x + 1.69 * size, y - size, 0.36 * size, 0.42 * size, size * 0.18)
         ctx.fill()
         ctx.fillStyle = '#fffce9'
-        ctx.fillText(gate.label, x, y + size * 0.09)
+        ctx.fillText(gate.label, x, y + size * 0.09, size * 5.3)
       }
       ctx.restore()
     }
@@ -508,7 +508,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
       ref={canvas}
       tabIndex={0}
       className="v-scene"
-      aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 우체국, 오른쪽은 모닥불로 이어집니다."
+      aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 모닥불로 이어집니다."
     />
   )
 }

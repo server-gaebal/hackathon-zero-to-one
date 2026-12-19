@@ -743,3 +743,59 @@
     padding: 6px 8px;
   }
 }
+
+.treat-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.village .treat-grid button, .gift-open {
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 2px;
+  border: 2px solid #eacda1;
+  border-radius: 18px;
+  background: #ffefcc;
+  font-size: clamp(15px,4vw,19px);
+}
+.treat-grid small, .gift-open small { color: #90502a }
+.treat-grid button:disabled .candy { filter: grayscale(1); opacity: .45 }
+.village .treat-grid button[aria-pressed=true] { border-color: #21674f; background: #d9efdb }
+.gift-open { display: flex; align-items: center; margin: 12px 0 }
+.candy {
+  display: inline-flex;
+  width: 44px;
+  height: 36px;
+  border-radius: 12px;
+  background: linear-gradient(#fff,#ffe8bf);
+  box-shadow: inset 0 -5px 4px #72361333, 0 3px 3px #8e47272a;
+  transform: rotate(-13deg);
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.candy.gold { background: linear-gradient(#ffdd60,#eb8c11) }
+.candy.cocoa { background: linear-gradient(#b06439 35%,#73341c 48%,#ffe1ad 49%) }
+.candy.coal { background: linear-gradient(#775348,#30212a) }
+@media(prefers-reduced-motion:no-preference) {
+  .gift-open .candy { animation: unwrap .45s ease-out }
+}
+@keyframes unwrap { from { transform: translateY(14px) rotate(18deg) scale(.3) } }
+.village .camp-tools {display:flex;gap:8px;left:50%;translate:-50%;bottom:18%;white-space:nowrap}
+.village .camp-tools button {background:#fff5d9;color:#643922;border-radius:24px;padding:9px 15px;font-size:17px;box-shadow:0 3px #95522d}
+.village .camp-tools svg {width:19px;height:19px}
+@media(max-height:620px) {
+  .village .camp-tools {bottom:24%}
+  .village .camp-note:not(:empty) {bottom:37%;font-size:14px;padding:6px 10px}
+}
+.rankings {margin:12px 0;font-size:17px}
+.rankings > div {display:flex;justify-content:space-between;padding:7px 12px;border-bottom:1px solid #e7c59b}
+.rankings .mine {background:#ffdf88;border-radius:12px}
+.rankings small {display:block;color:#89603f;margin-top:12px}
+.v-sheet summary {cursor:pointer;margin:14px auto 0;color:#195844}
+.village .camp-note:not(:empty) {max-width:96vw;text-align:center;white-space:normal;word-break:keep-all;width:max-content}
+@media(max-width:475px) {
+  .village .camp-note:not(:empty){font-size:15px;padding:9px 11px}
+  .village .camp-tools button {font-size:15px;padding:9px 11px}
+}

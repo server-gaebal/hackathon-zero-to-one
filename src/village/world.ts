@@ -1,7 +1,6 @@
-import { createParty } from './party'
-
 export type Hero = 'sol' | 'jun'
 export type Action =
+  | 'train'
   | 'letters'
   | 'wish'
   | 'inbox'
@@ -37,7 +36,9 @@ const places = [
   ...people.map((p) => ({ ...p, w: 0.68, h: 2.04 })),
   { name: 'snowman', x: 4.426, v: 0.278, w: 0.85, h: 1.93 },
   { name: 'wish', x: -1.522, v: 1.513, w: 1.76, h: 5.62 },
-  { name: 'inbox', x: 3.66, v: 1.78, w: 2.234, h: 5.17 },
+  { name: 'train', x: 3.5, v: 1.78, w: 0.67, h: 3.56 },
+  { name: 'inbox', x: 2.13, v: 1.78, w: 0.7, h: 3.56 },
+  { name: 'inbox', x: 5.03, v: 1.78, w: 0.86, h: 3.56 },
   { name: 'stall', x: -6.08, v: 1.799, w: 1.961, h: 2.68 },
 ] as const
 const blocks = places.slice(0, 4)
@@ -56,7 +57,6 @@ function load(name: string) {
 }
 export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => void) {
   const ctx = canvas.getContext('2d')!
-  const party = createParty('post')
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const down = new Set<string>()
   let width = 0,
@@ -146,6 +146,37 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     )
     ctx.restore()
   }
+  // Match the angle of the station's wooden fascia.
+  function stationSign() {
+    if (!visible(3.5, 4.8, 1.18, 0.55)) return
+    ctx.save()
+    ctx.translate(X(3.5), Y(4.8))
+    ctx.rotate(0.098)
+    ctx.scale(unit / 80, unit / 80)
+    ctx.fillStyle = '#753a22'
+    ctx.beginPath()
+    ctx.roundRect(-90, -31, 180, 66, 17)
+    ctx.fill()
+    ctx.fillStyle = '#195044'
+    ctx.strokeStyle = '#ffcf85'
+    ctx.lineWidth = 3
+    ctx.beginPath()
+    ctx.roundRect(-86, -27, 172, 54, 13)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = '#fff5d4'
+    ctx.font = '24px Jua, sans-serif'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.fillText('크리스마스역', 0, 2, 131)
+    ctx.fillStyle = '#ffcf85'
+    for (const pin of [-74, 74]) {
+      ctx.beginPath()
+      ctx.arc(pin, 0, 3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
   let directionTarget: DOMRect | null = null
   function signpost() {
     const k = clamp(unit / 85, 0.84, 1.3)
@@ -206,6 +237,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       return 'letters'
     if (Math.abs(a - x) < 0.779 && b > v && b < v + 2.62 && (v < 0.21 || Math.abs(a - 1.324) > 0.641))
       return 'wardrobe'
+    if (Math.abs(a - 3.5) <= 1.15 && Math.abs(b - 4.8) <= 0.51) return 'train'
     return places.find((p) => Math.abs(a - p.x) < p.w && b > p.v - 0.12 && b < p.v + p.h)?.name
   }
   const point = (e: PointerEvent) => [
@@ -523,6 +555,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       ctx.restore()
     }
     picture('square', 0, 2, 24, 12)
+    stationSign()
     ctx.globalCompositeOperation = 'lighter'
     for (const [a, b, r] of [
       [-1.522, 6.85, 0.97],
@@ -558,8 +591,6 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     }))
     drawables.push({ v: 0.21, draw: () => picture('mail', 1.324, 1.32, 2, 2.8) })
     const idle = t % 4.82 > 4.67 ? 'blink' : t > 0.6 && t < 1.62 ? 'wave' : 'front'
-    party.update(x, v, moving ? pose : idle, moving && flip, game.hero)
-    party.draw(ctx, X, Y, unit)
     drawables.push({
       v,
       draw: () =>
@@ -596,7 +627,6 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
   canvas.addEventListener('pointermove', pointer)
   return () => {
     disposed = true
-    party.close()
     cancelAnimationFrame(id)
     window.removeEventListener('resize', resize)
     window.removeEventListener('keydown', press)

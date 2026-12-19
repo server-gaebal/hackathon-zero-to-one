@@ -26,7 +26,7 @@ afterEach(() => {
 })
 
 function join() {
-  const party = createParty('post')
+  const party = createParty('snow')
   party.update(0, 0, 'front', false, 'sol')
   vi.advanceTimersByTime(0)
   const socket = Socket.current
@@ -55,7 +55,7 @@ it('skips idle serialization, coalesces movement and retries the final pose afte
   party.update(3, 0, 'front', false, 'sol')
   expect(socket.send).toHaveBeenCalledTimes(3)
   expect(JSON.parse(socket.send.mock.calls[2][0])).toEqual({
-    place: 'post', hero: 'sol', x: 3, v: 0, pose: 'front', flip: false,
+    place: 'snow', hero: 'sol', x: 3, v: 0, pose: 'front', flip: false,
   })
   party.close()
 })
