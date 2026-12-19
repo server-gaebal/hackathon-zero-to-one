@@ -41,6 +41,7 @@ begin
     end;
   end loop;
   state := public.demo_mailbox(a || seal);
+  assert state->'released' = 'false' and state->'room' = '{"state":"unavailable"}';
   letter := state #> '{letters,A}';
   assert letter ?& array['id','self','partner','place','sealedAt'];
   assert letter - array['id','sealedAt'] = '{"self":"김**","partner":"이**","place":"cafe"}';
@@ -59,10 +60,18 @@ begin
   perform set_config('request.jwt.claims',claims::text,true);
   assert public.demo_mailbox(a) #> '{letters,A}' = letter;
   state := public.demo_mailbox(b || seal);
+  assert state->'released' = 'true' and state #>> '{room,state}' = 'candidate';
+  assert public.demo_mailbox(a)->'room' = state->'room';
   release_pair := a || jsonb_build_object('action','release','expected',letter->>'id',
     'other',state #>> '{letters,B,id}');
-  state := public.demo_mailbox(release_pair);
+  assert public.demo_mailbox(release_pair)->'room' = state->'room';
   assert state #>> '{room,state}' = 'candidate';
+  -- Mailboxes saved before automatic matching may already contain both letters.
+  reset role;
+  update memory_private.demo_mailboxes set released = false, room_id = null where owner_id = account;
+  set local role authenticated;
+  state := public.demo_mailbox(a);
+  assert state->'released' = 'true' and state #>> '{room,state}' = 'candidate';
   room := jsonb_build_object('expected',state #>> '{room,room}');
   assert public.demo_mailbox(a || room || '{"action":"accept"}') #>> '{room,state}' = 'waiting';
   begin
@@ -75,6 +84,7 @@ begin
   assert public.demo_mailbox(b) #> '{room,messages}' = '[{"mine":false,"code":"hello"}]';
   perform public.demo_mailbox(b || room || '{"action":"block"}');
   assert public.demo_mailbox(release_pair)->'room' = '{"state":"unavailable"}';
+  assert public.demo_mailbox(a)->'room' = '{"state":"unavailable"}';
   begin
     perform public.demo_mailbox(a || room || '{"action":"delete"}');
     raise exception 'Stale ID deleted letter';
@@ -82,6 +92,9 @@ begin
   end;
   state := public.demo_mailbox(a || jsonb_build_object('action','delete','expected',letter->>'id'));
   assert state->'released' = 'false' and not (state->'letters' ? 'A');
+  state := public.demo_mailbox(a || seal || jsonb_build_object('fingerprint',repeat('b',64)));
+  assert state->'released' = 'true' and state->'room' = '{"state":"unavailable"}';
+  perform public.demo_mailbox(a || jsonb_build_object('action','delete','expected',state #>> '{letters,A,id}'));
   perform public.demo_mailbox(b || jsonb_build_object('action','delete','expected',state #>> '{letters,B,id}'));
   reset role;
   assert not exists (select from memory_private.demo_mailboxes where owner_id = account);
