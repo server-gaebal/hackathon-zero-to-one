@@ -1,3 +1,5 @@
+import { NicknameForm } from './NicknameForm'
+import { readNickname, saveNickname } from './nickname'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
@@ -54,6 +56,7 @@ function currentPlaza(): Plaza {
 }
 
 type Panel =
+  | 'nickname'
   | Action
   | 'stories'
   | 'dates'
@@ -294,6 +297,19 @@ function Wish({ hero, fly, flying }: {
   )
 }
 export function Village() {
+  const [nickname, setNickname] = useState(readNickname)
+  const [temporary, setTemporary] = useState(false)
+  function chooseName(name: string) {
+    setTemporary(!saveNickname(name))
+    setNickname(name)
+  }
+  if (!nickname) return <main className="winter-gate"><NicknameForm submit={chooseName} /></main>
+  return <VillageGame nickname={nickname} chooseName={chooseName} temporary={temporary} />
+}
+
+function VillageGame({ nickname, chooseName, temporary }: {
+  nickname: string; chooseName: (name: string) => void; temporary: boolean
+}) {
   const { launch, sky, flying } = useWishSky('소원이 하늘의 별이 되었어요.')
   const [snowPiles] = useState<SnowPile[]>([])
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -315,6 +331,8 @@ export function Village() {
   const [trip, travel] = useState<'arrival' | null>(() => (firstArrival() ? 'arrival' : null))
   const riding = trip !== null
   const isOffice = place === 'xpost'
+  const [inside, setInside] = useState(false)
+  const courtyard = isOffice && !inside
   const [memories, editMemories] = useState<string[]>([])
   function finishTrip() {
     if (trip === 'arrival') {
@@ -336,6 +354,7 @@ export function Village() {
   const loadPost = place === 'post' && (trip !== 'arrival' || nearStation)
   useEffect(() => {
     function change() {
+      setInside(false)
       go(currentPlaza())
       const incoming = sharedLetter(location.hash)
       receive(incoming)
@@ -449,14 +468,21 @@ export function Village() {
           onBox={() => open('box')}
           onRank={() => open('ranking')}
         />
+      ) : courtyard ? (
+        <WinterMap
+          key="courtyard"
+          hero={hero}
+          paused={!!panel}
+          onWrite={writeMemory}
+          onEnter={() => setInside(true)}
+          onStories={() => open('stories')}
+        />
       ) : isOffice ? (
         <PostOffice
           hero={hero}
           paused={!!panel}
           write={writeMemory}
-          leave={() => {
-            location.hash = 'post'
-          }}
+          leave={() => setInside(false)}
         />
       ) : place === 'garden' ? (
         <Garden hero={hero} paused={!!panel} find={() => { location.hash = 'xpost' }} />
@@ -500,6 +526,11 @@ export function Village() {
       <button className="v-travel" onClick={() => open('travel')} aria-haspopup="dialog">
         <VillageMap /> 이동
       </button>
+      {place === 'common' && location.protocol !== 'file:' && (
+        <button className="v-travel dates-entry" onClick={() => open('dates')} aria-haspopup="dialog">
+          <Heart size={18} fill="currentColor" /> 소개팅
+        </button>
+      )}
       <nav aria-label="마을 메뉴">
         <button
           className="v-round portrait"
@@ -532,7 +563,7 @@ export function Village() {
       {place !== 'camp' && place !== 'snow' && place !== 'garden' && (
         <>
           {!isOffice && <Clock />}
-          <div className="v-actions">
+          {!courtyard && <div className="v-actions">
             <button onClick={isOffice ? writeMemory : place === 'post' ? () => { location.hash = 'xpost' } : () => open('letters')}>
               <Stamp />
               {isOffice ? 'X 정보 입력' : place === 'post' ? 'X 찾기' : '편지 쓰기'}
@@ -542,7 +573,7 @@ export function Village() {
             ) : (
               <button onClick={() => open('stories')}><MailOpen />사연 게시판</button>
             )}
-          </div>
+          </div>}
           <button
             className="v-bag"
             onClick={() => {
@@ -635,9 +666,14 @@ export function Village() {
               </button>
             </>
           )}
+          {panel === 'nickname' && (
+            <NicknameForm initial={nickname} submit={name => { chooseName(name); close() }} />
+          )}
           {panel === 'wardrobe' && (
             <>
               <h2 id="panel-title">누구와 산책할까?</h2>
+              <button className="v-back" onClick={() => open('nickname')}>{nickname} · 닉네임 바꾸기</button>
+              {temporary && <p>브라우저 저장이 차단돼 이번 산책에만 적용돼요.</p>}
               <div className="v-options">
                 {(['sol', 'jun'] as const).map((id) => (
                   <button
@@ -669,7 +705,7 @@ export function Village() {
                 마을에서 만난 친구를 누르면 말을 걸 수 있어.
               </p>
               <p>
-                이동을 눌러 목적지를 골라 봐. X우체국에서 구구를 누르면 기억을 적고 매칭에 참여할 수
+                이동을 눌러 목적지를 골라 봐. X우체국 앞 오른쪽 게시판에서 사연을 읽어 봐. 초록 문으로 들어가 구구를 누르면 매칭에 참여할 수
                 있어. 중앙 광장 시계탑 앞 게시판에서 X를 찾는 사연을 읽고 댓글을 남길 수 있어.
               </p>
               <p>

@@ -1,7 +1,8 @@
+import { readNickname } from './nickname'
 import { art, type Hero } from './world'
 
 type Place = 'camp' | 'snow' | 'common'
-type Guest = { id: string; x: number; v: number; pose: string; flip: boolean; hero: Hero }
+type Guest = { nickname?: string; id: string; x: number; v: number; pose: string; flip: boolean; hero: Hero }
 type RemoteGuest = Guest & {
   u: number
   w: number
@@ -72,8 +73,8 @@ export function createParty(place: Place) {
     last = now
     // Retain the latest pose until the socket drains, without queueing stale frames.
     if (socket.bufferedAmount >= 2048) return
-    const { x, v, pose, flip, hero } = local
-    const state = JSON.stringify({ place, x: +x.toFixed(3), v: +v.toFixed(3), pose, flip, hero })
+    const { x, v, pose, flip, hero, nickname } = local
+    const state = JSON.stringify({ place, x: +x.toFixed(3), v: +v.toFixed(3), pose, flip, hero, nickname })
     if (state !== sent) socket.send(state)
     sent = state
     dirty = false
@@ -94,9 +95,11 @@ export function createParty(place: Place) {
       const rows: Guest[] = JSON.parse(e.data)
       snapshot++
       for (const row of rows) {
+        const label = row.nickname || '친구 ' + row.id.slice(0, 2).toUpperCase()
         const prev = guests.get(row.id)
         if (prev) {
           Object.assign(prev, row)
+          prev.label = label
           prev.seen = snapshot
         } else {
           guests.set(row.id, {
@@ -105,7 +108,7 @@ export function createParty(place: Place) {
             w: row.v,
             offset: 0,
             seen: snapshot,
-            label: '친구 ' + row.id.slice(0, 2).toUpperCase(),
+            label,
           })
         }
       }
@@ -124,20 +127,22 @@ export function createParty(place: Place) {
   retry = window.setTimeout(connect, 0)
   return {
     update(x: number, v: number, pose: string, flip: boolean, hero: Hero) {
+      const nickname = readNickname() || undefined
       if (!local) {
-        local = { x, v, pose, flip, hero }
+        local = { x, v, pose, flip, hero, nickname }
         dirty = true
       } else if (
         local.x !== x ||
         local.v !== v ||
         local.pose !== pose ||
         local.flip !== flip ||
-        local.hero !== hero
+        local.nickname !== nickname || local.hero !== hero
       ) {
         local.x = x
         local.v = v
         local.pose = pose
         local.flip = flip
+        local.nickname = nickname
         local.hero = hero
         dirty = true
       }
@@ -181,7 +186,8 @@ export function createParty(place: Place) {
         ctx.textBaseline = 'middle'
         ctx.fillStyle = '#155a4c'
         ctx.beginPath()
-        ctx.roundRect(-size * 2, -size * 0.75, 4 * size, 1.5 * size, size)
+        const half = ctx.measureText(guest.label).width / 2 + size * 0.6
+        ctx.roundRect(-half, -size * 0.75, 2 * half, 1.5 * size, size)
         ctx.fill()
         ctx.fillStyle = '#fff6d6'
         ctx.fillText(guest.label, 0, 1)

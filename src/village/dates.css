@@ -178,3 +178,63 @@
 .dates button {
   -webkit-tap-highlight-color: transparent;
 }
+
+.village .v-travel.dates-entry {
+  left: calc(var(--edge) + 112px);
+  background: linear-gradient(#db5752, #b63537);
+  box-shadow:
+    0 3px #86252c,
+    0 7px 14px #30263840;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .village .v-travel.dates-entry {
+    left: 103px;
+    gap: 4px;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 340px) {
+  .village .v-travel.dates-entry svg {
+    display: none;
+  }
+}
+.village .dates .date-route {
+  background: linear-gradient(110deg, #ffe1d6, #fff6ed);
+  color: #922f32;
+  padding: 8px 14px 8px 4px;
+  min-height: 108px;
+  width: 100%;
+  justify-content: flex-start;
+  margin: 16px 0;
+  text-align: left;
+  border-radius: 20px;
+  border: 2px solid #fff;
+  box-shadow: 0 3px #deae88;
+  white-space: normal;
+  word-break: keep-all;
+  font-size: 15px;
+}
+.dates .date-route strong {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 3px;
+}
+.dates .date-route img {
+  width: 22%;
+  height: 86px;
+  object-fit: contain;
+}
+.dates .date-route svg {
+  margin-left: auto;
+  flex: none;
+}
+.village .dates .date-route.different {
+  color: #195844;
+  background: linear-gradient(110deg, #cbeadc, #f2fff4);
+  box-shadow: 0 3px #90bda7;
+}
+.dates .date-options[data-avoid='true'] button[aria-pressed='true']:not(:first-child) {
+  background: #b63537;
+  border-color: #9a2829;
+  box-shadow: 0 2px #86252c;
+}

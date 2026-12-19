@@ -197,3 +197,17 @@
 @media (pointer: coarse), (max-width: 360px) {
   .snow-hint kbd { display: none; }
 }
+.village[data-place='xpost'] .courtyard-board {
+  left:0;
+  top:0;
+  pointer-events:auto;
+}
+.village[data-place='xpost'] .v-mail-hint[hidden] {
+  display:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .post-interior { animation: courtyard-in .38s ease-out; }
+}
+@keyframes courtyard-in {
+  from { filter:brightness(1.6); opacity:.5; }
+}

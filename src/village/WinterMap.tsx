@@ -3,6 +3,7 @@ import type { Promotion } from './promotions'
 import { useEffect, useRef, useState } from 'react'
 import { SnowGame, type SnowPile } from './snow'
 import { SnowControls, controlSnow, paintSnow } from './SnowGame'
+import { DoorOpen } from 'lucide-react'
 import { campWalk } from './campWalk'
 import { art, type Hero } from './world'
 
@@ -14,6 +15,7 @@ export function WinterMap({
   onAd,
   onWrite,
   onEnter,
+  onStories,
 }: {
   hero: Hero
   paused: boolean
@@ -25,6 +27,7 @@ export function WinterMap({
   onAd?: (ad: Promotion) => void
   onWrite?: () => void
   onEnter?: () => void
+  onStories?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const controls = useRef<ReturnType<typeof controlSnow> | null>(null)
@@ -38,13 +41,15 @@ export function WinterMap({
   }, [score])
   const boards = useBillboards()
   const hint = useRef<HTMLButtonElement>(null)
+  const bulletin = useRef<HTMLButtonElement>(null)
+  const enter = useRef<() => void>(() => {})
   const post = !!onWrite
   const garden = !!onLantern
-  const state = useRef({ hero, paused, onWrite, onEnter, onLantern })
+  const state = useRef({ hero, paused, onWrite, onEnter, onLantern, onStories })
   useEffect(() => {
-    state.current = { hero, paused, onWrite, onEnter, onLantern }
+    state.current = { hero, paused, onWrite, onEnter, onLantern, onStories }
     if (!paused) canvas.current?.focus({ preventScroll: true })
-  }, [hero, paused, onWrite, onEnter, onLantern])
+  }, [hero, paused, onWrite, onEnter, onLantern, onStories])
   useEffect(() => {
     const view = canvas.current!
     const ctx = view.getContext('2d', { alpha: false })!
@@ -78,7 +83,22 @@ export function WinterMap({
           [3.87, 4.2],
           [0, 3.49],
         ]
-    const active = () => !state.current.paused && !document.hidden
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let entering = false
+    let threshold = 0
+    const begin = () => {
+      if (entering || state.current.paused || !state.current.onEnter) return
+      if (reduced.matches || (backdrop.complete && !backdrop.naturalWidth))
+        return state.current.onEnter()
+      entering = true
+      walk.clear()
+      view.focus({ preventScroll: true })
+    }
+    enter.current = begin
+    backdrop.onerror = () => {
+      if (entering && !state.current.paused) state.current.onEnter?.()
+    }
+    const active = () => !state.current.paused && !document.hidden && !entering
     const game = piles ? new SnowGame(piles) : undefined
     if (game) controls.current = controlSnow(game, active, (hint, result) => {
       setPrompt({ hint, key: game.key })
@@ -93,12 +113,18 @@ export function WinterMap({
       state.current.hero,
       garden ? 'garden' : post ? 'xpost' : 'snow',
       garden ? () => state.current.onLantern?.() : post ? () => state.current.onWrite?.() : undefined,
-      post ? () => state.current.onEnter?.() : undefined,
+      post ? begin : undefined,
       game,
+      post ? () => state.current.onStories?.() : undefined,
     )
     const box = new Image()
-    if (post) box.src = art('mail')
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    if (post) {
+      box.src = art('mail')
+      for (const name of ['postroom', 'back0', 'back1', 'back2']) {
+        const image = new Image()
+        image.src = art(name === 'postroom' ? name : state.current.hero + '-' + name)
+      }
+    }
     let unit = 0,
       frame = 0,
       last = 0,
@@ -106,10 +132,20 @@ export function WinterMap({
     let cssWidth = 0
     function resize() {
       cssWidth = view.clientWidth
-      const ratio = Math.min(2, devicePixelRatio, 2048 / Math.max(view.clientWidth, view.clientHeight))
+      const ratio = Math.min(
+        2,
+        devicePixelRatio,
+        2048 / Math.max(view.clientWidth, view.clientHeight),
+      )
       view.width = Math.round(view.clientWidth * ratio)
       view.height = Math.round(view.clientHeight * ratio)
-      unit = post || garden ? Math.max(view.width / 23, view.height / 10.6)
+      unit = post
+        ? Math.max(
+            view.width / 23,
+            view.height / 13.95,
+            Math.min(view.height / 10.6, view.width / 8),
+          )
+        : garden ? Math.max(view.width / 23, view.height / 10.6)
         : Math.max(view.height / 14, Math.min(view.width / 7.5, view.height / 12.6))
     }
     function draw(now: number) {
@@ -122,8 +158,19 @@ export function WinterMap({
       }
       const dt = Math.min(0.055, (now - last) / 1000)
       last = now
-      if (!active()) walk.clear()
-      const player = walk.move(dt, unit, 2, false)
+      if (state.current.paused) walk.clear()
+      const player = walk.move(state.current.paused ? 0 : dt, unit, 2, false, entering)
+      if (post && !state.current.paused) {
+        if (!entering && Math.abs(player.x) < 0.7 && player.v >= 1.2) begin()
+        if (entering && Math.abs(player.x) < 0.03 && player.v >= 1.24) {
+          threshold += dt
+          if (threshold >= 0.56) {
+            state.current.onEnter?.()
+            return
+          }
+        }
+      }
+      const doorway = Math.min(1, threshold / 0.42)
       controls.current?.move(dt, player, reduced.matches)
       if (!post) boards.position((-player.offset * unit * cssWidth) / view.width, 0)
       const k = backdrop.width / (24 * unit)
@@ -148,6 +195,31 @@ export function WinterMap({
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText('X우체국', origin, view.height / 2 - 2.68 * unit, 2.65 * unit)
+        if (entering && player.v > 0.5 && Math.abs(player.x) < 0.3) {
+          const opening = Math.min(1, (player.v - 0.5) / 1.2 + threshold * 2)
+          const left = origin - 0.94 * unit
+          const top = view.height / 2 - 2.07 * unit
+          const width = unit * 1.88
+          const height = unit * 2.65
+          ctx.fillStyle = '#ffebae'
+          ctx.fillRect(left, top, width, height)
+          // Reuse the rendered door panel, narrowing it toward its left hinge.
+          const edge = Math.cos((opening * Math.PI) / 2)
+          ctx.drawImage(
+            backdrop,
+            backdrop.width / 2 - 0.94 * unit * k,
+            backdrop.height / 2 - 2.07 * unit * k,
+            width * k,
+            height * k,
+            left,
+            top,
+            width * edge,
+            height,
+          )
+          ctx.globalAlpha = opening
+          ctx.drawImage(glow, origin - 2.6 * unit, top - 1.15 * unit, 5.2 * unit, 5.2 * unit)
+          ctx.globalAlpha = 1
+        }
       } else {
         ctx.globalCompositeOperation = 'lighter'
         for (const [x, v] of lights) {
@@ -161,10 +233,17 @@ export function WinterMap({
           )
         }
         ctx.globalCompositeOperation = 'source-over'
+        ctx.globalAlpha = 1
+      }
+      if (!reduced.matches) {
         if (player.stride !== step) {
           step = player.stride
           if (step > 0)
-            prints.push({ x: player.x + (step % 2 === 0 ? 0.105 : -0.105), v: player.v, born: elapsed })
+            prints.push({
+              x: player.x + (step % 2 === 0 ? 0.105 : -0.105),
+              v: player.v,
+              born: elapsed,
+            })
         }
         while (prints.length && elapsed - prints[0].born > 3.4) prints.shift()
         for (const print of prints) {
@@ -180,15 +259,33 @@ export function WinterMap({
         }
         ctx.globalAlpha = 1
       }
-      const mailX = view.width / 2 + (0.32 - player.offset) * unit
+      const mailX = origin - (walk.mailboxX() + 1) * unit
       const mailY = view.height / 2 - 0.72 * unit
+      if (bulletin.current) {
+        const px = cssWidth / view.width
+        const size = Math.min(3.65 * unit * px, cssWidth * 0.38)
+        const center = origin * px + Math.min(3.12 * unit * px, cssWidth / 2 - size / 2 - 3)
+        const transform =
+          'translate(' +
+          Math.round(center) +
+          'px,' +
+          Math.round((view.height / 2 + 0.85 * unit) * px) +
+          'px)'
+        if (bulletin.current.style.transform !== transform) {
+          bulletin.current.style.transform = transform
+        }
+        const width = Math.round(size) + 'px'
+        if (bulletin.current.style.width !== width) bulletin.current.style.width = width
+        if (threshold > 0.23)
+          bulletin.current.style.opacity = String(Math.max(0, (0.53 - threshold) / 0.3))
+      }
       if (hint.current) {
         const px = cssWidth / view.width
         const center = (mailX + unit) * px
         const x = Math.max(52, Math.min(cssWidth - 52, center))
         const transform = `translate(${Math.round(x)}px,${Math.round(mailY * px)}px)`
         if (hint.current.style.transform !== transform) hint.current.style.transform = transform
-        hint.current.hidden = center < 0 || center > cssWidth
+        hint.current.hidden = entering || center < 0 || center > cssWidth
       }
       if (post && box.naturalWidth && player.v <= 0.2)
         ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
@@ -201,7 +298,7 @@ export function WinterMap({
         ctx.restore()
       }
       snowLayer(true)
-      player.draw(ctx, state.current.hero)
+      player.draw(ctx, state.current.hero, doorway)
       snowLayer(false)
       if (post && box.naturalWidth && player.v > 0.2)
         ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
@@ -216,11 +313,18 @@ export function WinterMap({
         ctx.arc(x, y, r, 0, 7)
       }
       ctx.fill()
+      if (threshold > 0.23) {
+        ctx.globalAlpha = Math.min(1, (threshold - 0.23) / 0.3)
+        ctx.fillStyle = '#fff2cf'
+        ctx.fillRect(0, 0, view.width, view.height)
+        ctx.globalAlpha = 1
+      }
     }
     resize()
     window.addEventListener('resize', resize)
     frame = requestAnimationFrame(draw)
     return () => {
+      backdrop.onerror = null
       cancelAnimationFrame(frame)
       window.removeEventListener('resize', resize)
       controls.current?.close()
@@ -238,10 +342,29 @@ export function WinterMap({
           garden
             ? '재회의 정원. 눈길을 걷고 꽃 아치를 누르거나 E로 마음등을 띄우세요.'
             : post
-              ? 'X우체국. 빨간 우체통을 누르거나 E로 X 정보를 입력하세요. 초록 문을 누르면 우체국에 들어갑니다.'
+              ? 'X우체국 앞마당. 초록 문으로 걸어 들어가세요. 왼쪽 우체통은 X 정보 입력, 오른쪽 게시판은 사연 읽기입니다. 가까이에서 E를 누르세요.'
               : '눈사람 들판. 방향키나 WASD와 E를 함께 누르고 있으면 걷는 쪽으로 눈사람을 쌓아요. 다 자란 눈은 E나 F로 놓을 수 있어요.'
         }
       />
+      {onStories && (
+        <button
+          ref={bulletin}
+          className="story-board courtyard-board"
+          aria-label="사연 게시판 읽기"
+          onClick={onStories}
+        >
+          <img src={art('story-board')} alt="" />
+          <span>사연 게시판</span>
+        </button>
+      )}
+      {onEnter && (
+        <div className="v-actions">
+          <button onClick={() => enter.current()}>
+            <DoorOpen />
+            우체국 들어가기
+          </button>
+        </div>
+      )}
       {onWrite && (
         <button ref={hint} className="v-mail-hint" onClick={onWrite}>
           X 정보 입력

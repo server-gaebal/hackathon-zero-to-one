@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { Heart, LockKeyhole, Mail, Snowflake } from 'lucide-react'
-import { fields, type DateProfile, type PublicCard, type Traits, type Wants } from './dateModel'
+import { Heart, Mail, Snowflake, ChevronRight } from 'lucide-react'
+import {
+  fields,
+  type DateMode,
+  type DateProfile,
+  type PublicCard,
+  type Traits,
+  type Wants,
+} from './dateModel'
 import { art, type Hero } from './world'
 import './dates.css'
 
-const blank: Traits = { age: -1, style: -1, hobby: -1, date: -1 }
-const any: Wants = { wantAge: -1, wantStyle: -1, wantHobby: -1, wantDate: -1 }
-const titles = [
-  '전 연인은 어떤 사람이었어?',
-  '나는 이런 사람이야',
-  '이런 사람을 만나고 싶어',
-  '소개팅 카드 확인',
-]
+const blank: Traits = { age: -1, style: -1, hobby: -1, date: -1, contact: -1, mbti: -1 }
+const any: Wants = {
+  wantAge: -1,
+  wantStyle: -1,
+  wantHobby: -1,
+  wantDate: -1,
+  wantContact: -1,
+  wantMbti: -1,
+}
 const phrases = [
   '반가워요! 메리 크리스마스 🎄',
   '따뜻한 코코아 한 잔 어때요?',
@@ -25,7 +33,9 @@ function alias(id: string) {
   const seed = parseInt(id.slice(0, 6), 16)
   const names = ['눈송이', '밤하늘', '겨울별', '산들바람', '솜구름', '코코아', '초승달', '산타']
   return (
-    names[seed % names.length] + ' ' + String(Math.floor(seed / names.length) % 1000).padStart(3, '0')
+    names[seed % names.length] +
+    ' ' +
+    String(Math.floor(seed / names.length) % 1000).padStart(3, '0')
   )
 }
 
@@ -37,7 +47,7 @@ function Portrait({ profile }: { profile: PublicCard }) {
         {fields.map(({ key, options, title }) => (
           <span key={key}>
             <small>{title}</small>
-            {options[profile[key]]}
+            {options[profile[key]] ?? '미선택'}
           </span>
         ))}
       </div>
@@ -47,7 +57,8 @@ function Portrait({ profile }: { profile: PublicCard }) {
 
 export function Dates({ hero }: { hero: Hero }) {
   const [step, go] = useState(0)
-  const [ex, setEx] = useState(blank)
+  const [mode, setMode] = useState<DateMode>('ideal')
+  const notX = mode === 'notX'
   const [me, setMe] = useState(blank)
   const [wants, setWants] = useState(any)
   const [consent, agree] = useState(false)
@@ -56,10 +67,20 @@ export function Dates({ hero }: { hero: Hero }) {
   useEffect(() => {
     top.current?.closest('dialog')?.scrollTo?.(0, 0)
   }, [step, joined])
-  const past = step === 0
   const prefs = step === 2
-  const profile = { hero, ...me, ...wants }
-  const ready = step === 1 ? Object.values(me).every((n) => n >= 0) : step !== 3 || consent
+  const profile = { hero, ...me, ...wants, mode }
+  const selected = fields.filter((f) => wants[f.want] >= 0)
+  const ready =
+    step === 1
+      ? fields.every((f) => f.key === 'mbti' || me[f.key] >= 0)
+      : step === 2
+        ? !notX || selected.length > 0
+        : consent
+  function choose(next: DateMode) {
+    if (next !== mode) setWants(any)
+    setMode(next)
+    go(1)
+  }
   return (
     <div ref={top} className="dates">
       {joined ? (
@@ -71,35 +92,66 @@ export function Dates({ hero }: { hero: Hero }) {
             agree(false)
           }}
         />
+      ) : step === 0 ? (
+        <>
+          <div className="date-label">
+            <Snowflake size={18} /> 눈꽃 소개팅
+          </div>
+          <h2 id="panel-title">이번 겨울, 어떤 만남을 원해?</h2>
+          <button className="date-route" onClick={() => choose('ideal')}>
+            <img src={art('bunny-wave')} alt="" />
+            <span>
+              <strong>이상형 매칭</strong>내가 바라는 모습과 꼭 맞는 사람
+            </span>
+            <ChevronRight />
+          </button>
+          <button className="date-route different" onClick={() => choose('notX')}>
+            <img src={art('deer-wave')} alt="" />
+            <span>
+              <strong>NOT X 매칭</strong>전 연인과 닮은 특징은 피하고 싶어
+            </span>
+            <ChevronRight />
+          </button>
+          <p className="date-disclosure">
+            둘의 조건이 모두 맞으면 카드를 교환해. 서로 호감을 보내야 대화가 열려.
+          </p>
+        </>
       ) : (
         <>
           <div className="date-label">
-            <Heart size={16} fill="currentColor" /> 눈꽃 소개팅 · {step + 1} / 4
+            <Heart size={16} fill="currentColor" /> {notX ? 'NOT X' : '이상형'} 매칭 · {step} / 3
           </div>
-          <h2 id="panel-title">{titles[step]}</h2>
-          {past && (
+          <h2 id="panel-title">
+            {step === 1
+              ? '나는 이런 사람이야'
+              : prefs
+                ? notX
+                  ? 'X와 어떤 점이 달랐으면 해?'
+                  : '이런 사람을 만나고 싶어'
+                : '소개팅 카드 확인'}
+          </h2>
+          {step === 1 && <p>상대에게 보일 내 특징을 골라 줘. MBTI는 몰라도 돼.</p>}
+          {prefs && (
             <p>
-              <LockKeyhole size={16} /> 나만 보는 기억이야. 이름 없이 떠오르는 특징만 골라 줘. 창을
-              닫으면 사라져.
+              {notX
+                ? '전 연인의 특징 중 피하고 싶은 것만 골라 줘. 하나라도 같으면 서로 소개되지 않아.'
+                : '꼭 맞았으면 하는 조건만 골라 줘. 선택한 조건을 모두 만족하는 사람을 소개할게.'}
             </p>
           )}
-          {step === 1 && <p>소개 카드에 보여 줄 내 특징을 하나씩 골라 줘.</p>}
-          {prefs && <p>서로 선택한 조건이 모두 맞아야 소개돼. 원하는 조건만 골라 줘.</p>}
           {step < 3 ? (
             fields.map(({ key, want, title, options }) => {
-              const value = past ? ex[key] : prefs ? wants[want] : me[key]
+              const value = prefs ? wants[want] : me[key]
               function pick(n: number) {
-                if (past) setEx({ ...ex, [key]: value === n ? -1 : n })
-                else if (prefs) setWants({ ...wants, [want]: n })
+                if (prefs) setWants({ ...wants, [want]: n === value ? -1 : n })
                 else setMe({ ...me, [key]: n })
               }
               return (
                 <fieldset key={key}>
-                  <legend>{past && key === 'date' ? '함께 즐겼던 데이트' : title}</legend>
-                  <div className="date-options">
-                    {prefs && (
+                  <legend>{title}</legend>
+                  <div className="date-options" data-avoid={prefs && notX}>
+                    {(prefs || key === 'mbti') && (
                       <button aria-pressed={value === -1} onClick={() => pick(-1)}>
-                        무관
+                        {prefs ? '무관' : '모름'}
                       </button>
                     )}
                     {options.map((text, n) => (
@@ -108,54 +160,50 @@ export function Dates({ hero }: { hero: Hero }) {
                       </button>
                     ))}
                   </div>
-                  {prefs && ex[key] >= 0 && (
-                    <button className="date-recall" onClick={() => pick(ex[key])}>
-                      전 연인과 같은 조건 선택 · {options[ex[key]]}
-                    </button>
-                  )}
                 </fieldset>
               )
             })
           ) : (
             <>
               <Portrait profile={profile} />
-              <h3>내가 원하는 조건</h3>
+              <h3>{notX ? '하나라도 같으면 제외할 특징' : '내가 원하는 조건'}</h3>
               <p>
-                {fields
-                  .filter((f) => wants[f.want] >= 0)
-                  .map((f) => f.options[wants[f.want]])
-                  .join(' · ') || '어떤 사람이든 좋아요'}
+                {selected.map((f) => f.options[wants[f.want]]).join(' · ') ||
+                  '어떤 사람이든 좋아요'}
               </p>
+              {wants.wantMbti >= 0 && <p>MBTI를 모른다고 답한 사람은 소개하지 않아.</p>}
               <p className="date-disclosure">
-                가상 정보로 체험하는 실시간 소개팅이야. 내 카드와 희망 조건만 서버로 보내고, 조건이 맞는
-                사람에게는 카드만 보여 줘. 창을 닫으면 참여가 끝나.
+                가상 정보로 체험하는 실시간 소개팅이야. 카드와 매칭 방식, 선택한 조건을 서버에
+                보내고 상대에게는 내 카드만 보여 줘. 창을 닫으면 참여가 끝나.
               </p>
               <label className="date-agree">
-                <input type="checkbox" checked={consent} onChange={(e) => agree(e.target.checked)} />만
-                19세 이상이며 카드 공개와 매칭에 동의해요.
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => agree(e.target.checked)}
+                />
+                만 19세 이상이며 카드 공개와 매칭에 동의해요.
               </label>
             </>
           )}
           <div className="date-actions">
-            {step > 0 && (
-              <button
-                onClick={() => {
-                  agree(false)
-                  go(step - 1)
-                }}
-              >
-                이전
-              </button>
-            )}
+            <button
+              onClick={() => {
+                agree(false)
+                go(step - 1)
+              }}
+            >
+              이전
+            </button>
             <button
               className="v-primary"
               disabled={!ready}
               onClick={() => (step === 3 ? join(profile) : go(step + 1))}
             >
-              {past && Object.values(ex).every((n) => n < 0)
-                ? '전 연인 정보 없이 계속'
-                : step === 3
-                  ? '소개팅 시작'
+              {step === 3
+                ? '소개팅 시작'
+                : prefs && notX && !ready
+                  ? '제외할 특징을 골라 줘'
                   : '다음'}
             </button>
           </div>
@@ -166,7 +214,9 @@ export function Dates({ hero }: { hero: Hero }) {
 }
 
 function LiveDates({ profile, edit }: { profile: DateProfile; edit: () => void }) {
-  const [state, setState] = useState<'connecting' | 'ready' | 'match' | 'left' | 'error'>('connecting')
+  const [state, setState] = useState<'connecting' | 'ready' | 'match' | 'left' | 'error'>(
+    'connecting',
+  )
   const [cards, setCards] = useState<Card[]>([])
   const [liked, setLiked] = useState<string[]>([])
   const [match, setMatch] = useState<Card>()
@@ -221,7 +271,7 @@ function LiveDates({ profile, edit }: { profile: DateProfile; edit: () => void }
   return (
     <>
       <div className="date-label">
-        <Snowflake size={17} /> 눈꽃 소개팅
+        <Snowflake size={17} /> {profile.mode === 'notX' ? 'NOT X' : '이상형'} 매칭
       </div>
       <h2 id="panel-title" aria-live="polite">
         {state === 'match'

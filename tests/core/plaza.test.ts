@@ -12,6 +12,12 @@ afterEach(async () => {
   if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()))
 })
 describe('plaza', () => {
+  it('relays only valid public nicknames', () => {
+    expect(decodeAvatar(JSON.stringify({ ...base, nickname: ' 솜눈2 ' }))).toEqual({ ...base, nickname: '솜눈2' })
+    for (const nickname of ['눈', '1234', 'abc@email', 'abcdefghijkl', 123]) {
+      expect(decodeAvatar(JSON.stringify({ ...base, nickname }))).toEqual(base)
+    }
+  })
   it('accepts known poses, drops extra fields and rejects invalid data', () => {
     expect(
       decodeAvatar(JSON.stringify({ ...base, pose: 'walk1', id: 'spoof', letter: 'private' })),

@@ -1,3 +1,4 @@
+import { validNickname } from '../src/village/nickname.js'
 import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, Server } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
@@ -6,6 +7,7 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { clientIp, perMinute } from './request-limits.js'
 
 type Avatar = {
+  nickname?: string
   place: 'snow' | 'common' | 'camp'
   x: number
   v: number
@@ -32,10 +34,11 @@ export function decodeAvatar(text: string): Avatar | null {
     !/^(front|blink|wave|(side|walk|back)[012])$/.test(pose)
   )
     return null
-  return { place, x, v, pose, flip, hero }
+  const nickname = validNickname(value.nickname)
+  return { place, x, v, pose, flip, hero, ...(nickname && { nickname }) }
 }
 
-// Each instance owns ephemeral positions only. No identity or letter data is relayed.
+// Each instance owns ephemeral positions and public nicknames. No account or letter data is relayed.
 export function attachPlaza(server: Server | Http2SecureServer, capacity = { perIp: 24, total: 96 }) {
   const active = new Map<string, number>()
   const retryUpgrade = perMinute(120)

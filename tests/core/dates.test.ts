@@ -68,7 +68,10 @@ it('filters both preferences, exposes only public traits, pairs once and relays 
     type: 'cards',
     cards: [{ id: expect.any(String), profile: { ...publicProfile, hero: 'jun' } }],
   })
-  expect(viewB).toEqual({ type: 'cards', cards: [{ id: expect.any(String), profile: publicProfile }] })
+  expect(viewB).toEqual({
+    type: 'cards',
+    cards: [{ id: expect.any(String), profile: publicProfile }],
+  })
   const aId = viewB.cards[0].id,
     bId = viewA.cards[0].id
   expect(bId).not.toEqual('spoof')
@@ -136,4 +139,45 @@ it('isolates upgrade routes, origin checks and capacity from the plaza', async (
   const plaza = await connect('/api/plaza')
   send(plaza, { place: 'common', x: 0, v: 0, hero: 'sol', pose: 'front', flip: false })
   expect(await receive(plaza)).toEqual([])
+})
+
+it('keeps NOT X exclusions private and applies them to both sides of a mixed lobby', async () => {
+  const a = await connect(),
+    b = await connect(),
+    c = await connect(),
+    d = await connect()
+  const ideal = { ...profile, mode: 'ideal', contact: 0, wantContact: -1, mbti: 10, wantMbti: 6 }
+  const exclude = { ...ideal, mode: 'notX', mbti: 6, wantMbti: 10, wantStyle: 2, wantAge: -1 }
+  send(a, { ...join, profile: exclude })
+  expect(await receive(a)).toEqual(empty)
+  // ENFP is excluded even though the personality differs.
+  send(b, { ...join, profile: ideal })
+  expect(await receive(b)).toEqual(empty)
+  // The excluded personality is enough, even with a different MBTI.
+  send(c, { ...join, profile: { ...ideal, mbti: 5, style: 2 } })
+  expect(await receive(c)).toEqual(empty)
+  send(d, { ...join, profile: { ...ideal, mbti: 5 } })
+  const [viewA, viewD] = await Promise.all([receive(a), receive(d)])
+  expect(viewA.cards).toHaveLength(1)
+  expect(viewA.cards[0].profile.mbti).toBe(5)
+  expect(viewD.cards).toEqual([
+    {
+      id: expect.any(String),
+      profile: {
+        hero: 'sol',
+        age: 0,
+        style: 1,
+        hobby: 2,
+        date: 3,
+        contact: 0,
+        mbti: 6,
+      },
+    },
+  ])
+  send(a, { type: 'like', id: viewA.cards[0].id })
+  send(d, { type: 'like', id: viewD.cards[0].id })
+  expect(await Promise.all([receive(a), receive(d)])).toEqual([
+    { type: 'match', ...viewA.cards[0] },
+    { type: 'match', ...viewD.cards[0] },
+  ])
 })
