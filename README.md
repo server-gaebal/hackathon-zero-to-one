@@ -4,10 +4,6 @@ Build one convincing, hosted demo in a single hackathon session. The project is 
 
 [팀 작업 시작하기 · 브랜치와 PR 안내](CONTRIBUTING.md)
 
-## X-MAS 화면 기획
-
-[화면 계획서 v1.3](docs/xmas/plan-v1.3.md) · [Stitch 제작 지시문](docs/xmas/stitch-v1.3.md)
-
 ## 빨간 편지 백엔드
 
 - [프론트 연동과 매칭 규칙](supabase/README.md) — 봉인 입력 예시, 점수, 동의와 대화 상태
