@@ -27,6 +27,10 @@
 - 별도 테스트 프로젝트에서만 `VITE_MEMORY_MODE=paired npm run dev`로 두 계정 시연을 실행합니다. [서버 실습 일정](supabase/README.md#개발용-검증)을 먼저 등록하고 두 브라우저 프로필에 서로 다른 계정으로 접속합니다. 공개 Vercel 환경에는 이 값을 설정하지 않습니다.
 - 실명이나 실제 관계를 입력하지 마세요. 두 계정 시연에서만 봉인 시 입력을 서버에서 비교값으로 변환합니다. 실제 사용자 접수 전 처리 근거, 운영자 연락처, 국외 처리와 보관 정책을 확정해야 합니다.
 
+### 이메일 알림
+
+기본값은 비활성입니다. 두 계정 시연에서 공개 전 신청한 계정의 Google 이메일만 사용합니다. [발송 작업과 비공개 설정](scripts/mail/README.md)을 참조하세요. DB 동작은 빈 테스트 DB에서 [알림 검증 SQL](supabase/checks/optional_mail.sql)로 확인할 수 있습니다.
+
 ### Google 가입 설정
 
 - Vercel 운영 도메인은 `https://merry-post-demo.vercel.app`입니다. Supabase Auth의 Site URL에 운영 도메인을 넣고 Redirect URLs에 `https://merry-post-demo.vercel.app/?google=callback`을 등록합니다.
