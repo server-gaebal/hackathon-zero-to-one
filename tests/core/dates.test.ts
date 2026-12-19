@@ -56,12 +56,14 @@ it('filters both preferences, exposes only public traits, pairs once and relays 
   const a = await connect(),
     b = await connect(),
     c = await connect()
-  send(a, join)
+  const fromA = { to: '그녀에게', text: '같이 산책할까요?' }
+  const fromB = { to: '그에게', text: '반가워요!' }
+  send(a, { ...join, greeting: { ...fromA, extra: 'private' } })
   expect(await receive(a)).toEqual(empty)
   // c accepts a and b, but they only accept age group 0.
   send(c, { ...join, profile: { ...profile, age: 1, wantAge: -1 } })
   expect(await receive(c)).toEqual(empty)
-  send(b, { ...join, profile: { ...profile, hero: 'jun' }, name: 'private', id: 'spoof' })
+  send(b, { ...join, profile: { ...profile, hero: 'jun' }, name: 'private', id: 'spoof', greeting: fromB })
   const [viewA, viewB] = await Promise.all([receive(a), receive(b)])
   const publicProfile = { hero: 'sol', age: 0, style: 1, hobby: 2, date: 3 }
   expect(viewA).toEqual({
@@ -84,8 +86,8 @@ it('filters both preferences, exposes only public traits, pairs once and relays 
   expect(pendingD.cards).toHaveLength(2)
   send(b, { type: 'like', id: aId })
   expect(await Promise.all([a, b, d].map(receive))).toEqual([
-    { type: 'match', ...viewA.cards[0] },
-    { type: 'match', ...viewB.cards[0] },
+    { type: 'match', ...viewA.cards[0], greeting: fromB },
+    { type: 'match', ...viewB.cards[0], greeting: fromA },
     empty,
   ])
   send(a, { type: 'say', phrase: 3, text: 'private' })
@@ -122,6 +124,8 @@ it('retires a passed card on both sides and forgets a disconnected identity', as
 it('requires adult confirmation and preset-only profiles before entry', async () => {
   for (const message of [
     { ...join, adult: false },
+    { ...join, greeting: { to: '그에게', text: '눈'.repeat(81) } },
+    { ...join, greeting: { to: '모두에게', text: '안녕' } },
     { ...join, profile: { ...profile, hobby: 4 } },
     { ...join, profile: { ...profile, name: 'private' } },
     { type: 'say', phrase: 0 },
