@@ -1,5 +1,5 @@
 import { scenePhoto } from './actors'
-import { Camera, Star, Trophy } from 'lucide-react'
+import { Camera, Trophy } from 'lucide-react'
 import type { RefObject } from 'react'
 import { SnowGame } from './snow'
 import { drawBall, drawPiles, drawTrail } from './drawSnow'
@@ -66,7 +66,7 @@ export function paintSnow(ctx: CanvasRenderingContext2D, game: SnowGame, reduced
   drawPiles(ctx, piles, split, piles.length, reduced)
 }
 
-export function SnowControls({ canvas, actors, hint, shortcut, action, photo, onBuild, onRank, onWish, flying }: {
+export function SnowControls({ canvas, actors, hint, shortcut, action, photo, onBuild, onRank }: {
   canvas: RefObject<HTMLCanvasElement | null>
   actors: RefObject<HTMLCanvasElement | null>
   hint: string
@@ -75,8 +75,6 @@ export function SnowControls({ canvas, actors, hint, shortcut, action, photo, on
   photo: boolean
   onBuild?: () => void
   onRank?: () => void
-  onWish?: () => void
-  flying?: boolean
 }) {
   function save() {
     const link = document.createElement('a')
@@ -95,9 +93,6 @@ export function SnowControls({ canvas, actors, hint, shortcut, action, photo, on
         {hint}
       </button>
       <button className="v-round" onClick={onBuild} aria-label="눈사람 꾸미기" title="눈사람 꾸미기">☃</button>
-      <button className="v-round" onClick={onWish} disabled={flying} title="소원 카드" aria-label="소원 카드">
-        <Star />
-      </button>
       {photo && (
         <button className="v-round" onClick={save} aria-label="들판 사진 저장" title="들판 사진 저장">
           <Camera />

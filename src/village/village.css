@@ -410,11 +410,6 @@
   height: min(25vh, 175px);
   resize: none;
 }
-.v-sheet canvas {
-  width: 100%;
-  border-radius: 16px;
-  margin-bottom: 13px;
-}
 .v-letter {
   text-align: left;
   white-space: pre-wrap;

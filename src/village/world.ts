@@ -2,7 +2,6 @@ export type Hero = 'sol' | 'jun'
 export type Action =
   | 'train'
   | 'letters'
-  | 'wish'
   | 'inbox'
   | 'wardrobe'
   | 'bunny'
@@ -34,7 +33,6 @@ const people = [
 const places = [
   ...people.map((p) => ({ ...p, w: 0.68, h: 2.04 })),
   { name: 'snowman', x: 4.426, v: 0.278, w: 0.85, h: 1.93 },
-  { name: 'wish', x: -1.522, v: 1.513, w: 1.76, h: 5.62 },
   { name: 'train', x: 3.5, v: 1.78, w: 0.67, h: 3.56 },
   { name: 'inbox', x: 2.13, v: 1.78, w: 0.7, h: 3.56 },
   { name: 'inbox', x: 5.03, v: 1.78, w: 0.86, h: 3.56 },

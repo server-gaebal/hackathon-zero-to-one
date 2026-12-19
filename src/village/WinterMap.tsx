@@ -12,7 +12,7 @@ export function WinterMap({
   hero,
   paused,
   onLantern,
-  piles, onBuild, onRank, onWish, flying,
+  piles, onBuild, onRank,
   onAd,
   onNotifications,
   onEnter,
@@ -24,8 +24,6 @@ export function WinterMap({
   piles?: SnowPile[]
   onBuild?: () => void
   onRank?: () => void
-  onWish?: () => void
-  flying?: boolean
   onAd?: (ad: Promotion) => void
   onNotifications?: () => void
   onEnter?: () => void
@@ -384,7 +382,7 @@ export function WinterMap({
         <>
           <SnowControls canvas={canvas} actors={actors} hint={prompt.hint} shortcut={prompt.key}
             action={() => controls.current?.action('KeyE')} photo={photo}
-            onBuild={onBuild} onRank={onRank} onWish={onWish} flying={flying} />
+            onBuild={onBuild} onRank={onRank} />
           {score > 0 && <div role="status" className="v-toast">눈사람 완성! · {(score / 1000).toFixed(3)}초</div>}
         </>
       )}
