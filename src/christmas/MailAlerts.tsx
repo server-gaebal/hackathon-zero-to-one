@@ -1,3 +1,4 @@
+import { AlertDemo } from '../MatchOffer'
 import { useEffect, useState } from 'react'
 import { startAlertCheckout } from './alertCheckout'
 import { client } from './google'
@@ -70,6 +71,7 @@ export function MailAlerts({ owner, sealedAt, enabled, waiting, busy }: Props) {
   </div>
   if (!waiting || (enabled && state !== 'available')) return null
 
+  if (!enabled) return <AlertDemo disabled={busy} />
   const disabled = busy || checkout === 'starting'
   return <div className="letter-summary stack">
     <strong>{t('매칭 이메일 알림 · 990원 (선택)', 'Optional match email · KRW 990', 'マッチ通知メール・990ウォン（任意）')}</strong>
@@ -77,9 +79,6 @@ export function MailAlerts({ owner, sealedAt, enabled, waiting, busy }: Props) {
       '이 편지에 매칭이 생기면 Google 계정 이메일로 한 번 알려 드려요. 매칭이 없으면 메일을 보내지 않아요.',
       'Get one email at your Google address if this letter finds a match. No match means no email.',
       'この手紙がマッチしたときだけ、Google アカウントのメールアドレスに一度お知らせします。')}</p>
-    {!enabled ? <p className="muted">{t('이 데모에서는 결제와 이메일 발송을 지원하지 않아요.',
-      'Payment and email delivery are unavailable in this demo.', 'このデモでは決済とメール送信は利用できません。')}</p>
-    : <>
       <p className="muted">{t('한 번만 결제해요. 편지를 삭제하거나 시즌이 끝나면 알림도 끝나요.',
         'One-time purchase. The alert expires when you delete this letter or the season ends.',
         'お支払いは一度だけです。手紙の削除またはシーズン終了で通知も終了します。')}</p>
@@ -88,6 +87,5 @@ export function MailAlerts({ owner, sealedAt, enabled, waiting, busy }: Props) {
       {checkout === 'error' && <p role="alert">{t('결제창을 열지 못했어요. 매칭 상태를 다시 확인해 주세요.',
         'Could not open checkout. Check your match status again.', '決済画面を開けませんでした。マッチ状況を再確認してください。')}</p>}
       <button disabled={disabled || !consent} onClick={pay}>{t('990원 결제하기', 'Pay KRW 990', '990ウォンを支払う')}</button>
-    </>}
   </div>
 }
