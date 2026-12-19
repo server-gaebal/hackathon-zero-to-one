@@ -9,3 +9,5 @@ docs/superpowers/
 supabase/.temp/
 supabase/.branches/
 .vercel
+
+.place-model/
