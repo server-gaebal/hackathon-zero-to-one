@@ -1,3 +1,4 @@
+import { Account } from './Account'
 import { changeLanguage, locale, t } from './locale'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { CalendarDays, CircleHelp, Copy, Mail, Send, Sparkles, X } from 'lucide-react'
@@ -240,7 +241,7 @@ function PostOffice({ reset }: { reset: () => void }) {
             </> : features.memory && !owner && <>
               {operation === 'login' ? <button onClick={cancelGoogle}>{t('로그인 취소', 'Cancel sign-in', 'ログインをキャンセル')}</button>
                 : <button className="find-letter" onClick={findLetter} disabled={busy}>{t('Google로 내 편지 찾기', 'Find my letter with Google', 'Google で自分の手紙を探す')}</button>}
-              <p className="muted">{t('처음 로그인하면 메리포스트에 가입돼요.', 'Your first sign-in creates a Merry Post account.', '初回ログイン時に Merry Post のアカウントが作成されます。')}</p>
+              <p className="muted">{t('처음 로그인하면 가입돼요. 로그인과 편지 복원을 위해 Google 계정 ID, 이메일과 기본 프로필을 탈퇴까지 보관해요.', 'First sign-in creates an account. We keep your Google ID, email and basic profile for sign-in and letter recovery until you delete your account.', '初回ログイン時に会員登録されます。ログインと手紙の復元のため、Google の ID、メールアドレス、基本プロフィールを退会まで保存します。')}</p>
             </>}
             {paired && season && !accepting && !letter && <p>{t('지금은 기억 접수 기간이 아니에요.', 'Submissions are closed right now.', '現在、思い出の受付期間外です。')}</p>}
             {notice && <p role="status">{notice}</p>}
@@ -299,7 +300,7 @@ function PostOffice({ reset }: { reset: () => void }) {
     </main>
     <footer>
       {paired ? t('두 계정 시연 · 가상 인물 전용', 'Two-account demo · Fictional details only', '2アカウントのデモ · 架空の人物限定') : t('가상 참여자 데모', 'Fictional participant demo', '架空の参加者によるデモ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}
-      {owner && <button disabled={busy} onClick={logout}>{t('로그아웃', 'Sign out', 'ログアウト')}</button>}
+      <Account owner={owner} busy={busy} logout={logout} reset={reset}/>
       {page === 'home' && <select className="language" aria-label={t('언어 선택', 'Language', '言語を選択')}
         value={locale} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
         <option value="ko" lang="ko">한국어</option>
