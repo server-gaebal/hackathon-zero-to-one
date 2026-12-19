@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Guide } from './Guide'
 import './questions.css'
 
-const places = {
+export const places = {
   school: '학교', work: '직장', introduction: '지인 소개', gathering: '모임',
   online: '온라인', cafe: '카페', restaurant: '식당', park: '공원', other: '기타',
 }
@@ -57,7 +57,7 @@ function clean(value: string) {
   return value.normalize('NFKC').trim().replace(/\s+/g, ' ')
 }
 
-function mask(value: string) {
+export function mask(value: string) {
   const chars = Array.from(clean(value))
   return chars.length > 1 ? chars[0] + '**' : '*'.repeat(chars.length)
 }
@@ -240,9 +240,9 @@ export function Questions({ actor, signedIn, busy, onCancelLogin, onBack, onSeal
           <span>{['이름', '첫 만남', '학교·직업', '나이 관계', '시작일', '기간', '생일'][i]}</span>
           <strong>{value}</strong>수정
         </button>)}</div>
-      <p className="muted">답변은 데모에만 사용해요. 대화 여부는 결과를 확인한 뒤 따로 결정해요.</p>
+      <p className="muted">내 계정에 가린 이름, 장소 유형, 봉인 시각과 매칭용 비교값을 저장해요. 답변 원문은 저장하지 않아요. 대화 여부는 결과를 보고 결정해요.</p>
       <label><input type="checkbox" checked={processing} disabled={busy}
-        onChange={e => setProcessing(e.target.checked)} /> 매칭을 위한 답변 처리에 동의해요.</label>
+        onChange={e => setProcessing(e.target.checked)} /> 편지 저장과 매칭을 위한 답변 처리에 동의해요.</label>
       <label><input type="checkbox" checked={matching} disabled={busy}
         onChange={e => setMatching(e.target.checked)} /> 기억 매칭에 참여할게요.</label>
       {join && <p className="muted">처음이라면 Google 계정으로 메리포스트에 실제 가입해요. 기존 회원은 로그인해요.</p>}

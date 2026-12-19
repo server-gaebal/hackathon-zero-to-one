@@ -155,3 +155,24 @@ footer button {
   min-height: 36px;
   text-decoration: underline;
 }
+
+.start { width: fit-content; max-width: 100%; display: grid; gap: 10px }
+.start .actions button { flex: 1 0 auto }
+.start .muted { font-size: 13px; text-align: center }
+.start .find-letter { min-height: 48px; font-size: 15px; border-color: #becbd1; color: var(--ink) }
+.find-letter::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url('./google-mark.png?no-inline') center / 40px no-repeat;
+}
+.start [role="status"] { margin: 0; font-size: 14px }
+.letter-summary { padding: 16px; background: #eef6f2; border-radius: var(--radius-button) }
+.letter-summary h2 { color: var(--green); font-size: 20px }
+.letter-summary p { margin-top: 4px }
+@media (max-width: 800px) {
+  .start { grid-row: 4; width: 100% }
+  .start .actions { grid-row: auto }
+  .start [role="status"] { grid-row: auto }
+  .scene { width: min(95%, 36svh) }
+}

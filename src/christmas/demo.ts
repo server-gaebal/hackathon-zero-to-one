@@ -1,17 +1,32 @@
-import type { Answers } from './Questions'
-import { createSession, type Actor, type Command } from './session'
+import type { Json } from '../types/database.types'
+import { client } from './google'
+import { mask, type Answers, type places } from './Questions'
+import type { Action, RoomState } from './Room'
 
-const id = crypto.randomUUID()
-const local = createSession()
+export type Actor = 'A' | 'B'
+type Letter = {
+  id: string
+  self: string
+  partner: string
+  place: keyof typeof places
+  sealedAt: string
+}
+export type Mailbox = {
+  letters: Partial<Record<Actor, Letter>>
+  released: boolean
+  room: RoomState
+  duplicate?: boolean
+}
 
-// Reverse B into A's perspective. Q7 refers to different people and is never compared.
-export async function comparisonKey(actor: Actor, input: Answers) {
+// Use a stable per-account comparison, never a cross-account lookup.
+// Q7 refers to different people, so exclude it from the comparison.
+async function comparisonKey(owner: string, actor: Actor, input: Answers) {
   const { self, partner, meetingPlace: place, relationship: dates } = input
   const person = (p: typeof self) => [p.name, p.occupation.type, p.occupation.name]
   const people = [person(self), person(partner)]
   const age = { older: 1, younger: -1, same: 0 }[partner.ageRelation]
   const fields = [
-    id, ...(actor === 'A' ? people : people.reverse()).flat(), String(actor === 'A' ? age : -age),
+    owner, ...(actor === 'A' ? people : people.reverse()).flat(), String(actor === 'A' ? age : -age),
     place.type, place.detail, dates.startedAt, String(dates.durationYears * 12 + dates.durationMonths),
   ].map(v => v.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase())
   const data = new TextEncoder().encode(JSON.stringify(fields))
@@ -19,16 +34,40 @@ export async function comparisonKey(actor: Actor, input: Answers) {
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function request(command: Command): Promise<ReturnType<typeof local>> {
-  if (!import.meta.env.DEV) return local(command)
-  const response = await fetch('/__christmas', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, command }),
-  })
-  if (response.status === 410) {
-    window.dispatchEvent(new Event('demo-expired'))
-    throw Error('expired')
+async function run(command: Json): Promise<Mailbox> {
+  if (!client) throw new Error('Supabase 설정을 확인해 주세요.')
+  const { data, error } = await client.rpc('demo_mailbox', { command })
+  if (error) throw error
+  const box = data as Mailbox | null
+  if (!box?.letters || typeof box.released !== 'boolean' || !box.room?.state) {
+    throw new Error('편지함을 불러오지 못했어요.')
   }
-  if (!response.ok) throw Error('demo request failed')
-  return response.json()
+  return box
+}
+
+export function readMailbox(owner: string, actor: Actor) {
+  return run({ owner, actor, action: 'read' })
+}
+
+// Called only after the adult check, both review consents and verified Google login.
+export async function sealLetter(owner: string, actor: Actor, answers: Answers) {
+  const { self, partner, meetingPlace } = answers
+  const place = meetingPlace.type === 'other' && meetingPlace.detail.startsWith('지인 소개 · ')
+    ? 'introduction' : meetingPlace.type
+  return run({
+    owner, actor, action: 'seal', self: mask(self.name), partner: mask(partner.name), place,
+    fingerprint: await comparisonKey(owner, actor, answers),
+    adult: true, processing: true, reconnect: true,
+  })
+}
+
+export function changeLetter(owner: string, actor: Actor, mailbox: Mailbox, action: 'release' | 'delete') {
+  return run({
+    owner, actor, action, expected: mailbox.letters[actor]?.id,
+    other: action === 'release' ? mailbox.letters[actor === 'A' ? 'B' : 'A']?.id : undefined,
+  })
+}
+
+export async function requestRoom(owner: string, actor: Actor, action: Action | 'read' = 'read', preset?: string, expected?: string) {
+  return (await run({ owner, actor, action, preset, expected })).room
 }
