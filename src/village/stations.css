@@ -1,8 +1,8 @@
-.village .v-train {
-  right: var(--edge);
+.village .v-travel {
   top: calc(var(--edge) + clamp(76px, 6.1vw, 111px));
+  left: var(--edge);
   height: 44px;
-  padding: 0 10px 0 16px;
+  padding: 0 18px;
   background: linear-gradient(#338163, #16523f);
   color: #fff6d6;
   font-size: 19px;
@@ -12,78 +12,102 @@
     0 3px #123e33,
     0 7px 14px #30263840;
 }
-.v-train svg {
+.v-travel svg {
   width: 21px;
 }
-.v-directions a[href='#snow'] svg {
-  color: #33759e;
+.v-map {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.v-map a {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  padding: 16px 3px 12px;
+  gap: 7px;
+  text-decoration: none;
+  color: #633828;
+  background: #ffedcb;
+  box-shadow: 0 3px #dbb984;
+}
+.v-map svg {
+  color: #237057;
+  width: 30px;
+  height: 30px;
+}
+.v-map a[href='#xpost'] svg {
+  color: #bd332a;
+}
+.v-map a[href='#camp'] svg {
+  color: #ae4421;
+  fill: #ffbb49;
+}
+.v-map a[href='#snow'] svg {
+  color: #266e9e;
+}
+.v-map a:is(:hover, :focus-visible) {
+  outline: 3px solid #efaa46;
+}
+.village .v-mail-hint {
+  left: 0;
+  top: 0;
+  translate: -50% -105%;
+  padding: 9px 13px;
+  background: #fff9e5;
+  color: #af271f;
+  font-size: 17px;
+  border-radius: 19px;
+  box-shadow: 0 3px 7px #48203444;
+}
+.village .v-mail-hint[hidden] {
+  display: none;
+}
+.v-mail-hint::after {
+  content: '';
+  position: absolute;
+  top: 98%;
+  border: 7px solid transparent;
+  border-top-color: #fff9e5;
 }
 @media (max-width: 760px), (max-height: 560px) {
-  .village .v-train {
+  .village .v-travel {
     top: 77px;
-    right: 12px;
-    font-size: 16px;
-    height: 36px;
-    padding: 0 6px 0 11px;
+    left: 12px;
+    height: 38px;
+    font-size: 17px;
+    padding: 0 14px;
   }
-  .v-train svg {
-    width: 17px;
+  .village .v-mail-hint {
+    font-size: 15px;
   }
-}
-@media (max-width: 575px) {
-  .village .v-directions {
-    right: 12px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .village .v-directions a {
-    padding: 0 3px;
-    font-size: clamp(12px, 3.4vw, 16px);
-    justify-content: center;
-    white-space: nowrap;
-    gap: 3px;
-  }
-  .village .v-train,
-  .village .v-online {
-    top: 125px;
+  .v-map {
+    gap: 12px;
   }
 }
-@media (max-width: 420px) {
-  .village .v-directions svg {
-    display: none;
-  }
-}
-@media (max-height: 470px) and (min-width: 476px) {
-  .village .v-directions {
-    flex-direction: row;
-  }
-}
-
-.v-directions a[href='#xpost'] {
-  color: #972a2e;
-  background: #fff0df;
-}
-.v-directions a[href='#xpost'] svg {
-  color: #b83532;
-}
-@media (max-width: 390px) {
-  .village .v-directions {
-    gap: 4px;
-  }
-  .village[data-place='xpost'] .v-actions button {
+@media (max-height: 500px) {
+  .v-map {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     font-size: 16px;
   }
-}
-/* Keep the cabin sign clear when the map fills a wide display. */
-@media (min-width: 576px) {
-  .village[data-place='xpost'] .v-directions {
-    flex-direction: column;
-    align-items: flex-start;
+  .v-map a {
+    padding: 12px 2px 8px;
   }
 }
-@media (min-width: 576px) and (max-height: 420px) {
-  .village[data-place='xpost'] .v-directions a {
-    height: 30px;
-    font-size: 14px;
-  }
+.v-sheet article:has(.post-memories input) > p {
+  font-size: 15px;
+  margin: 7px 0;
+  line-height: 1.35;
+}
+.v-sheet article:has(.post-memories input) textarea {
+  min-height: 64px;
+  height: 9vh;
+  font-size: 16px;
+}
+.v-sheet article:has(.post-memories input) .post-memories {
+  gap: 8px;
+  margin: 10px 0;
 }
