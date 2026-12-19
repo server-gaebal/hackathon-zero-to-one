@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>모닥불 합창단 · Merry Post</title>
+    <link rel="stylesheet" href="/carol/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="/#camp">‹ 모닥불 광장</a>
+        <button id="home">합창단 홈</button>
+      </header>
+      <section id="hero">
+        <span>✦　JINGLE BELLS　✦</span>
+        <h1>모닥불 합창단</h1>
+        <p id="subtitle">다섯 목소리로 채우는 40초의 캐롤</p>
+      </section>
+      <div class="snow" aria-hidden="true"></div>
+      <article>
+        <section id="lobby">
+          <h2>누구와 함께 부를까요?</h2>
+          <button class="primary" id="rehearsal">합성 보컬 4명과 불러 보기 · 무료</button>
+          <div class="row">
+            <button id="random">랜덤 참여 · 무료</button>
+            <button id="create">방 열기 · 990원</button>
+          </div>
+          <button id="demo" class="link">♫　합성 보컬 1명 · 3명 · 5명 비교 듣기</button>
+        </section>
+        <section id="checkout" hidden>
+          <div class="row ends">
+            <h2>모닥불 하나 열기</h2>
+            <button class="pill" id="back">돌아가기</button>
+          </div>
+          <p class="detail">
+            방을 열 때 방장만 990원을 내요.
+            <br />
+            방장 포함 다섯 명까지 무료로 녹음할 수 있어요.
+          </p>
+          <div class="row" id="kinds">
+            <button id="friends" aria-pressed="true">초대 전용</button>
+            <button id="public" aria-pressed="false">공개 모닥불</button>
+          </div>
+          <p class="detail" id="access"></p>
+          <button class="primary" id="pay" disabled>990원 테스트 결제</button>
+          <p class="detail" id="paymentNotice"></p>
+        </section>
+        <section id="room" hidden>
+          <div class="row ends">
+            <h2 id="title"></h2>
+            <button id="play" class="pill">▶ 듣기</button>
+          </div>
+          <div id="slots"></div>
+          <div id="samples" class="row" hidden>
+            <button data-n="1">1명</button>
+            <button data-n="3">3명</button>
+            <button data-n="5">5명</button>
+          </div>
+          <section id="controls">
+            <div class="row">
+              <button id="share">링크 복사</button>
+              <button id="record" class="primary">화음 쌓기</button>
+              <button id="remove">내 녹음 빼기</button>
+            </div>
+            <input readonly id="url" aria-label="초대 링크" hidden />
+            <p class="detail" id="hint"></p>
+          </section>
+        </section>
+        <section id="studio" hidden>
+          <div class="row ends">
+            <h2 id="phase">내 파트 녹음</h2>
+            <button class="pill" id="cancel">돌아가기</button>
+          </div>
+          <small id="bar"></small>
+          <div id="lyrics" lang="en"></div>
+          <progress aria-label="녹음 진행 시간" max="40" value="0"></progress>
+          <p class="detail" id="guide"></p>
+          <p class="detail" id="notice" hidden></p>
+          <div class="row">
+            <button id="start" class="primary">녹음 시작</button>
+            <button id="listen">미리 듣기</button>
+            <button id="submit" aria-describedby="notice" class="primary">등록</button>
+          </div>
+        </section>
+        <p role="status" id="message"></p>
+      </article>
+    </main>
+    <script type="module" src="/carol/app.js"></script>
+  </body>
+</html>

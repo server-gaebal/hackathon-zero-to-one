@@ -726,6 +726,19 @@
 @keyframes unwrap { from { transform: translateY(14px) rotate(18deg) scale(.3) } }
 .village .camp-tools {display:flex;gap:8px;left:50%;translate:-50%;bottom:18%;white-space:nowrap}
 .village .camp-tools button {background:#fff5d9;color:#643922;border-radius:24px;padding:9px 15px;font-size:17px;box-shadow:0 3px #95522d}
+.village .camp-tools .camp-carol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 24px;
+  background: var(--green);
+  color: var(--cream);
+  padding: 9px 15px;
+  font-size: 17px;
+  box-shadow: 0 3px #104634;
+  text-decoration: none;
+}
+.village .camp-tools .camp-carol:focus-visible {outline: 4px solid #ffbf36; outline-offset: 4px}
 .village .camp-tools svg {width:19px;height:19px}
 @media(max-height:620px) {
   .village .camp-tools {bottom:24%}
@@ -739,5 +752,9 @@
 .village .camp-note:not(:empty) {max-width:96vw;text-align:center;white-space:normal;word-break:keep-all;width:max-content}
 @media(max-width:475px) {
   .village .camp-note:not(:empty){font-size:15px;padding:9px 11px}
-  .village .camp-tools button {font-size:15px;padding:9px 11px}
+  .village .camp-tools {gap:5px}
+  .village .camp-tools button,.village .camp-tools .camp-carol {font-size:15px;padding:10px 8px;gap:4px}
+}
+@media(max-width:355px) {
+  .village .camp-tools button svg {display:none}
 }
