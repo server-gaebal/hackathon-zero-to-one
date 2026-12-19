@@ -10,7 +10,7 @@ import postbox from './postbox.svg'
 
 const features = { memory: true, wish: true, premium: false }
 const opening = Date.parse('2026-12-25T00:00:00+09:00')
-const publicUrl = location.origin + location.pathname
+const publicUrl = location.origin + location.pathname + '?mailbox'
 type Page = 'home' | 'memory-intro' | 'wish-intro' | 'questions' | 'fresh' | 'sealed' | 'room' | 'wish'
 const backgrounds: Record<Page, string> = {
   home: 'BG01', 'memory-intro': 'BG01', 'wish-intro': 'BG01',

@@ -1,0 +1,324 @@
+import { art, type Hero } from './world'
+
+export const duration = 19.5
+const shots = [
+  'oak',
+  'platform',
+  'station-edge',
+  'engine',
+  'express',
+  'leaf',
+  ...Array.from({ length: 13 }, (_, i) => 'hug' + i),
+  ...['sol', 'jun'].flatMap((id) =>
+    [
+      'front',
+      'wave',
+      'side0',
+      'side1',
+      'side2',
+      'back0',
+      'back1',
+      'back2',
+      'walk0',
+      'walk1',
+      'walk2',
+    ].map((p) => id + '-' + p),
+  ),
+]
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const ramp = (t: number, start: number, end: number) =>
+  Math.max(0, Math.min(1, (t - start) / (end - start)))
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
+  const ctx = canvas.getContext('2d')!
+  const images = new Map<string, HTMLImageElement>()
+  await Promise.all([
+    document.fonts.load('30px Jua', '첫눈 환승역'),
+    ...shots.map(async (name) => {
+      const image = new Image()
+      image.src = art(name)
+      await image.decode()
+      images.set(name, image)
+    }),
+  ])
+  const softened = document.createElement('canvas')
+  const blur = softened.getContext('2d')!
+  const other = hero === 'sol' ? 'jun' : 'sol'
+  const tau = Math.PI * 2
+  const snow = Array.from({ length: 210 }, (_, j) => [
+    (j * 0.618034) % 1,
+    (j * j * 0.2743) % 1,
+    (j * 3.423) % 1,
+  ])
+  const image = (name: string) => images.get(name)!
+  return function paint(t: number) {
+    const w = canvas.width,
+      h = canvas.height,
+      ratio = w / h
+    const ease = (a: number, b: number) => smooth(ramp(t, a, b))
+    const arriving = t >= 10.12
+    const reveal = ease(0.38, 1.91),
+      boarding = ease(5.68, 7.29)
+    const exit = ease(12.29, 13.67),
+      meet = ease(14.21, 15.68),
+      snuggle = ease(15.68, 16.62)
+    const closeUp = ease(13.26, 17.44)
+    const focus = ease(4.39, 6.86) - ease(8.09, 9.54)
+    const portrait = ratio < 1
+    const halfWidth = Math.min(12.86, Math.max(1.76, ratio * (4.57 - focus * 0.924 - closeUp * 2.25)))
+    const unit = Math.max(w / (2 * halfWidth), h / 10.7)
+    const mid = 1.164 + focus * 0.078 - closeUp * 1.576
+    const X = (x: number) => w * 0.5 + x * unit
+    const Y = (v: number) => h * 0.5 + (mid - v) * unit
+    const gap = portrait ? Math.min(1.46, ratio * 2.72) : 2.42
+    const stopX = arriving ? -Math.min(1.62, gap) : 0
+    const trainX = arriving
+      ? stopX + 4.46 * (1 - ramp(t, 10.12, 11.67)) ** 2 - 43 * ramp(t, 14.26, 18.33) ** 2
+      : 24 * (1 - ramp(t, 1.86, 4.955)) ** 2 - 24 * ramp(t, 8.27, 10.32) ** 2
+    const opening = arriving
+      ? ease(11.65, 12.26) - ease(13.58, 14.21)
+      : ease(4.98, 5.64) - ease(7.45, 8.19)
+
+    function draw(name: string, x: number, v: number, width: number, height: number, mirror = false) {
+      ctx.save()
+      ctx.translate(X(x), Y(v))
+      if (mirror) ctx.scale(-1, 1)
+      ctx.drawImage(image(name), (-width * unit) / 2, (-height * unit) / 2, width * unit, height * unit)
+      ctx.restore()
+    }
+    function glow(x: number, v: number, r: number, col: string, aspect = 1) {
+      ctx.save()
+      ctx.translate(X(x), Y(v))
+      ctx.scale(1, aspect)
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, r * unit)
+      gradient.addColorStop(0, col)
+      gradient.addColorStop(1, 'transparent')
+      ctx.fillStyle = gradient
+      ctx.fillRect(-unit * r, -unit * r, 2 * unit * r, 2 * unit * r)
+      ctx.restore()
+    }
+    function character(id: Hero, x: number, v: number, direction: string, mirror = false, k = 1) {
+      const walking = ['side', 'back', 'walk'].includes(direction)
+      const pose = walking ? direction + [1, 0, 1, 2][Math.floor(t * 10) % 4] : direction
+      const hop = walking ? 0.083 * Math.abs(Math.sin(t * Math.PI * 5)) : 0
+      glow(x, v, 0.696 * k, '#3e162ac7', 0.27)
+      draw(id + '-' + pose, x, v + 1.225 * k + hop, 2.4 * k, 2.95 * k, mirror)
+    }
+    function sign(label: string, alpha: number) {
+      if (alpha <= 0) return
+      ctx.save()
+      ctx.globalAlpha = alpha
+      const size = Math.min(h * 0.089, w * 0.136)
+      ctx.translate(w / 2, h * 0.112)
+      ctx.scale(size, size)
+      ctx.rotate(0.017 * Math.sin(2 * t))
+      ctx.fillStyle = '#644124'
+      for (const x of [-1.864, 1.864]) ctx.fillRect(x, -2, 0.068, 2)
+      ctx.shadowColor = '#47242188'
+      ctx.shadowBlur = size * 0.14
+      ctx.shadowOffsetY = size * 0.076
+      ctx.fillStyle = '#144d41'
+      ctx.beginPath()
+      ctx.roundRect(-2.296, -0.536, 4.592, 1.072, 0.186)
+      ctx.fill()
+      ctx.shadowColor = 'transparent'
+      ctx.lineWidth = 0.036
+      ctx.strokeStyle = '#ffe1a3'
+      ctx.stroke()
+      ctx.fillStyle = '#fff0c6'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.scale(0.01, 0.01)
+      ctx.font = '53px Jua'
+      ctx.fillText(label, 0, 4, 316)
+      ctx.font = '31px Jua'
+      ctx.fillText('★', -187.8, 3.4)
+      ctx.fillText('★', 187.8, 3.4)
+      ctx.restore()
+    }
+    function carriage(x: number, amount: number, occupied = false) {
+      if (Math.abs(x) > halfWidth + 6.7) return
+      draw('express', x, 1.75, 13, 6)
+      ctx.fillStyle = '#fff0c8'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = 0.238 * unit + 'px Jua'
+      ctx.fillText('성탄 특급', X(x), Y(2.682))
+      if (occupied) character(hero, x, 0.174, arriving ? 'front' : 'wave', false, 0.927)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, Y(2.489), w, unit * 2.627)
+      ctx.clip()
+      for (const i of [-1, 1]) {
+        draw('leaf', x + i * (0.525 + 1.036 * amount), 1.206, 1.26, 3.058, i < 0)
+      }
+      ctx.restore()
+    }
+    // Wheels turn according to the distance along the rail, including during braking.
+    function spoke(x: number, radius: number) {
+      if (Math.abs(x) > halfWidth + radius) return
+      ctx.save()
+      ctx.translate(X(x), Y((radius - 0.527) * 0.956 - 0.34))
+      ctx.scale(unit, unit * 0.956)
+      ctx.rotate(trainX / radius)
+      ctx.strokeStyle = '#edaa58'
+      ctx.lineWidth = 0.036
+      ctx.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const a = (i * tau) / 8
+        ctx.moveTo(0.145 * Math.cos(a), 0.145 * Math.sin(a))
+        ctx.lineTo(radius * 0.716 * Math.cos(a), radius * 0.716 * Math.sin(a))
+      }
+      ctx.stroke()
+      ctx.restore()
+    }
+    function train() {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, 0, w, Y(-0.611))
+      ctx.clip()
+      const engine = trainX - 9.39
+      if (Math.abs(engine) < halfWidth + 5.36) {
+        for (let i = 0; i < 9; i++) {
+          const d = (t * 0.738 + i / 9) % 1
+          glow(
+            engine - 2.187 + d * 2.184,
+            3.398 + d * 2.542,
+            0.236 + d * 0.92,
+            'rgba(255,246,232,' + (0.85 - d * 0.84) + ')',
+          )
+        }
+        draw('engine', engine, 1.75, 7, 6)
+        for (const dx of [-2.68, -1.642]) spoke(engine + dx, 0.499)
+        for (const dx of [-0.34, 1.128, 2.588]) spoke(engine + dx, 0.726)
+        glow(engine - 3.319, 1.596, 1.283, '#ffbe5a98')
+      }
+      for (let i = 0; i < 3; i++) {
+        const x = trainX + i * 12.57
+        ctx.fillStyle = '#321f30'
+        ctx.fillRect(X(x - 6.734), Y(0.497), unit * 0.92, unit * 0.352)
+        carriage(x, i === 0 ? opening : 0, i === 0 && t >= 7.29 && t < 12.29)
+        for (const side of [-1, 1])
+          for (let n = 0; n < 3; n++) spoke(x + side * (3.273 + n * 0.96), 0.482)
+      }
+      ctx.restore()
+    }
+    ctx.fillStyle = '#273153'
+    ctx.fillRect(0, 0, w, h)
+    draw('platform', 0, 1.4, 26, 12, arriving)
+    train()
+    draw('station-edge', 0, 1.4, 26, 12, arriving)
+    // Pull focus off the departing train and onto the two figures.
+    if (closeUp > 0.01) {
+      const size = Math.round(w / 4)
+      if (softened.width !== size || softened.height !== Math.round(size / ratio)) {
+        softened.width = size
+        softened.height = Math.round(size / ratio)
+      }
+      blur.clearRect(0, 0, softened.width, softened.height)
+      blur.filter = 'blur(' + Math.max(0.25, (closeUp * h) / 240) + 'px)'
+      blur.drawImage(canvas, 0, 0, softened.width, softened.height)
+      ctx.save()
+      ctx.globalAlpha = closeUp
+      ctx.drawImage(softened, 0, 0, w, h)
+      ctx.fillStyle = '#45223640'
+      ctx.fillRect(0, 0, w, h)
+      ctx.restore()
+    }
+    if (!arriving && t < 7.29) {
+      const v = mix(-1.935, 0.174, boarding) - 0.717 * (1 - ease(1.21, 2.21))
+      const x = mix(-gap * 0.634, 0, ease(5.68, 6.84))
+      character(
+        hero,
+        x,
+        v,
+        t < 2.21 ? 'back' : t < 5.68 ? 'back1' : t < 6.23 ? 'side' : t < 7.178 ? 'back' : 'wave',
+        false,
+        1 - 0.073 * boarding,
+      )
+    } else if (arriving && t < 15.68) {
+      if (t >= 12.29) {
+        const x = mix(stopX, -0.915, meet)
+        const v = mix(0.174, -1.654, exit)
+        character(
+          hero,
+          x,
+          v,
+          t < 13.67 ? 'walk' : t < 14.21 ? 'side1' : 'side',
+          false,
+          0.927 + 0.073 * exit,
+        )
+      }
+      character(
+        other,
+        mix(gap, 0.915, meet),
+        -1.654,
+        t < 13.191 ? 'wave' : t < 14.21 ? 'side1' : 'side',
+        true,
+      )
+    } else if (t >= 15.68) {
+      for (const side of [-1, 1])
+        glow(side * (0.915 - 0.582 * snuggle), -1.654, 0.74, '#39182ac7', 0.294)
+      draw('hug' + Math.round(12 * ramp(t, 15.68, 16.56)), 0, -0.42, 4, 3, hero === 'jun')
+      const heart = ease(16.46, 16.94)
+      if (heart > 0) {
+        ctx.save()
+        ctx.translate(X(0), Y(1.026 + heart * 0.212))
+        ctx.scale(heart * unit * (1 + 0.046 * Math.sin(8 * t)), heart * unit)
+        ctx.fillStyle = '#ec3f3f'
+        ctx.strokeStyle = '#ffebc9'
+        ctx.lineWidth = 0.028
+        ctx.beginPath()
+        ctx.moveTo(0, 0.173)
+        ctx.bezierCurveTo(-0.526, -0.127, -0.194, -0.394, 0, -0.179)
+        ctx.bezierCurveTo(0.194, -0.394, 0.526, -0.127, 0, 0.173)
+        ctx.fill()
+        ctx.stroke()
+        ctx.restore()
+      }
+    }
+    const vignette = ctx.createRadialGradient(
+      w / 2,
+      h / 2,
+      h * 0.21,
+      w / 2,
+      h / 2,
+      Math.hypot(w, h) * 0.55,
+    )
+    vignette.addColorStop(0, 'transparent')
+    vignette.addColorStop(1, '#28142e84')
+    ctx.fillStyle = vignette
+    ctx.fillRect(0, 0, w, h)
+    ctx.fillStyle = '#fff'
+    for (const [a, b, c] of snow) {
+      const x =
+        ((a * w + Math.sin(1.26 * t + 19 * b) * unit * 0.258 + unit * t * 0.21) % (w + unit)) - unit / 2
+      const y = ((b * h + unit * t * (0.211 + c * 0.69)) % (h + 12)) - 6
+      ctx.globalAlpha = 0.31 + c * 0.592
+      ctx.beginPath()
+      ctx.arc(x, y, h * (0.00093 + c * c * 0.003), 0, tau)
+      ctx.fill()
+    }
+    ctx.globalAlpha = 1
+    sign(
+      arriving ? '크리스마스 마을' : '첫눈 환승역',
+      arriving ? 1 - ease(13.21, 14.28) : 1 - ease(5.2, 6.175),
+    )
+    if (reveal < 1) {
+      const scale = Math.max(w / 10.48, h / 7.31) * (1 + 0.266 * reveal)
+      for (const i of [-1, 1]) {
+        ctx.save()
+        ctx.translate(w / 2 + i * ((reveal * w) / 2 - 1), h / 2)
+        ctx.scale(i * scale, scale)
+        ctx.drawImage(image('oak'), 0, -3.66, 5.3, 7.32)
+        ctx.restore()
+      }
+    }
+    const fade = ease(9.46, 10.12) - ease(10.12, 10.78)
+    if (fade > 0) {
+      ctx.fillStyle = 'rgba(255,245,224,' + fade + ')'
+      ctx.fillRect(0, 0, w, h)
+    }
+  }
+}
