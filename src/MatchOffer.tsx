@@ -25,7 +25,7 @@ export function MatchOffer({ product, onConfirm, disabled, live, demo }: Props) 
   return (
     <section className="match-offer">
       <button className="offer-open" type="button" disabled={disabled} onClick={() => modal.current?.showModal()}>
-        <Icon size={19} aria-hidden /> {title} · {price} {t('체험', 'demo', '体験')}
+        <Icon size={19} aria-hidden /> {title} · {price} {t('체험', 'preview', '体験')}
       </button>
       <dialog className="offer-dialog" aria-label={title} ref={modal}
         onCancel={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
@@ -36,7 +36,7 @@ export function MatchOffer({ product, onConfirm, disabled, live, demo }: Props) 
         </header>
         <div>
           <div className="offer-item"><strong>{title}</strong><b>{price}</b></div>
-          <p>{t('1회 체험이에요. 실제 청구나 이메일 발송은 없어요.', 'One-time demo. No charge or email delivery.', '一度だけの体験です。請求やメール送信はありません。')}</p>
+          <p>{t('1회 체험이에요. 실제 청구나 이메일 발송은 없어요.', 'One-time preview. No charge or email delivery.', '一度だけの体験です。請求やメール送信はありません。')}</p>
           <div className="offer-buttons">
             <button type="button" onClick={() => modal.current?.close()}>{free}</button>
             <button type="button" disabled={disabled} onClick={() => { modal.current?.close(); onConfirm() }}>

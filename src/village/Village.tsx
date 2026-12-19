@@ -1,4 +1,5 @@
 import { xMatchingEnabled } from '../config/x-matching'
+import { isComingSoon, plazas, type Plaza } from './plazas'
 import { NicknameForm } from './NicknameForm'
 import { readNickname, saveNickname } from './nickname'
 import { MailboxFeed } from '../christmas/Notifications'
@@ -45,18 +46,13 @@ const accountInbox = location.protocol !== 'file:' && readSupabaseConfig({
   VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 }).mode === 'live'
 
-const plazas = {
-  post: '크리스마스역',
-  xpost: 'X우체국',
-  garden: '재회의 정원',
-  camp: '모닥불 광장',
-  snow: '눈사람 들판',
-  common: '중앙 광장',
-}
-type Plaza = keyof typeof plazas
 function currentPlaza(): Plaza {
   const id = location.hash.slice(1)
-  return id === 'garden' || id === 'xpost' || id === 'camp' || id === 'common' || id === 'snow' ? id : 'post'
+  return Object.hasOwn(plazas, id) ? id as Plaza : 'post'
+}
+
+function pendingNotice(id: Plaza) {
+  return plazas[id] + '은 준비 중이에요.'
 }
 
 type Panel =
@@ -353,7 +349,12 @@ function VillageEntry() {
     setNickname(name)
   }
   if (intro) return <Welcome finish={finishIntro} />
-  if (!nickname) return <main className="winter-gate"><NicknameForm submit={chooseName} /></main>
+  if (!nickname) {
+    const target = currentPlaza()
+    return <main className="winter-gate">
+      <NicknameForm submit={chooseName} notice={isComingSoon(target) ? pendingNotice(target) : undefined} />
+    </main>
+  }
   return <VillageGame nickname={nickname} chooseName={chooseName} temporary={temporary} />
 }
 
@@ -377,7 +378,10 @@ function VillageGame({ nickname, chooseName, temporary }: {
     window.addEventListener('plaza-count', update)
     return () => window.removeEventListener('plaza-count', update)
   }, [])
-  const [place, go] = useState(currentPlaza)
+  const [place, go] = useState<Plaza>(() => {
+    const target = currentPlaza()
+    return isComingSoon(target) ? 'post' : target
+  })
   const [trip, travel] = useState<'welcome' | 'arrival' | null>(null)
   const riding = trip !== null
   const isOffice = place === 'xpost'
@@ -398,8 +402,15 @@ function VillageGame({ nickname, chooseName, temporary }: {
   const loadPost = place === 'post' && (!trip || (trip === 'arrival' && nearStation))
   useEffect(() => {
     function change() {
+      const target = currentPlaza()
+      if (isComingSoon(target)) {
+        history.replaceState(history.state, '', '#' + place)
+        open(null)
+        notify(pendingNotice(target))
+        return
+      }
       setInside(false)
-      go(currentPlaza())
+      go(target)
       const incoming = sharedLetter(location.hash)
       receive(incoming)
       open(incoming ? 'received' : null)
@@ -407,9 +418,10 @@ function VillageGame({ nickname, chooseName, temporary }: {
       selectGift(undefined)
       travel(null)
     }
+    if (isComingSoon(currentPlaza())) change()
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
-  }, [])
+  }, [place])
   const [received, receive] = useState(() => sharedLetter(location.hash))
   const [panel, open] = useState<Panel | null>(received ? 'received' : null)
   const [gift, selectGift] = useState<Treat>()
@@ -557,7 +569,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
           piles={snowPiles} onBuild={() => open('buildSnow')} onRank={() => open('ranking')} onWish={() => open('wish')} flying={flying}
         />
       ) : place === 'common' ? (
-        <CommonSquare onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
+        <CommonSquare onCampClosed={() => notify(pendingNotice('camp'))} onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
       ) : (
         <canvas
           className="v-scene"
@@ -674,6 +686,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
                 {(Object.keys(plazas) as Plaza[])
                   .filter((id) => id !== place)
                   .map((id) => {
+                    const locked = isComingSoon(id)
                     const preview = {
                       post: 'square',
                       xpost: 'xpost',
@@ -683,9 +696,11 @@ function VillageGame({ nickname, chooseName, temporary }: {
                       snow: 'snowfield',
                     }[id]
                     return (
-                      <a key={id} href={'#' + id}>
+                      <a key={id} href={locked ? undefined : '#' + id}
+                        role={locked ? 'link' : undefined} aria-disabled={locked || undefined}>
                         <img alt="" src={art('map-' + preview)} />
                         {plazas[id]}
+                        {locked && <span className="v-soon">준비 중</span>}
                       </a>
                     )
                   })}

@@ -397,9 +397,9 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
             'シーズン終了まで保管します。')} {expiresAt &&
           <time dateTime={expiresAt}>{t(`현지 시간 기준 ${expiry}에 종료돼요.`,
             `It ends at ${expiry} local time.`, `現地時間の${expiry}に終了します。`)}</time>}</p>
-          : <p>{t('데모 편지함은 첫 봉인부터 30일 동안 보관해요. 매시간 만료된 데이터를 삭제해요.',
-            'We keep your demo mailbox for 30 days after you seal your first letter. We delete expired records hourly.',
-            '最初の手紙に封をした日から30日間、デモの郵便箱を保管します。期限切れのデータは毎時削除します。')}</p>}
+          : <p>{t('편지함은 첫 봉인부터 30일 동안 보관해요. 매시간 만료된 데이터를 삭제해요.',
+            'We keep your mailbox for 30 days after you seal your first letter. We delete expired records hourly.',
+            '最初の手紙に封をした日から30日間、郵便箱を保管します。期限切れのデータは毎時削除します。')}</p>}
         <p>{t('동의를 거부할 수 있어요. 이 경우 봉인과 매칭은 할 수 없지만 소원 카드는 만들 수 있어요. 대화 여부는 매칭 후 따로 선택해요.',
             'You can decline and still make a wish card. Sealing and matching require consent. You decide whether to chat after a match.',
             '同意しなくても願い事カードは作れます。封をして照合するには同意が必要です。チャットするかはマッチ後に改めて選べます。')}</p>

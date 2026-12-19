@@ -1,19 +1,21 @@
 import { actorFrame } from './actors'
 import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
+import { isComingSoon } from './plazas'
 import { createParty } from './party'
 import { art, type Hero } from './world'
 
 type Point = { x: number; v: number }
 const boundary = 7.45
+const campClosed = isComingSoon('camp')
 const gates = [
   { x: -6.27, label: '← 크리스마스역', route: 'post' },
-  { x: 6.27, label: '모닥불 →', route: 'camp' },
+  { x: 6.27, label: campClosed ? '모닥불 준비 중' : '모닥불 →', route: 'camp' },
 ]
 const residents = [
   { id: 'deer', x: -2.78, v: 0.5, lines: ['안녕! 광장에 잘 왔어.', '분수를 눌러서 소원을 빌어 봐!'] },
-  { id: 'bunny', x: 2.78, v: 0.5, lines: ['오늘도 만나서 반가워!', '추우면 모닥불에 들러 봐.'] },
+  { id: 'bunny', x: 2.78, v: 0.5, lines: ['오늘도 만나서 반가워!', campClosed ? '모닥불은 아직 준비 중이야.' : '추우면 모닥불에 들러 봐.'] },
 ]
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const tau = 2 * Math.PI
@@ -33,7 +35,14 @@ const keys: Record<string, number[]> = {
   KeyS: [0, -1],
 }
 
-export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () => void; hero: Hero; paused: boolean; onAd: (ad: Promotion) => void }) {
+export function CommonSquare({ hero, paused, onAd, onStories, onCampClosed }: {
+  hero: Hero
+  paused: boolean
+  onAd: (ad: Promotion) => void
+  onStories: () => void
+  onCampClosed: () => void
+}) {
+  const notifyCampClosed = useEffectEvent(onCampClosed)
   const boards = useBillboards()
   const bulletin = useRef<HTMLButtonElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -134,6 +143,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
     }
     function leave(route: string) {
       stop()
+      if (route === 'camp' && campClosed) return notifyCampClosed()
       location.hash = route
     }
     // Street signs are positioned in world space, with a minimum readable size.
@@ -194,6 +204,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
         return
       if (keys[e.code]) {
         e.preventDefault()
+        if (e.repeat) return
         target = null
         pressed.add(e.code)
       }
@@ -523,7 +534,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
       ref={canvas}
       tabIndex={0}
       className="v-scene"
-      aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 모닥불로 이어집니다."
+      aria-label={`마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 ${campClosed ? '모닥불 준비 중입니다.' : '모닥불로 이어집니다.'}`}
     />
     <button className="story-board" ref={bulletin} aria-label="X를 찾습니다 사연 게시판" onClick={onStories}>
       <img src={art('story-board')} draggable={false} alt=""/><span>X를 찾습니다</span>

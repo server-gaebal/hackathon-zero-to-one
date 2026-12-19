@@ -43,7 +43,7 @@ function ChatPreview() {
     <div className="world chat-preview" data-scene="BG03">
       <div className="backdrop" aria-hidden />
       <header className="mast">
-        <strong>{match ? '매칭 시연' : 'A · B 채팅 시연'}</strong>
+        <strong>{match ? '매칭 미리보기' : 'A · B 채팅 미리보기'}</strong>
         {import.meta.env.DEV && xMatchingEnabled && <a href={match ? '?chat' : '?match'}>{match ? '채팅 보기' : '매칭 보기'}</a>}
         <button onClick={() => location.reload()}>처음부터</button>
       </header>
