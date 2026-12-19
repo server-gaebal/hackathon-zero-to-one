@@ -12,6 +12,7 @@ declare
   f uuid := gen_random_uuid();
   g uuid := gen_random_uuid();
   h uuid := gen_random_uuid();
+  late_duplicate uuid := gen_random_uuid();
   different_date uuid := gen_random_uuid();
   different_duration uuid := gen_random_uuid();
   gap_a uuid := gen_random_uuid();
@@ -41,7 +42,9 @@ begin
   assert public.memory_config() ->> 'state' = 'disabled';
   assert not has_table_privilege('anon','public.memory_letters','SELECT');
   assert not has_function_privilege('anon','public.memory_room(text,uuid,text)','EXECUTE');
-  assert not has_function_privilege('authenticated','memory_private.assign_pairs()','EXECUTE');
+  assert to_regprocedure('memory_private.assign_pairs()') is null;
+  assert not exists (select from cron.job where jobname = 'merry-post-match');
+  assert not has_function_privilege('authenticated','memory_private.pair_group(bytea,bytea,bytea)','EXECUTE');
   assert not has_table_privilege('authenticated','memory_private.rooms','SELECT');
   assert not has_table_privilege('authenticated','memory_private.reports','SELECT');
   assert not has_table_privilege('authenticated','memory_private.action_limits','SELECT');
@@ -50,7 +53,7 @@ begin
   assert not has_any_column_privilege('authenticated','public.memory_letters','INSERT');
   assert not has_function_privilege('anon','public.seal_memory(jsonb,boolean,boolean,boolean)','EXECUTE');
 
-  foreach person in array array[a,b,c,d,e,f,outsider,g,h,different_date,different_duration,gap_a,gap_b,gap_c,gap_d] loop
+  foreach person in array array[a,b,c,d,e,f,outsider,g,h,late_duplicate,different_date,different_duration,gap_a,gap_b,gap_c,gap_d] loop
     insert into auth.users(id) values (person);
     insert into auth.sessions(id,user_id,created_at) values(person,person,now());
   end loop;
@@ -131,13 +134,16 @@ begin
     (gap_b, jsonb_set(answers_b,'{partner,ageGap}','1')),
     (gap_c, jsonb_set(answers_a,'{partner,ageGap}','98')),
     (gap_d, jsonb_set(answers_b,'{partner,ageGap}','99')),
+    -- A later duplicate cannot displace a previously created pair.
+    (late_duplicate, answers_b),
     (different_date, jsonb_set(answers_a,'{relationship,startedAt}','"2023-04-13"')),
     (different_duration, jsonb_set(answers_a,'{relationship,durationMonths}','3')),
     (c, jsonb_set(answers_a,'{partner,ageRelation}','"same"')),
     (d, jsonb_set(answers_b,'{partner,ageRelation}','"same"')),
-    (e, jsonb_set(answers_a,'{meetingPlace,type}','"park"')),
+    -- Two identical sides arrive first. The third letter must not break the tie.
     (f, jsonb_set(answers_b,'{meetingPlace,type}','"park"')),
     (outsider, jsonb_set(answers_b,'{meetingPlace,type}','"park"')),
+    (e, jsonb_set(answers_a,'{meetingPlace,type}','"park"')),
     (g, jsonb_set(answers_a,'{meetingPlace,detail}','"다른점"')),
     (h, jsonb_set(jsonb_set(answers_b,'{meetingPlace,detail}','"다른점"'),'{partner,ageRelation}','"older"'))
   loop
@@ -146,41 +152,32 @@ begin
     select answers into strict summary from public.memory_letters;
     assert summary::text !~ 'ageGap|김가람|이봄날|작가|가상학교|가상점|다른점';
     if person = a then
+      assert public.memory_room() = '{"state":"unavailable"}'::jsonb;
       assert summary #>> '{self,name}' = '김**';
       assert summary #>> '{partner,name}' = '이**';
       assert summary #>> '{meetingPlace,type}' = 'cafe';
       assert (select consent_version = '2026-12-19' and adult and processing and reconnect
               from public.memory_letters);
+    elsif person = b then
+      assert public.memory_config()->>'state' = 'collecting';
+      assert public.memory_room()->>'state' = 'candidate';
+      pair_id := (public.memory_room()->>'room')::uuid;
     end if;
   end loop;
   reset role;
   perform memory_private.purge_expired();
-  assert (select count(*) = 15 from public.memory_letters);
-  assert (select bool_and(to_jsonb(fact) - array['owner_id','self_token','partner_token','place_token'] = '{}')
+  assert (select count(*) = 16 from public.memory_letters);
+  assert (select bool_and(to_jsonb(fact) - array['owner_id','self_token','partner_token','place_token','paired'] = '{}')
           from memory_private.a_facts fact);
-  assert memory_private.assign_pairs() = 0;
-  update public.memory_schedule set closes_at = now() - interval '2 hours';
-  assert memory_private.assign_pairs() = 3;
-  assert memory_private.assign_pairs() = 0;
-  assert public.memory_config() ->> 'state' = 'sealed';
-  select id into strict pair_id from memory_private.rooms where a in (first_id,second_id) and b in (first_id,second_id);
+  assert exists (select from memory_private.rooms where id = pair_id
+    and a in (first_id,second_id) and b in (first_id,second_id));
   assert exists (select from memory_private.rooms where c in (first_id,second_id) and d in (first_id,second_id));
   assert exists (select from memory_private.rooms where gap_a in (first_id,second_id) and gap_b in (first_id,second_id));
   assert (select count(*) = 3 from memory_private.rooms);
 
   set local role authenticated;
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a,'session_id',a))::text,true);
-  begin
-    perform public.seal_memory(answers_a,true,true,true);
-    raise exception 'Late registration allowed';
-  exception when insufficient_privilege then null;
-  end;
-  assert public.memory_room('accept',pair_id) = '{"state":"unavailable"}'::jsonb;
-  reset role;
-  update public.memory_schedule set opens_at = now() - interval '1 hour';
-
-  set local role authenticated;
-  assert public.memory_config() ->> 'state' = 'open';
+  assert public.memory_config() ->> 'state' = 'collecting';
   assert public.memory_room() = jsonb_build_object('state','candidate','room',pair_id);
   reset role;
   update auth.sessions set not_after = now() - interval '1 minute' where id = a;
@@ -225,13 +222,24 @@ begin
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a,'session_id',a))::text,true);
   assert public.memory_room()->'messages' = '[{"mine":false,"code":"hello"}]'::jsonb;
   reset role;
-  update public.memory_schedule set expires_at = now() - interval '1 minute';
+  update public.memory_schedule set closes_at = now() - interval '2 hours';
+  set local role authenticated;
+  assert public.memory_config()->>'state' = 'open';
+  assert public.memory_room()->>'state' = 'connected';
+  begin
+    perform public.seal_memory(answers_a,true,true,true);
+    raise exception 'Late registration allowed';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  update public.memory_schedule set opens_at = now() - interval '1 hour', expires_at = now() - interval '1 minute';
   set local role authenticated;
   assert public.memory_config()->>'state' = 'expired';
   assert public.memory_room() = '{"state":"unavailable"}'::jsonb;
   assert public.memory_room('send',pair_id,'hello')->>'state' = 'unavailable';
   reset role;
-  update public.memory_schedule set expires_at = now() + interval '1 day';
+  update public.memory_schedule set closes_at = now() + interval '1 hour',
+    opens_at = now() + interval '2 hours', expires_at = now() + interval '1 day';
   set local role authenticated;
   assert public.memory_room()->>'state' = 'connected';
   for i in 1..10 loop
@@ -247,14 +255,25 @@ begin
   reset role;
   assert (select messages = '[]'::jsonb and closed from memory_private.rooms where id = pair_id);
   set local role authenticated;
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',late_duplicate,'session_id',late_duplicate))::text,true);
+  assert public.memory_room()->>'state' = 'unavailable';
+  delete from public.memory_letters where owner_id = late_duplicate;
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',b,'session_id',b))::text,true);
   assert public.memory_room('accept',pair_id)->>'state' = 'unavailable';
+  delete from public.memory_letters where owner_id = b;
+  -- Withdrawing and re-sealing cannot reconnect to the other person's old letter.
+  perform public.seal_memory(answers_b,true,true,true);
+  assert public.memory_room()->>'state' = 'unavailable';
   delete from public.memory_letters where owner_id = b;
   reset role;
   assert not exists (select from memory_private.rooms where id = pair_id);
   assert not exists (select from memory_private.a_facts where owner_id = b);
 
   set local role authenticated;
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',gap_a,'session_id',gap_a))::text,true);
+  assert public.memory_room('reject',(public.memory_room()->>'room')::uuid)->>'state' = 'unavailable';
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',gap_b,'session_id',gap_b))::text,true);
+  assert public.memory_room()->>'state' = 'unavailable';
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',c,'session_id',c))::text,true);
   assert public.memory_room('report',(public.memory_room()->>'room')::uuid,'wrong_match')
       = '{"state":"unavailable","reported":true}'::jsonb;
@@ -263,8 +282,8 @@ begin
   assert (select count(*) = 1 from memory_private.reports where status = 'pending' and reason = 'wrong_match');
   update memory_private.reports set status = 'reviewed';
   assert found;
-  assert memory_private.assign_pairs() = 0;
-  update public.memory_schedule set expires_at = now() - interval '1 minute';
+  update public.memory_schedule set closes_at = now() - interval '2 hours',
+    opens_at = now() - interval '1 hour', expires_at = now() - interval '1 minute';
   set local role authenticated;
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a,'session_id',a))::text,true);
   assert public.memory_room()->>'state' = 'unavailable';

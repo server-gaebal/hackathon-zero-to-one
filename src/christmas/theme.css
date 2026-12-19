@@ -102,7 +102,6 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
 .panel.wish { width: min(100%, 740px) }
 .stack { display: grid; gap: 16px }
 .stack .primary { flex-grow: 2 }
-.timer { font-size: 32px; font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums }
 dialog { width: min(92%, 460px) }
 dialog::backdrop { background: #122a3266 }
 dialog .help { float: right }

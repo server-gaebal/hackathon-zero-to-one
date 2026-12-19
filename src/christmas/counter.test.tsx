@@ -22,8 +22,8 @@ afterEach(() => {
 })
 
 it.each([false, true])(
-  'uses the submitted answers and only retries release on failure (%s)',
-  async (fail) => {
+  'shows consent only when the second sealed letter returns a match (%s)',
+  async (matches) => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     history.replaceState(null, '', '/?mailbox=memory')
     const letter = {
@@ -39,11 +39,7 @@ it.each([false, true])(
     }
     rpc
       .mockResolvedValueOnce({ data: { ...box, letters: { A: box.letters.A } } })
-      .mockResolvedValueOnce({ data: box })
-    if (fail) rpc.mockResolvedValueOnce({ error: new Error('unavailable') })
-    rpc.mockResolvedValueOnce({
-      data: { ...box, released: true, room: { state: 'candidate', room: 'test' } },
-    })
+      .mockResolvedValueOnce({ data: { ...box, room: matches ? { state: 'candidate', room: 'test' } : box.room } })
     render(<Christmas />)
     const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
     fireEvent.click(await screen.findByText('상대 입장에서 편지 쓰기'))
@@ -87,12 +83,13 @@ it.each([false, true])(
     expect(screen.getByText('3살 연하')).toBeVisible()
     for (const checkbox of screen.getAllByRole('checkbox')) fireEvent.click(checkbox)
     click('기억 봉인하기')
-    if (fail) fireEvent.click(await screen.findByText('데모 결과 공개하기'))
-    await screen.findByText('대화를 원해요')
+    if (matches) await screen.findByText('대화를 원해요')
+    else {
+      await screen.findByText('현재 매칭된 편지가 없어요.')
+      expect(screen.queryByText('대화를 원해요')).toBeNull()
+    }
     expect(screen.getByText('상대 입장에서 보기')).toBeVisible()
-    expect(rpc.mock.calls.map(([, arg]) => arg.command.action)).toEqual(
-      fail ? ['read', 'seal', 'release', 'release'] : ['read', 'seal', 'release'],
-    )
+    expect(rpc.mock.calls.map(([, arg]) => arg.command.action)).toEqual(['read', 'seal'])
   },
 )
 
@@ -131,5 +128,10 @@ it('shows the sealed account letter directly from the inbox', async () => {
   })
   render(<Christmas />)
   expect(await screen.findByText('가** · 나**')).toBeVisible()
+  expect(screen.getByText('현재 매칭된 편지가 없어요.')).toBeVisible()
+  expect(screen.getByText(/990원/)).toBeVisible()
+  expect(screen.getByText(/결제와 이메일 발송을/)).toBeVisible()
+  expect(screen.queryByRole('timer')).toBeNull()
+  expect(screen.queryByRole('button', { name: /결제/ })).toBeNull()
   expect(screen.queryByText('시작하기')).toBeNull()
 })

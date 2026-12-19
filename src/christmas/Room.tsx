@@ -16,8 +16,17 @@ export type RoomState =
   | { state: 'candidate' | 'waiting'; room: string }
   | { state: 'connected'; room: string; messages: { mine: boolean; code: keyof typeof phrases }[] }
 
+export function roomState(data: unknown, expected?: string): RoomState {
+  const result = data as RoomState | null
+  if (result?.state === 'unavailable') return result
+  if (!result?.room || (expected && result.room !== expected)
+    || !['candidate', 'waiting', 'connected'].includes(result.state)
+    || (result.state === 'connected' && !Array.isArray(result.messages))) throw new Error('Invalid room')
+  return result
+}
+
 type Props = {
-  initial?: RoomState
+  initial: RoomState
   paired: boolean
   onHome: () => void
   onSwitch?: () => void
@@ -61,11 +70,11 @@ export function Room({ initial, paired, onHome, onSwitch, request }: Props) {
         <>
           <Guide motion={busy ? 'THINK' : 'OPEN'} />
           <h1>{t('기억 편지', 'Memory letter', '思い出の手紙')}</h1>
-          {status === 'error' && <p role="alert" className="error">{t('요청을 확인하지 못했어요. 다시 열어 현재 상태를 확인해 주세요.', 'We couldn’t check the status. Open your letter again to retry.', '状態を確認できませんでした。もう一度手紙を開いてください。')}</p>}
+          {status === 'error' && <p role="alert" className="error">{t('현재 상태를 확인하지 못했어요. 다시 시도해 주세요.', 'We couldn’t check the status. Please try again.', '状態を確認できませんでした。もう一度お試しください。')}</p>}
           {result && <p role="status">{!result.reported ? t('지금은 연결할 수 있는 대화가 없어요.', 'No chat is available right now.', '今はチャットできる相手がいません。')
             : paired ? t('신고를 접수하고 대화를 종료했어요.', 'We received your report and closed the chat.', '通報を受け付け、チャットを終了しました。') : t('신고 시연을 마치고 대화를 종료했어요. 실제 신고는 접수되지 않아요.', 'This demo closed the chat without filing a real report.', 'デモのチャットを終了しました。実際の通報は行われません。')}</p>}
           <button className="primary" disabled={busy} onClick={() => update()}>
-            {busy ? t('확인 중…', 'Checking…', '確認中…') : status === 'error' || result ? t('다시 확인하기', 'Check again', 'もう一度確認') : t('편지 개봉하기', 'Open letter', '手紙を開く')}
+            {busy ? t('확인 중…', 'Checking…', '確認中…') : t('다시 확인하기', 'Check again', 'もう一度確認')}
           </button>
         </>
       ) : (

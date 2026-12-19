@@ -52,6 +52,22 @@ export type Database = {
         Args: { answers: Json; adult: boolean; processing: boolean; reconnect: boolean }
         Returns: undefined
       }
+      memory_alert_status: {
+        Args: { expected_owner: string; expected_seal: string }
+        Returns: string
+      }
+      memory_alert_order: {
+        Args: { expected_owner: string; expected_seal: string; language: string }
+        Returns: string
+      }
+      memory_alert_confirmable: {
+        Args: { expected_owner: string; order_id: string }
+        Returns: boolean
+      }
+      memory_alert_settle: {
+        Args: { order_id: string; payer: string; paid_amount: number; payment_key: string }
+        Returns: boolean
+      }
       memory_notifications: {
         Args: { expected_owner: string; expected_seal: string; enabled?: boolean; language?: string }
         Returns: boolean
