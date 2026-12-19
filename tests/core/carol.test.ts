@@ -77,6 +77,7 @@ it('blocks creation without payment, isolates rehearsal, checks only the mic at 
     .mockResolvedValueOnce(Response.json({ results: [{ flagged: true }] }))
   const denied = await call(id, 'POST', cookie, wav)
   expect(denied.status).toBe(422)
+  expect((await denied.json()).error).toContain('표현이 감지')
   expect((await (await call(id, 'GET', cookie)).json()).voices).toHaveLength(4)
   expect(requests.mock.calls[0][0]).toBe('https://api.openai.com/v1/audio/transcriptions')
   expect(Buffer.from(await requests.mock.calls[0][1].body.get('file').arrayBuffer()).equals(wav)).toBe(
@@ -88,6 +89,8 @@ it('blocks creation without payment, isolates rehearsal, checks only the mic at 
     .mockResolvedValueOnce(Response.json({ results: [{ flagged: false }] }))
   const accepted = await call(id, 'POST', cookie, wav)
   expect(accepted.status).toBe(200)
+  expect(accepted.headers.get('set-cookie')).toContain(cookie + ';')
+  expect(accepted.headers.get('set-cookie')).toContain('Max-Age=86400')
   const { voices } = await accepted.json()
   expect(voices).toHaveLength(5)
   const path = id + '/' + voices[4].id

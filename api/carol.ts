@@ -57,7 +57,7 @@ export default async function carol(req: Req, res: ServerResponse) {
     if (method !== 'GET' && writeLimit(ip)) return send(429, '잠시 후 다시 시도해 주세요.')
     const cookie = req.headers.cookie?.match(/(?:^|; *)carol_singer=([^;]+)/)?.[1]
     const owner = cookie && uuid.test(cookie) ? cookie : randomUUID()
-    if (owner !== cookie)
+    if (owner !== cookie || post)
       res.setHeader(
         'Set-Cookie',
         'carol_singer=' +
