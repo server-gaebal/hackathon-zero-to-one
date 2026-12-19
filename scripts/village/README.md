@@ -39,3 +39,22 @@ done
 - `npm run dev` 또는 빌드 후 `npm run preview`에서 같은 주소를 두 브라우저로 열고 같은 광장에 들어가면 인원과 이동이 동기화된다. 실시간 통신 경로는 `/api/plaza`다. Vercel용 진입점은 `api/plaza.ts`다. 배포 시 저장소 루트에서 Vite 정적 자산과 Node 함수가 함께 제공되어야 한다.
 - 월드 서버는 같은 프로세스에 연결된 사람끼리만 광장, 좌표, 캐릭터, 동작을 공유한다. 여러 인스턴스가 동시에 요청을 처리한다면 인스턴스 간 메시지를 공유할 별도 서비스가 필요하다. 편지 내용은 위치 서버로 보내지 않는다. 정적 파일만 올린 경우와 단일 HTML 파일은 혼자 플레이한다.
 - 모닥불 배경은 render.py의 camp, camp-empty 모드로 각각 렌더링한다. 중앙 광장은 같은 인자 형식으로 square.py에 common 모드를 지정한다.
+
+## X우체국, 눈사람 들판과 광고판
+
+`/#xpost`는 실내 접수 창구로 연결된다. 이동 메뉴에는 외관을 사용한다. `/#snow`에서는 눈사람을 만들 수 있다. 아래 명령으로 배경, 인사 동작, 광고 이미지와 이동 메뉴용 썸네일을 갱신한다.
+
+```sh
+mkdir -p ../tmp/art
+for scene in xpost postroom postroom-smile snowfield popo board posters; do
+  blender -b --factory-startup -t 4 -P "scripts/village/${scene%-smile}.py" -- "$scene" final ../tmp/art
+done
+for image in xpost postroom postroom-smile snowfield popo ad-stand ad-yapp ad-goorm ad-zerocho ad-hyangro; do
+  cwebp -q 91 "../tmp/art/$image.png" -o "public/village/$image.webp"
+done
+for place in square xpost snowfield common camp-empty; do
+  cwebp -resize 576 0 -q 84 "public/village/$place.webp" -o "public/village/map-$place.webp"
+done
+```
+
+광장별 광고는 `src/village/promotions.ts`에서 지정한다. `poster`는 `public/village`의 WebP 파일 이름에서 확장자를 뺀 값이다. 그림은 왼쪽에 배치하고 오른쪽 45%는 이름과 설명이 들어가도록 비워 둔다. 같은 이미지가 광장 간판과 상세 창에 표시된다.

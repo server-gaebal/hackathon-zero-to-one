@@ -2,7 +2,7 @@
 
 가상 데이터로 두 사용자 흐름을 검증하는 Supabase 백엔드입니다. 일정이 없으면 `memory_config()`는 `disabled`를 반환하고 편지 접수가 닫힙니다. 기존 공개 게시판 `demo_entries`는 사용하지 않습니다.
 
-Google 편지함은 `migrations/`의 20261219120000_session_guards.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+Google 편지함은 `migrations/`의 20261219130000_partner_age_gap.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
 
 ## 접근 제한
 
@@ -80,6 +80,7 @@ Google 편지함은 `migrations/`의 20261219120000_session_guards.sql까지 순
 | Q2 | meetingPlace.type, meetingPlace.detail | `questions.placeTypes`에서 유형을 선택하고 세부 장소 1~160자를 입력합니다. |
 | Q3 | self.occupation, partner.occupation | 두 사람 각각 `type`과 `name`이 필요합니다. `student`는 당시 학교명, `job`은 당시 직업명 1~120자입니다. |
 | Q4 | partner.ageRelation | 나를 기준으로 상대가 연상이면 `older`, 동갑이면 `same`, 연하면 `younger`입니다. |
+| Q4 | partner.ageGap | 선택 항목입니다. `memory_config()`의 `questions.ageGapMax`가 99일 때 연상·연하에 한해 1~99 정수를 보냅니다. 동갑이거나 모르면 필드를 생략합니다. |
 | Q5 | relationship.startedAt | 연인이 된 날짜 `YYYY-MM-DD`입니다. 시간대 변환 없이 전송합니다. UTC 기준 미래 날짜는 거부합니다. |
 | Q6 | relationship.durationYears, relationship.durationMonths | 0 이상 정수 년과 0~11 정수 개월을 받습니다. 1년 2개월은 총 14개월로 비교합니다. 한 달 미만은 둘 다 0으로 전송합니다. |
 
@@ -93,7 +94,8 @@ Google 편지함은 `migrations/`의 20261219120000_session_guards.sql까지 순
 
 ### 비교 기준과 보관
 
-- 이름·직업 또는 학교·나이 방향을 각 사람별로 묶어 서버의 비공개 키로 HMAC을 계산합니다. 장소 유형과 세부 장소도 비교용 값으로 변환합니다. 해당 텍스트 원문은 테이블에 남기지 않습니다. 요청 본문을 URL, 분석 이벤트, 로그에 기록하지 마세요.
+- 나이 차이는 양쪽이 같은 값을 입력하거나 둘 다 생략해야 일치합니다. 이전 편지는 생략으로 처리합니다.
+- 이름·직업 또는 학교·나이 방향과 차이를 각 사람별로 묶어 서버의 비공개 키로 HMAC을 계산합니다. 장소 유형과 세부 장소도 비교용 값으로 변환합니다. 해당 텍스트 원문은 테이블에 남기지 않습니다. 요청 본문을 URL, 분석 이벤트, 로그에 기록하지 마세요.
 - 본인과 상대가 서로 뒤바뀌어야 합니다. 연상은 연하와, 동갑은 동갑과 대응합니다. 장소와 시작일, 총 개월 수는 정확히 같아야 합니다. 공백과 대소문자는 정리하지만 약칭이나 언어가 다른 표현은 자동으로 합치지 않습니다.
 - 서로 구분되는 두 사람의 답변이 한 쌍만 있을 때 후보로 배정합니다. 같은 방향으로 작성했거나 등록이 세 건 이상이면 연결하지 않습니다.
 - 시작일과 총 개월 수는 장소와 함께 HMAC 입력에만 사용합니다. 일자·기간 원문은 저장하지 않습니다. 상대 생일 키는 거부합니다.

@@ -138,6 +138,8 @@ export function campWalk(
       offset = Math.max(-limit, Math.min(limit, offset + (follow - offset) * (1 - Math.exp(-8 * dt))))
       return {
         offset,
+        x,
+        stride: Math.floor(step / 1.8),
         v,
         draw(ctx: CanvasRenderingContext2D, hero: Hero) {
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit

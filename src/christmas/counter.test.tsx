@@ -1,0 +1,135 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { Christmas } from './Christmas'
+
+const { rpc, user } = vi.hoisted(() => {
+  vi.stubEnv('VITE_MEMORY_MODE', 'demo')
+  return { rpc: vi.fn(), user: vi.fn(async (): Promise<string | null> => 'test') }
+})
+vi.mock('./Guide', () => ({ Guide: () => null }))
+vi.mock('./google', () => ({
+  client: { rpc },
+  currentGoogleUser: user,
+  requireGoogle: async () => 'test',
+  onAccountChange: () => undefined,
+}))
+
+afterEach(() => {
+  cleanup()
+  history.replaceState(null, '', '/')
+  vi.restoreAllMocks()
+  rpc.mockReset()
+})
+
+it.each([false, true])(
+  'uses the submitted answers and only retries release on failure (%s)',
+  async (fail) => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    history.replaceState(null, '', '/?mailbox=memory')
+    const letter = {
+      self: '이**',
+      partner: '김**',
+      place: 'cafe',
+      sealedAt: '2026-12-19T00:00:00Z',
+    }
+    const box = {
+      letters: { A: { ...letter, id: 'a' }, B: { ...letter, id: 'b' } },
+      released: false,
+      room: { state: 'unavailable' },
+    }
+    rpc
+      .mockResolvedValueOnce({ data: { ...box, letters: { A: box.letters.A } } })
+      .mockResolvedValueOnce({ data: box })
+    if (fail) rpc.mockResolvedValueOnce({ error: new Error('unavailable') })
+    rpc.mockResolvedValueOnce({
+      data: { ...box, released: true, room: { state: 'candidate', room: 'test' } },
+    })
+    render(<Christmas />)
+    const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    fireEvent.click(await screen.findByText('상대 입장에서 편지 쓰기'))
+    expect(screen.queryByRole('group', { name: '데모 참여자' })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox'))
+    click('시작하기')
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    expect(screen.queryByText(/예시 입력|하은|도현/)).toBeNull()
+    fill('나의 이름', '이봄날')
+    fill('상대의 이름', '김가람')
+    click('다음')
+    click('학교')
+    click('도서관')
+    expect(screen.getByLabelText('세부 정보')).toHaveValue('도서관')
+    click('직장')
+    expect(screen.getByLabelText('세부 정보')).toHaveValue('')
+    click('학교')
+    click('강의실')
+    click('다음')
+    fireEvent.click(screen.getAllByText('직업')[0])
+    fill('나의 직업명', '작가')
+    fireEvent.click(screen.getAllByText('학생')[1])
+    fill('상대의 학교명', '가상학교')
+    click('다음')
+    click('연상')
+    fill('몇 살 연상인가요?', '0')
+    click('다음')
+    expect(screen.getByRole('alert')).toHaveTextContent('나이 차이')
+    click('동갑')
+    expect(screen.queryByLabelText(/몇 살/)).toBeNull()
+    click('연하')
+    expect(screen.getByLabelText('몇 살 연하인가요?')).toHaveValue('')
+    fill('몇 살 연하인가요?', '3')
+    click('다음')
+    expect(screen.queryByRole('button', { name: /12-25/ })).toBeNull()
+    fill('사귀기 시작한 날', '2023-04-12')
+    click('다음')
+    click('6개월')
+    click('답변 확인')
+    expect(screen.getByText('3살 연하')).toBeVisible()
+    for (const checkbox of screen.getAllByRole('checkbox')) fireEvent.click(checkbox)
+    click('기억 봉인하기')
+    if (fail) fireEvent.click(await screen.findByText('데모 결과 공개하기'))
+    await screen.findByText('대화를 원해요')
+    expect(screen.getByText('상대 입장에서 보기')).toBeVisible()
+    expect(rpc.mock.calls.map(([, arg]) => arg.command.action)).toEqual(
+      fail ? ['read', 'seal', 'release', 'release'] : ['read', 'seal', 'release'],
+    )
+  },
+)
+
+it('opens the inbox without starting a new letter when signed out', async () => {
+  history.replaceState(null, '', '/?mailbox=inbox')
+  user.mockResolvedValueOnce(null)
+  render(<Christmas />)
+  expect(await screen.findByText('Google로 내 편지 찾기')).toBeVisible()
+  expect(screen.queryByText('시작하기')).toBeNull()
+  expect(rpc).not.toHaveBeenCalled()
+})
+
+it('distinguishes a failed account lookup from an empty inbox and retries', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  history.replaceState(null, '', '/?mailbox=inbox')
+  rpc.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+    data: { letters: {}, released: false, room: { state: 'unavailable' } },
+  })
+  render(<Christmas />)
+  expect(await screen.findByRole('alert')).toHaveTextContent('연결하지 못했어요')
+  fireEvent.click(screen.getByText('다시 불러오기'))
+  expect(await screen.findByText(/아직 봉인한 편지가 없어요/)).toBeVisible()
+  expect(screen.queryByText('시작하기')).toBeNull()
+  fireEvent.click(screen.getByText('X 정보 입력'))
+  expect(screen.getByText('시작하기')).toBeVisible()
+})
+
+it('shows the sealed account letter directly from the inbox', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  history.replaceState(null, '', '/?mailbox=inbox')
+  rpc.mockResolvedValueOnce({
+    data: {
+      letters: { A: { id: 'one', self: '가**', partner: '나**', place: 'school', sealedAt: '2026-12-01T00:00:00Z' } },
+      released: false, room: { state: 'unavailable' },
+    },
+  })
+  render(<Christmas />)
+  expect(await screen.findByText('가** · 나**')).toBeVisible()
+  expect(screen.queryByText('시작하기')).toBeNull()
+})

@@ -15,7 +15,7 @@
 body, h1, h2, p { margin: 0 }
 h1, h2 { font-size: 23px; line-height: 1.4; letter-spacing: -.035em }
 button, input, select { font: inherit; color: inherit; border: 1px solid var(--line); background: white }
-button, .actions, .brand, .tools, .mast, .actors, .date { display: flex; align-items: center; gap: 9px }
+button, .actions, .brand, .tools, .mast, .date { display: flex; align-items: center; gap: 9px }
 button {
   justify-content: center; cursor: pointer;
   padding: 0 18px; min-height: var(--size-button-height);
@@ -66,10 +66,7 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
 .mast .brand { font: bold 29px Georgia, serif; letter-spacing: -.05em }
 .mast .brand:enabled:hover { background: transparent }
 .tools { gap: 16px }
-.actors { background: #ffffffbf; border-radius: 30px; padding: 4px; gap: 3px }
-.actors span { font-size: 13px; margin: 0 7px 0 11px; color: var(--muted); font-weight: 700 }
-.actors button, .help { width: 38px; min-height: 38px; border-radius: 50% }
-.actors [aria-pressed="true"], .actors [aria-pressed="true"]:enabled:hover { background: var(--green); color: white }
+.help { width: 38px; min-height: 38px; border-radius: 50% }
 .landing {
   display: grid; grid-template-columns: 47% 53%; align-items: center;
   padding: 24px 0 60px;
@@ -122,7 +119,7 @@ footer span { margin: 0 5px }
   .mast { width: calc(100% - 32px); min-height: 68px }
   .mast .brand { font-size: 22px; gap: 6px }
   .brand svg { width: 24px }
-  .actors button, .help { width: 34px; min-height: 34px }
+  .help { width: 34px; min-height: 34px }
   .tools { gap: 4px }
   .landing { width: min(480px, 100% - 32px); grid-template-columns: 1fr; padding: 20px 0 10px; text-align: center }
   .intro { display: contents }
@@ -138,7 +135,6 @@ footer span { margin: 0 5px }
   .actions > button { padding-inline: 12px }
 }
 @media (max-width: 360px) {
-  .actors span { display: none }
   .intro .actions { flex-direction: column; align-items: stretch }
 }
 

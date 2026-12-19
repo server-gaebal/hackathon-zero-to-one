@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
-  Flame,
-  Trees,
-  House,
   Map as VillageMap,
   ChevronRight,
   Download,
@@ -28,8 +25,14 @@ import { Memories, PostOffice } from './PostOffice'
 import { WinterMap } from './WinterMap'
 import { PromotionCard } from './Billboards'
 import type { Promotion } from './promotions'
+import { readSupabaseConfig } from '../config/supabase-config'
 import './village.css'
 import './stations.css'
+
+const accountInbox = location.protocol !== 'file:' && readSupabaseConfig({
+  VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+  VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+}).mode === 'live'
 
 const plazas = {
   post: '크리스마스역',
@@ -246,7 +249,9 @@ function Wish({ hero }: { hero: Hero }) {
       }
       const rows = lines.filter(Boolean)
       const spacing = Math.min(60, 236 / rows.length)
-      rows.forEach((line, i) => ctx.fillText(line, 66, 326 + spacing * (i - (rows.length - 1) / 2), 463))
+      rows.forEach((line, i) =>
+        ctx.fillText(line, 66, 326 + spacing * (i - (rows.length - 1) / 2), 463),
+      )
       ctx.fillStyle = '#f9cf85'
       ctx.font = '32px Jua'
       ctx.fillText('★  크리스마스 우체국', 66, 526)
@@ -282,18 +287,6 @@ function Wish({ hero }: { hero: Hero }) {
     </>
   )
 }
-// The matching API runs only on the local rehearsal server.
-// Keep the independent offline village and deployed builds self-contained.
-const localLetters =
-  import.meta.env.DEV &&
-  ['localhost', '127.0.0.1'].includes(location.hostname) &&
-  Object.keys(import.meta.glob('../letter/main.tsx', { query: '?url' })).length > 0
-function visitPostbox() {
-  const url = new URL('http://127.0.0.1:5197/letter.html')
-  url.searchParams.set('from', 'village')
-  location.assign(url.href)
-}
-
 export function Village() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hero, setHero] = useState<Hero>(() => (read('hero') === 'jun' ? 'jun' : 'sol'))
@@ -314,7 +307,6 @@ export function Village() {
   const [trip, travel] = useState<'arrival' | null>(() => (firstArrival() ? 'arrival' : null))
   const riding = trip !== null
   const isOffice = place === 'xpost'
-  const [inside, enter] = useState(false)
   const [memories, editMemories] = useState<string[]>([])
   function finishTrip() {
     if (trip === 'arrival') {
@@ -336,7 +328,6 @@ export function Village() {
   const loadPost = place === 'post' && (trip !== 'arrival' || nearStation)
   useEffect(() => {
     function change() {
-      enter(false)
       go(currentPlaza())
       const incoming = sharedLetter(location.hash)
       receive(incoming)
@@ -420,6 +411,11 @@ export function Village() {
     }
   }
   function writeMemory() {
+    // The offline HTML has no server. Online, use the matching questionnaire as the only form.
+    if (location.protocol !== 'file:') {
+      location.assign('?mailbox=memory')
+      return
+    }
     if (!memories.length && letters.red) {
       editMemories(letters.red.memories ?? [])
       write({ ...draft, red: draft.red || letters.red.message })
@@ -445,15 +441,14 @@ export function Village() {
           onBox={() => open('box')}
           onRank={() => open('ranking')}
         />
-      ) : isOffice && inside ? (
-        <PostOffice hero={hero} paused={!!panel} write={writeMemory} leave={() => enter(false)} />
       ) : isOffice ? (
-        <WinterMap
-          key="xpost"
+        <PostOffice
           hero={hero}
           paused={!!panel}
-          onEnter={() => enter(true)}
-          onWrite={writeMemory}
+          write={writeMemory}
+          leave={() => {
+            location.hash = 'post'
+          }}
         />
       ) : place === 'snow' ? (
         <WinterMap
@@ -523,21 +518,25 @@ export function Village() {
       {place !== 'camp' && place !== 'snow' && (
         <>
           {!isOffice && <Clock />}
-          {(!isOffice || inside) && (
-            <div className="v-actions">
-              <button onClick={isOffice ? writeMemory : () => open('letters')}>
-                <Stamp />
-                {isOffice ? 'X 정보 입력' : '편지 쓰기'}
+          <div className="v-actions">
+            <button onClick={isOffice ? writeMemory : () => open('letters')}>
+              <Stamp />
+              {isOffice ? 'X 정보 입력' : '편지 쓰기'}
+            </button>
+            {!isOffice && (
+              <button onClick={() => open('wish')}>
+                <Stamp star />
+                소원 카드
               </button>
-              {!isOffice && (
-                <button onClick={() => open('wish')}>
-                  <Stamp star />
-                  소원 카드
-                </button>
-              )}
-            </div>
-          )}
-          <button className="v-bag" onClick={() => open('inbox')}>
+            )}
+          </div>
+          <button
+            className="v-bag"
+            onClick={() => {
+              if (isOffice && !letter && accountInbox) location.assign('?mailbox=inbox')
+              else open('inbox')
+            }}
+          >
             <MailOpen size={26} />내 편지{letter && <i />}
           </button>
         </>
@@ -562,16 +561,16 @@ export function Village() {
                 {(Object.keys(plazas) as Plaza[])
                   .filter((id) => id !== place)
                   .map((id) => {
-                    const Icon = {
-                      post: House,
-                      xpost: Mail,
-                      common: Trees,
-                      camp: Flame,
-                      snow: Snowflake,
+                    const preview = {
+                      post: 'square',
+                      xpost: 'xpost',
+                      common: 'common',
+                      camp: 'camp-empty',
+                      snow: 'snowfield',
                     }[id]
                     return (
                       <a key={id} href={'#' + id}>
-                        <Icon />
+                        <img alt="" src={art('map-' + preview)} />
                         {plazas[id]}
                       </a>
                     )
@@ -642,13 +641,12 @@ export function Village() {
             <>
               <h2 id="panel-title">마을 산책 안내</h2>
               <p>
-                눈길을 누르거나 가고 싶은 방향으로 드래그해 봐. 방향키나 WASD로도 걸을 수 있어. 마을에서
-                만난 친구를 누르면 말을 걸 수 있어.
+                눈길을 누르거나 가고 싶은 방향으로 드래그해 봐. 방향키나 WASD로도 걸을 수 있어.
+                마을에서 만난 친구를 누르면 말을 걸 수 있어.
               </p>
               <p>
-                이동을 눌러 목적지를 골라 봐. X우체국에서는 빨간 우체통을 누르면 X의 기억을 적을 수 있어.
-                초록 문을 열면 우체부 구구를 만날 수 있어. 중앙 광장과 눈사람 들판, 모닥불 광장에서는
-                친구들과 함께 걸을 수 있어.
+                이동을 눌러 목적지를 골라 봐. X우체국에서 구구를 누르면 기억을 적고 매칭에 참여할 수
+                있어. 중앙 광장과 눈사람 들판, 모닥불 광장에서는 친구들과 함께 걸을 수 있어.
               </p>
               {location.protocol !== 'file:' && (
                 <p>
@@ -717,8 +715,7 @@ export function Village() {
                 <>
                   <p>X의 별명과 기억나는 것만 적어 줘.</p>
                   <p className="v-note">
-                    가상 정보만 적어 줘. 기억은 이 기기에만 저장돼. 매칭은 내 편지에서 따로 참여할 수
-                    있어.
+                    오프라인에서는 이 기기에만 저장돼. 매칭은 온라인 우체국에서 할 수 있어.
                   </p>
                   <Memories values={memories} change={editMemories} />
                 </>
@@ -728,13 +725,18 @@ export function Village() {
                 value={draft[kind]}
                 onChange={(e) => write({ ...draft, [kind]: e.target.value })}
                 aria-label="편지 내용"
-                placeholder={kind === 'red' ? 'X에게 남길 편지 (선택)' : '전하고 싶은 이야기를 적어 봐.'}
+                placeholder={
+                  kind === 'red' ? 'X에게 남길 편지 (선택)' : '전하고 싶은 이야기를 적어 봐.'
+                }
               />
               <details open={!!gift}>
                 <summary>
                   {gift ? treats[gift].name + ' 동봉 · 변경하기' : '마시멜로 선물 동봉하기'}
                 </summary>
-                <TreatBox selected={gift} choose={(id) => selectGift(gift === id ? undefined : id)} />
+                <TreatBox
+                  selected={gift}
+                  choose={(id) => selectGift(gift === id ? undefined : id)}
+                />
                 {gift && (
                   <button className="v-back" onClick={() => selectGift(undefined)}>
                     선물 빼기
@@ -752,7 +754,9 @@ export function Village() {
               <button
                 className="v-primary"
                 disabled={
-                  isOffice ? !memories[0]?.trim() || (!!gift && !draft.red.trim()) : !draft[kind].trim()
+                  isOffice
+                    ? !memories[0]?.trim() || (!!gift && !draft.red.trim())
+                    : !draft[kind].trim()
                 }
                 onClick={() =>
                   save({
@@ -785,14 +789,9 @@ export function Village() {
           {panel === 'inbox' && (
             <>
               <h2 id="panel-title">{isOffice ? 'X에게 쓴 편지' : '내 편지'}</h2>
-              {isOffice && location.protocol !== 'file:' && (
-                <button className="v-choice red" onClick={() => location.assign('?mailbox=memory')}>
-                  <Mail /> 기억 매칭 참여 <ChevronRight />
-                </button>
-              )}
-              {isOffice && localLetters && (
-                <button className="v-back" onClick={visitPostbox}>
-                  로컬 매칭 시연
+              {isOffice && accountInbox && (
+                <button className="v-choice red" onClick={() => location.assign('?mailbox=inbox')}>
+                  <Mail /> 매칭 편지함 열기 <ChevronRight />
                 </button>
               )}
               {!isOffice && location.protocol !== 'file:' && (
@@ -824,9 +823,12 @@ export function Village() {
                 </>
               ) : (
                 <>
-                  <p>아직 이곳에 보관한 편지가 없어.</p>
-                  <button className="v-primary" onClick={isOffice ? writeMemory : () => open('letters')}>
-                    편지 쓰기
+                  <p>{isOffice ? '이 기기에 저장된 X 편지가 없어.' : '아직 이곳에 보관한 편지가 없어.'}</p>
+                  <button
+                    className="v-primary"
+                    onClick={isOffice ? writeMemory : () => open('letters')}
+                  >
+                    {isOffice ? 'X 정보 입력' : '편지 쓰기'}
                   </button>
                 </>
               )}

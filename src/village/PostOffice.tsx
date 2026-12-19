@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { DoorOpen } from 'lucide-react'
+import { DoorOpen, Music2 } from 'lucide-react'
 import { art, type Hero } from './world'
 import { PostRoom } from './PostRoom'
 import { PostMusician } from './PostMusician'
@@ -31,11 +31,7 @@ export function PostOffice({
   return (
     <section className="v-scene post-interior" aria-label="X우체국 접수 창구">
       <div className="post-stage">
-        <PostRoom />
-        <div className="post-clerk">
-          <PostMusician active={active && !paused} />
-        </div>
-        <PostCounter />
+        <PostBackdrop active={active && !paused} />
         <img className="post-visitor" src={art(hero + '-back1')} alt="" />
         <button
           className="post-service"
@@ -54,6 +50,38 @@ export function PostOffice({
   )
 }
 
+export function PostBackdrop({ active }: { active: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (failed)
+    return (
+      <>
+        <PostRoom />
+        <div className="post-clerk">
+          <PostMusician active={active} />
+        </div>
+        <PostCounter />
+      </>
+    )
+  return (
+    <>
+      <img className="post-render" src={art('postroom')} alt="" onError={() => setFailed(true)} />
+      {active && (
+        <img
+          className="post-render post-smile"
+          src={art('postroom-smile')}
+          alt=""
+          onError={(e) => {
+            e.currentTarget.hidden = true
+            e.currentTarget.style.display = 'none'
+          }}
+        />
+      )}
+      <Music2 className="post-melody first" aria-hidden="true" />
+      <Music2 className="post-melody second" aria-hidden="true" />
+    </>
+  )
+}
+
 const questions = [
   ['X의 별명', '예) 눈송이'],
   ['처음 만난 곳', '예) 학교 축제'],
@@ -64,13 +92,7 @@ const questions = [
   ['X의 생일', '예) 12월 25일'],
 ]
 
-export function Memories({
-  values,
-  change,
-}: {
-  values: string[]
-  change?: (items: string[]) => void
-}) {
+export function Memories({ values, change }: { values: string[]; change?: (items: string[]) => void }) {
   return (
     <div className="post-memories">
       {questions.map(([label, hint], i) =>

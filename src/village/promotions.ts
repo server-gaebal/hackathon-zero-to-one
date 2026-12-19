@@ -5,6 +5,7 @@ export type Promotion = {
   description: string
   url: `https://${string}`
   color: string
+  poster?: string
   icon: 'spark' | 'cloud' | 'code' | 'book'
 }
 
@@ -19,6 +20,7 @@ export const placements: Placements = {
       url: 'https://www.yapp.co.kr/',
       color: '#b93e24',
       icon: 'spark',
+      poster: 'ad-yapp',
     },
     right: {
       name: 'goorm',
@@ -27,6 +29,7 @@ export const placements: Placements = {
       url: 'https://www.goorm.io/',
       color: '#2356b6',
       icon: 'cloud',
+      poster: 'ad-goorm',
     },
   },
   camp: {
@@ -37,6 +40,7 @@ export const placements: Placements = {
       url: 'https://www.zerocho.com/',
       color: '#653e94',
       icon: 'code',
+      poster: 'ad-zerocho',
     },
   },
   snow: {
@@ -47,6 +51,7 @@ export const placements: Placements = {
       url: 'https://jojoldu.tistory.com/',
       color: '#116659',
       icon: 'book',
+      poster: 'ad-hyangro',
     },
   },
 }
