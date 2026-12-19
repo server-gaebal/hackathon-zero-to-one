@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { CalendarDays, CircleHelp, Copy, Mail, Send, Sparkles, X } from 'lucide-react'
 import { Guide } from './Guide'
-import { Questions, type Answers } from './Questions'
+import { Questions, places, type Answers } from './Questions'
 import { Room } from './Room'
 import { Wish } from './Wish'
-import { comparisonKey, request } from './demo'
-import { cancelGoogle, hasGoogleSession, requireGoogle, signOutGoogle } from './google'
-import type { Actor } from './session'
+import { changeLetter, readMailbox, requestRoom, sealLetter, type Actor, type Mailbox } from './demo'
+import { cancelGoogle, currentGoogleUser, onAccountChange, requireGoogle, signOutGoogle } from './google'
 import postbox from './postbox.svg'
 
 const features = { memory: true, wish: true, premium: false }
 const opening = Date.parse('2026-12-25T00:00:00+09:00')
 const publicUrl = location.origin + location.pathname
-type Page = 'home' | 'memory-intro' | 'wish-intro' | 'questions' | 'sealed' | 'room' | 'wish'
+type Page = 'home' | 'memory-intro' | 'wish-intro' | 'questions' | 'fresh' | 'sealed' | 'room' | 'wish'
 const backgrounds: Record<Page, string> = {
   home: 'BG01', 'memory-intro': 'BG01', 'wish-intro': 'BG01',
-  questions: 'BG02', sealed: 'BG03', room: 'BG03', wish: 'BG05',
+  questions: 'BG02', fresh: 'BG03', sealed: 'BG03', room: 'BG03', wish: 'BG05',
 }
 
 function Countdown() {
@@ -31,31 +30,61 @@ function Countdown() {
     : '공개 시간이 됐어요'}</p>
 }
 
+const dateFormat = new Intl.DateTimeFormat('ko-KR', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  hourCycle: 'h23', timeZone: 'Asia/Seoul',
+})
+
 export function Christmas() {
+  const [session, reset] = useReducer((index: number) => index + 1, 0)
+  return <PostOffice key={session} reset={reset} />
+}
+
+function PostOffice({ reset }: { reset: () => void }) {
   const [page, setPage] = useState<Page>('home')
   const [actor, setActor] = useState<Actor>('A')
-  const [letters, setLetters] = useState({ A: false, B: false })
-  const [released, setReleased] = useState(false)
+  const [owner, setOwner] = useState<string | null>(null)
+  const [mailbox, setMailbox] = useState<Mailbox>()
   const [adult, setAdult] = useState(false)
-  const [operation, setOperation] = useState<'login' | 'seal' | 'logout' | 'change' | null>(null)
+  const [operation, setOperation] = useState<'load' | 'login' | 'seal' | 'logout' | 'change' | null>('load')
   const busy = operation !== null
-  const [signedIn, setSignedIn] = useState(false)
   const [notice, setNotice] = useState('')
-  const [expired, setExpired] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const help = useRef<HTMLDialogElement>(null)
   const remove = useRef<HTMLDialogElement>(null)
-  const both = letters.A && letters.B
   const other = actor === 'A' ? 'B' : 'A'
+  const letter = mailbox?.letters[actor]
   const isWish = page === 'wish-intro'
   const home = () => go('home')
 
+  useEffect(() => onAccountChange(next => {
+    if (owner && owner !== next) reset()
+  }), [owner, reset])
+
   useEffect(() => {
+    if (operation !== 'load') return
     let active = true
-    void hasGoogleSession().then(ok => {
-      if (active && ok) setSignedIn(true)
-    })
+    async function load() {
+      try {
+        const id = await currentGoogleUser()
+        if (!active || !id) return
+        setOwner(id)
+        const box = await readMailbox(id, 'A')
+        if (!active) return
+        setMailbox(box)
+        if (box.letters.A || box.letters.B) {
+          setActor(box.letters.A ? 'A' : 'B')
+          go('sealed')
+        } else setNotice('아직 봉인한 편지가 없어요. 기억을 남겨 보세요.')
+      } catch {
+        if (active) setLoadFailed(true)
+      } finally {
+        if (active) setOperation(null)
+      }
+    }
+    void load()
     return () => { active = false }
-  }, [])
+  }, [operation])
 
   useEffect(() => {
     if (operation !== 'login' && operation !== 'seal') return
@@ -64,11 +93,17 @@ export function Christmas() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [operation])
 
-  useEffect(() => {
-    const expire = () => setExpired(true)
-    window.addEventListener('demo-expired', expire)
-    return () => window.removeEventListener('demo-expired', expire)
-  }, [])
+  async function findLetter() {
+    setNotice('')
+    setOperation('login')
+    try {
+      await requireGoogle()
+      setOperation('load')
+    } catch (error) {
+      setOperation(null)
+      setNotice(error instanceof Error ? error.message : 'Google 로그인에 실패했어요.')
+    }
+  }
 
   function go(next: Page) {
     setPage(next)
@@ -81,15 +116,15 @@ export function Christmas() {
     if (actor === next || busy) return
     if (page === 'questions' && !window.confirm('작성 중인 답변을 지우고 참여자를 바꿀까요?')) return
     setActor(next)
-    go(letters[next] ? (released ? 'room' : 'sealed') : 'home')
+    go(mailbox?.letters[next] ? (mailbox.released ? 'room' : 'sealed') : 'home')
   }
 
   async function logout() {
-    if (!window.confirm('로그아웃하면 작성 중인 답변과 데모 기록이 사라져요. 로그아웃할까요?')) return
+    if (!window.confirm('봉인한 편지는 계정에 남고 작성 중인 답변은 사라져요. 로그아웃할까요?')) return
     setOperation('logout')
     try {
       await signOutGoogle()
-      location.reload()
+      reset()
     } catch {
       window.alert('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.')
       setOperation(null)
@@ -98,38 +133,42 @@ export function Christmas() {
 
   async function seal(answers: Answers) {
     setOperation('login')
+    let id: string
     try {
-      await requireGoogle()
+      id = await requireGoogle()
     } catch (error) {
       setOperation(null)
-      setSignedIn(false)
       return error instanceof Error ? error.message : 'Google 로그인에 실패했어요. 다시 시도해 주세요.'
     }
-
-    setSignedIn(true)
+    if (owner && owner !== id) {
+      reset()
+      return
+    }
+    setOwner(id)
     setOperation('seal')
     try {
-      await request({ actor, action: 'seal', fingerprint: await comparisonKey(actor, answers) })
-      setLetters({ ...letters, [actor]: true })
-      go('sealed')
+      const box = await sealLetter(id, actor, answers)
+      setMailbox(box)
+      go(box.duplicate ? 'sealed' : 'fresh')
+      if (box.duplicate) setNotice('이미 봉인한 편지가 있어 기존 편지를 열었어요. 새 답변은 저장하지 않았어요.')
     } catch {
       return '봉인하지 못했어요. 잠시 후 다시 시도해 주세요.'
     } finally { setOperation(null) }
   }
 
-  async function changeLetter(action: 'release' | 'delete') {
+  async function updateLetter(action: 'release' | 'delete') {
+    if (!owner || !mailbox) return
     remove.current?.close()
     setOperation('change')
     try {
-      await request({ actor, action })
-      setReleased(action === 'release')
+      const box = await changeLetter(owner, actor, mailbox, action)
+      setMailbox(box)
       if (action === 'delete') {
-        setLetters({ ...letters, [actor]: false })
         home()
         setNotice('편지와 연결된 대화를 삭제했어요.')
       } else go('room')
     } catch {
-      setNotice('요청을 처리하지 못했어요. 다시 시도해 주세요.')
+      setNotice('요청을 처리하지 못했어요. 새로고침 후 다시 시도해 주세요.')
     } finally { setOperation(null) }
   }
 
@@ -158,21 +197,29 @@ export function Christmas() {
       </div>
     </header>
     <main key={actor} inert={operation === 'logout'} className={page === 'home' ? 'landing' : 'stage'}>
-      {expired ? <section className="panel stack">
-        <h1>데모 시간이 끝났어요</h1>
-        <p>이전 편지는 복구할 수 없어요. 새로고침하고 다시 시작해 주세요.</p>
-        <button onClick={() => location.reload()}>다시 시작</button>
-      </section> : page === 'home' ? <>
+      {page === 'home' ? <>
         <div className="intro">
           <div className="date"><CalendarDays size={19} />12월 25일 결과 공개</div>
           <h1>혹시, 너도<br/><em>같은 기억</em>을<br/>떠올리고 있니?</h1>
-          <div className="actions">
-            {features.memory && <button className="primary" onClick={() => go(letters[actor] ? 'sealed' : 'memory-intro')}>
-              <Mail size={20}/>{letters[actor] ? '내 편지 보기' : '기억 남기기'}
-            </button>}
-            {features.wish && <button onClick={() => go('wish-intro')}><Sparkles size={19}/>소원 카드 만들기</button>}
+          <div className="start">
+            <div className="actions">
+              {features.memory && <button className="primary" disabled={busy || loadFailed}
+                onClick={() => go(letter ? 'sealed' : 'memory-intro')}>
+                <Mail size={20}/>{letter ? '내 편지 보기' : '기억 남기기'}
+              </button>}
+              {features.wish && <button disabled={busy} onClick={() => go('wish-intro')}><Sparkles size={19}/>소원 카드 만들기</button>}
+            </div>
+            {operation === 'load' ? <p role="status">내 편지를 확인하고 있어요.</p>
+            : loadFailed ? <>
+              <p className="error" role="alert">내 편지를 불러오지 못했어요.</p>
+              <button onClick={reset}>다시 불러오기</button>
+            </> : features.memory && !owner && <>
+              {operation === 'login' ? <button onClick={cancelGoogle}>로그인 취소</button>
+                : <button className="find-letter" onClick={findLetter} disabled={busy}>Google로 내 편지 찾기</button>}
+              <p className="muted">처음 로그인하면 메리포스트에 가입돼요.</p>
+            </>}
+            {notice && <p role="status">{notice}</p>}
           </div>
-          {notice && <p role="status">{notice}</p>}
         </div>
         <div className="scene"><img src={postbox} alt="눈 덮인 크리스마스 우체통" /><Guide motion="WAVE" /></div>
       </> : page === 'memory-intro' || isWish ? <section className="panel stack">
@@ -186,33 +233,40 @@ export function Christmas() {
         <div className="actions"><button onClick={home}>이전</button>
           <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>시작하기</button>
         </div>
-      </section> : page === 'questions' ? <Questions actor={actor} signedIn={signedIn} busy={busy}
-        onCancelLogin={operation === 'login' && !signedIn ? cancelGoogle : undefined}
+      </section> : page === 'questions' ? <Questions actor={actor} signedIn={!!owner} busy={busy}
+        onCancelLogin={operation === 'login' && !owner ? cancelGoogle : undefined}
         onBack={() => go('memory-intro')} onSeal={seal}/>
-      : page === 'sealed' ? <section className="panel stack">
-        <Guide motion="SEAL"/>
-        <h1>기억 편지를 봉인했어요</h1>
-        <p>12월 25일 0시 공개 · 한국 시간</p>
-        <Countdown />
-        {!both ? <>
+      : (page === 'sealed' || page === 'fresh') && letter && mailbox ? <section className="panel stack">
+        <Guide motion={page === 'fresh' ? 'SEAL' : 'IDLE'}/>
+        <h1>{page === 'fresh' ? '기억 편지를 봉인했어요' : '내 기억 편지'}</h1>
+        <div className="letter-summary">
+          <h2>{letter.self} · {letter.partner}</h2>
+          <p>처음 만난 곳 · {places[letter.place]}</p>
+          <p className="muted">봉인일 · <time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
+        </div>
+        {notice && <p role="status">{notice}</p>}
+        {!mailbox.released && <>
+          <p>12월 25일 0시 공개 · 한국 시간</p>
+          <Countdown />
+        </>}
+        {!mailbox.letters[other] ? <>
           <p className="muted">데모에서는 두 사람의 편지를 모두 봉인하면 바로 개봉할 수 있어요.</p>
-          <button className="primary" onClick={() => switchTo(other)}>{other}로 전환하기</button>
-        </> : <button className="primary" disabled={busy} onClick={() => released ? go('room') : changeLetter('release')}>
-          {released ? '결과 보기' : '데모 결과 공개하기'}
+          <button className="primary" disabled={busy} onClick={() => switchTo(other)}>{other}로 전환하기</button>
+        </> : <button className="primary" disabled={busy} onClick={() => mailbox.released ? go('room') : updateLetter('release')}>
+          {mailbox.released ? '결과 보기' : '데모 결과 공개하기'}
         </button>}
         <div className="actions">
           {features.wish && <button disabled={busy} onClick={() => go('wish')}>소원 카드 만들기</button>}
-          <button onClick={copyLink}><Copy size={16}/> 공용 링크 복사</button>
+          <button disabled={busy} onClick={copyLink}><Copy size={16}/> 공용 링크 복사</button>
         </div>
-        {notice && <p role="status">{notice}</p>}
         <button disabled={busy} onClick={() => remove.current?.showModal()}>편지 철회·삭제</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
-        onBack={() => go(letters[actor] ? 'sealed' : 'home')}/>
-      : <Room onHome={home} request={(action, preset, expected) => request({ actor, action, preset, expected })}/>}
+        onBack={() => go(letter ? 'sealed' : 'home')}/>
+      : owner && <Room onHome={home} request={(action, preset, expected) => requestRoom(owner, actor, action, preset, expected)}/>}
     </main>
     <footer>
-      가상 참여자 데모 <span>·</span> 새로고침하면 처음부터 시작해요
-      {signedIn && <button disabled={busy} onClick={logout}>로그아웃</button>}
+      가상 참여자 데모 <span>·</span> 편지 요약과 대화는 계정에 저장돼요
+      {owner && <button disabled={busy} onClick={logout}>로그아웃</button>}
     </footer>
     <dialog ref={help}>
       <button className="help" aria-label="닫기" onClick={() => help.current?.close()}><X /></button>
@@ -222,14 +276,14 @@ export function Christmas() {
         <li>Google로 로그인해 편지를 봉인하세요. 같은 계정으로 B로 전환해 한 번 더 봉인하세요.</li>
         <li>데모 결과를 공개하고 두 사람 모두 편지를 열어 대화에 동의하면 대화가 시작돼요.</li>
       </ol>
-      <p className="muted">{import.meta.env.DEV ? '개발 서버에서 비교값만 최대 30분 동안 보관해요.' : '이 탭 안에서만 동작하는 모의 시연이에요.'} 실제 개인정보는 입력하지 마세요.</p>
+      <p className="muted">같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.</p>
     </dialog>
     <dialog ref={remove}>
       <h2>편지를 삭제할까요?</h2>
       <p>후보에서 제외되고 연결된 대화도 지워져요.</p>
       <div className="actions">
         <button onClick={() => remove.current?.close()}>취소</button>
-        <button className="primary" onClick={() => changeLetter('delete')}>삭제하기</button>
+        <button className="primary" onClick={() => updateLetter('delete')}>삭제하기</button>
       </div>
     </dialog>
   </div>

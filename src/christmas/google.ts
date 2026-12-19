@@ -1,13 +1,15 @@
 import { createClient } from '@supabase/supabase-js'
+import type { Database } from '../types/database.types'
 import { readSupabaseConfig } from '../config/supabase-config'
 
 const config = readSupabaseConfig({
   VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
   VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 })
-const auth = config.mode === 'live' ? createClient(config.url, config.publishableKey, {
+export const client = config.mode === 'live' ? createClient<Database>(config.url, config.publishableKey, {
   auth: { flowType: 'pkce', detectSessionInUrl: false },
-}).auth : null
+}) : null
+const auth = client?.auth
 
 const replyKey = 'merry-post-google'
 const failed = 'Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.'
@@ -18,19 +20,32 @@ export function cancelGoogle(): void {
   active?.abort()
 }
 
-export async function hasGoogleSession(): Promise<boolean> {
-  try {
-    if (!auth || !(await auth.getSession()).data.session) {
-      signedIn = false
-      return false
-    }
-    const { data, error } = await auth.getUser()
-    signedIn = !error && data.user?.app_metadata.provider === 'google' && !data.user.is_anonymous
-    return signedIn
-  } catch {
-    signedIn = false
-    return false
+export async function currentGoogleUser(): Promise<string | null> {
+  signedIn = false
+  if (!auth) return null
+  const { data: { session }, error } = await auth.getSession()
+  if (error) throw error
+  if (!session) return null
+  const { data: { user }, error: lookupError } = await auth.getUser()
+  if (lookupError) {
+    if (lookupError.status === 401 || lookupError.code === 'session_not_found') return null
+    throw lookupError
   }
+  if (!user?.id || user.app_metadata.provider !== 'google' || user.is_anonymous) return null
+  signedIn = true
+  return user.id
+}
+
+export function onAccountChange(callback: (nextId: string | null) => void) {
+  const subscription = auth?.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      signedIn = false
+      callback(null)
+    } else if (event === 'SIGNED_IN' && session) {
+      callback(session.user.id)
+    }
+  }).data.subscription
+  return () => subscription?.unsubscribe()
 }
 
 export async function signOutGoogle(): Promise<void> {
@@ -73,7 +88,7 @@ function waitForPopup(popup: Window, url: string, signal: AbortSignal): Promise<
   })
 }
 
-export async function requireGoogle(): Promise<void> {
+export async function requireGoogle(): Promise<string> {
   if (!auth) throw new Error('Google 가입 설정이 준비되지 않았어요. 잠시 후 다시 시도해 주세요.')
   if (active) throw new Error('진행 중인 Google 로그인을 확인해 주세요.')
 
@@ -83,7 +98,8 @@ export async function requireGoogle(): Promise<void> {
   active = new AbortController()
   const { signal } = active
   try {
-    if (!await hasGoogleSession()) {
+    let userId = await currentGoogleUser()
+    if (!userId) {
       if (signal.aborted || !popup) throw new Error()
       const { data, error } = await auth.signInWithOAuth({
         provider: 'google',
@@ -91,9 +107,11 @@ export async function requireGoogle(): Promise<void> {
       })
       if (signal.aborted || error || !data.url) throw new Error()
       await waitForPopup(popup, data.url, signal)
-      if (!await hasGoogleSession()) throw new Error()
+      userId = await currentGoogleUser()
+      if (!userId) throw new Error()
     }
     signal.throwIfAborted()
+    return userId
   } catch {
     throw new Error(signal.aborted ? 'Google 로그인을 취소했어요.' : failed)
   } finally {

@@ -51,8 +51,8 @@ it.each(['google', 'email'])('validates the server provider %s after receiving a
     options: { redirectTo: location.origin + '/?google=callback', skipBrowserRedirect: true },
   })
   auth.getSession.mockResolvedValue({ data: { session: {} } })
-  auth.getUser.mockResolvedValue({ data: { user: { app_metadata: { provider } } } })
+  auth.getUser.mockResolvedValue({ data: { user: { id: 'test-id', app_metadata: { provider } } } })
   window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'ok' }))
-  if (provider === 'google') await expect(pending).resolves.toBeUndefined()
+  if (provider === 'google') await expect(pending).resolves.toBe('test-id')
   else await expect(pending).rejects.toThrow('로그인')
 })
