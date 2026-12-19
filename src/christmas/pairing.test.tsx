@@ -16,7 +16,7 @@ vi.mock('./google', () => ({
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-const schedule = { opens_at: '2026-12-25T00:00:00Z', expires_at: '2027-01-01T00:00:00Z' }
+const schedule = { expires_at: '2027-01-01T00:00:00Z' }
 const owner = 'first'
 function account(id: string) {
   user.mockResolvedValue(id)
@@ -33,7 +33,7 @@ it('keeps the independent card and closes memory participation without a schedul
   expect(screen.getByText('소원 카드 만들기')).toBeEnabled()
 })
 
-it('only opens a returned account letter after the server confirms release and both choices', async () => {
+it('rechecks during collection and requires a confirmed match and both choices before chat', async () => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   account(owner)
   const row = {
@@ -42,16 +42,20 @@ it('only opens a returned account letter after the server confirms release and b
   }
   const eq = vi.fn(() => ({ maybeSingle: () => ({ data: row }) }))
   from.mockReturnValue({ select: () => ({ eq }) })
-  let state = 'sealed'
-  const rooms = [{ state: 'candidate' }, { state: 'waiting' }, { state: 'connected', messages: [] }]
+  const state = 'collecting'
+  const rooms = [null, { state: 'unavailable' }, { state: 'candidate' }, { state: 'waiting' }, { state: 'connected', messages: [] }]
   rpc.mockImplementation(name => name === 'memory_config' ? { data: { ...schedule, state } }
     : { setHeader: () => ({ data: { room: 'room', ...rooms.shift() } }) })
   render(<Christmas />)
   await screen.findByText('김** · 이**')
   expect(eq).toHaveBeenCalledWith('owner_id', owner)
-  expect(screen.queryByText('결과 보기')).toBeNull()
-  state = 'open'
-  for (const text of ['공개 상태 확인', '결과 보기', '편지 개봉하기', '대화를 원해요', '상태 확인하기']) {
+  expect(screen.getByRole('alert')).toHaveTextContent('매칭 여부를 확인하지 못했어요.')
+  expect(screen.queryByText('현재 매칭된 편지가 없어요.')).toBeNull()
+  expect(screen.queryByText(/990원/)).toBeNull()
+  fireEvent.click(screen.getByText('매칭 다시 확인'))
+  expect(await screen.findByText('현재 매칭된 편지가 없어요.')).toBeVisible()
+  expect(screen.queryByText('대화를 원해요')).toBeNull()
+  for (const text of ['매칭 다시 확인', '연결 의사 선택하기', '대화를 원해요', '상태 확인하기']) {
     expect(screen.queryByText('익명 대화')).toBeNull()
     fireEvent.click(await screen.findByText(text))
   }

@@ -1,7 +1,7 @@
 import type { Json } from '../types/database.types'
 import { client } from './google'
 import { mask, type Answers, type places } from './Questions'
-import type { Action, RoomState } from './Room'
+import { roomState, type Action, type RoomState } from './Room'
 
 export type Actor = 'A' | 'B'
 type Letter = {
@@ -13,8 +13,7 @@ type Letter = {
 }
 export type Mailbox = {
   letters: Partial<Record<Actor, Letter>>
-  released: boolean
-  room: RoomState
+  room: RoomState | null
   duplicate?: boolean
 }
 
@@ -34,15 +33,13 @@ async function comparisonKey(owner: string, actor: Actor, input: Answers) {
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
 }
 
-async function run(command: Json): Promise<Mailbox> {
+async function run(command: Json) {
   if (!client) throw new Error('Supabase 설정을 확인해 주세요.')
   const { data, error } = await client.rpc('demo_mailbox', { command })
   if (error) throw error
   const box = data as Mailbox | null
-  if (!box?.letters || typeof box.released !== 'boolean' || !box.room?.state) {
-    throw new Error('편지함을 불러오지 못했어요.')
-  }
-  return box
+  if (!box?.letters) throw new Error('편지함을 불러오지 못했어요.')
+  return { ...box, room: roomState(box.room) }
 }
 
 export function readMailbox(owner: string, actor: Actor) {
@@ -61,11 +58,8 @@ export async function sealLetter(owner: string, actor: Actor, answers: Answers) 
   })
 }
 
-export function changeLetter(owner: string, actor: Actor, mailbox: Mailbox, action: 'release' | 'delete') {
-  return run({
-    owner, actor, action, expected: mailbox.letters[actor]?.id,
-    other: action === 'release' ? mailbox.letters[actor === 'A' ? 'B' : 'A']?.id : undefined,
-  })
+export function deleteLetter(owner: string, actor: Actor, expected: string) {
+  return run({ owner, actor, action: 'delete', expected })
 }
 
 export async function requestRoom(owner: string, actor: Actor, action: Action | 'read' = 'read', preset?: string, expected?: string) {

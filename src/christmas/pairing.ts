@@ -1,11 +1,11 @@
 import type { Mailbox } from './demo'
 import { client } from './google'
 import { places, type Answers } from './Questions'
-import type { Action, RoomState } from './Room'
+import { roomState, type Action } from './Room'
 
 export type Season =
-  | { state: 'disabled'; opens_at?: never; expires_at?: never }
-  | { state: 'collecting' | 'sealed' | 'open' | 'expired'; opens_at: string; expires_at: string; mail_enabled?: boolean; questions?: { ageGapMax?: number } }
+  | { state: 'disabled'; expires_at?: never }
+  | { state: 'collecting' | 'sealed' | 'open' | 'expired'; expires_at: string; mail_enabled?: boolean; questions?: { ageGapMax?: number } }
 
 export async function readSeason() {
   if (!client) throw new Error('Missing configuration')
@@ -14,7 +14,7 @@ export async function readSeason() {
   const season = data as Season | null
   if (season?.state === 'disabled') return season
   if (!season || !['collecting', 'sealed', 'open', 'expired'].includes(season.state)
-    || !Number.isFinite(Date.parse(season.opens_at)) || !Number.isFinite(Date.parse(season.expires_at))) {
+    || !Number.isFinite(Date.parse(season.expires_at))) {
     throw new Error('Invalid schedule')
   }
   return season
@@ -32,7 +32,7 @@ export async function readPaired(owner: string): Promise<Mailbox> {
   const { data, error } = await client.from('memory_letters')
     .select('owner_id,answers,sealed_at').eq('owner_id', owner).maybeSingle()
   if (error) throw error
-  const box: Mailbox = { letters: {}, released: false, room: { state: 'unavailable' } }
+  const box: Mailbox = { letters: {}, room: { state: 'unavailable' } }
   if (!data) return box
   const summary = data.answers as {
     self: { name: string }; partner: { name: string }; meetingPlace: { type: keyof typeof places }
@@ -47,6 +47,8 @@ export async function readPaired(owner: string): Promise<Mailbox> {
     id: data.sealed_at, sealedAt: data.sealed_at,
     self: summary.self.name, partner: summary.partner.name, place,
   }
+  // A failed status lookup must not be presented as a failed seal or an empty match.
+  box.room = await requestPaired(owner).catch(() => null)
   return box
 }
 
@@ -66,7 +68,7 @@ export async function deletePaired(owner: string, sealedAt: string): Promise<Mai
   const { error } = await client.from('memory_letters').delete()
     .eq('owner_id', owner).eq('sealed_at', sealedAt).select('sealed_at').single()
   if (error) throw error
-  return { letters: {}, released: false, room: { state: 'unavailable' } }
+  return { letters: {}, room: { state: 'unavailable' } }
 }
 
 export async function requestPaired(owner: string, action: Action | 'read' = 'read', preset?: string, expected?: string) {
@@ -75,10 +77,5 @@ export async function requestPaired(owner: string, action: Action | 'read' = 're
   const { data, error } = await client.rpc('memory_room', { action, expected, preset })
     .setHeader('Authorization', token)
   if (error) throw error
-  const result = data as RoomState | null
-  if (result?.state === 'unavailable') return result
-  if (!result?.room || (expected && result.room !== expected)
-    || !['candidate', 'waiting', 'connected'].includes(result.state)
-    || (result.state === 'connected' && !Array.isArray(result.messages))) throw new Error('Invalid room')
-  return result
+  return roomState(data, expected)
 }
