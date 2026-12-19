@@ -46,16 +46,25 @@ it.each([false, true])(
     expect(screen.queryByRole('group', { name: '데모 참여자' })).toBeNull()
     fireEvent.click(screen.getByRole('checkbox'))
     click('시작하기')
+    const tree = (n: number) =>
+      expect(screen.getByAltText('기억 트리 · 장식 ' + n + '/6')).toHaveAttribute(
+        'src',
+        expect.stringContaining('memory-tree-' + n + '.webp'),
+      )
+    tree(0)
     const fill = (label: string, value: string) =>
       fireEvent.change(screen.getByLabelText(label), { target: { value } })
     expect(screen.queryByText(/예시 입력|하은|도현/)).toBeNull()
     fill('나의 이름', '이봄날')
     fill('상대의 이름', '김가람')
+    tree(1)
     click('다음')
     click('학교')
     click('도서관')
+    tree(2)
     expect(screen.getByLabelText('세부 정보')).toHaveValue('도서관')
     click('직장')
+    tree(1)
     expect(screen.getByLabelText('세부 정보')).toHaveValue('')
     click('학교')
     click('강의실')
@@ -64,9 +73,11 @@ it.each([false, true])(
     fill('나의 직업명', '작가')
     fireEvent.click(screen.getAllByText('학생')[1])
     fill('상대의 학교명', '가상학교')
+    tree(3)
     click('다음')
     click('연상')
     fill('몇 살 연상인가요?', '0')
+    tree(3)
     click('다음')
     expect(screen.getByRole('alert')).toHaveTextContent('나이 차이')
     click('동갑')
@@ -74,13 +85,22 @@ it.each([false, true])(
     click('연하')
     expect(screen.getByLabelText('몇 살 연하인가요?')).toHaveValue('')
     fill('몇 살 연하인가요?', '3')
+    tree(4)
     click('다음')
     expect(screen.queryByRole('button', { name: /12-25/ })).toBeNull()
     fill('사귀기 시작한 날', '2023-04-12')
+    tree(5)
     click('다음')
     click('6개월')
+    tree(6)
     click('답변 확인')
+    tree(6)
     expect(screen.getByText('3살 연하')).toBeVisible()
+    fireEvent.click(screen.getAllByText('수정')[3])
+    fill('몇 살 연하인가요?', '')
+    tree(5)
+    click('수정 취소')
+    tree(6)
     for (const checkbox of screen.getAllByRole('checkbox')) fireEvent.click(checkbox)
     click('기억 봉인하기')
     if (matches) await screen.findByText('대화를 원해요')
@@ -122,8 +142,17 @@ it('shows the sealed account letter directly from the inbox', async () => {
   history.replaceState(null, '', '/?mailbox=inbox')
   rpc.mockResolvedValueOnce({
     data: {
-      letters: { A: { id: 'one', self: '가**', partner: '나**', place: 'school', sealedAt: '2026-12-01T00:00:00Z' } },
-      released: false, room: { state: 'unavailable' },
+      letters: {
+        A: {
+          id: 'one',
+          self: '가**',
+          partner: '나**',
+          place: 'school',
+          sealedAt: '2026-12-01T00:00:00Z',
+        },
+      },
+      released: false,
+      room: { state: 'unavailable' },
     },
   })
   render(<Christmas />)

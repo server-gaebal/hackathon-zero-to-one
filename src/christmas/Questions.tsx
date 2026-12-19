@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { OccupationInput } from './OccupationInput'
 import { Guide } from './Guide'
 import { locale, t } from './locale'
-import { ChoiceIcon, DurationPicker, MemoryPair, MemorySteps, Suggestions } from './MemoryChoices'
+import { ChoiceIcon, DurationPicker, MemoryPair, MemoryTree, MemorySteps, Suggestions } from './MemoryChoices'
 import './questions.css'
 
 export const places = {
@@ -208,10 +208,7 @@ export function Questions({ actor, fromPost, paired = false, matchGap = true, ex
     else onBack()
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy) return
-    const invalid = [
+  const issues = [
       (!clean(self.name) || !clean(partner.name)) && t('두 사람의 이름을 입력해 주세요.', 'Enter both names.', '二人の名前を入力してください。'),
       (!place || !clean(location)) ? t('장소를 선택하고 세부 정보를 적어 주세요.', 'Choose a place and add details.', '場所を選んで詳細を入力してください。')
         : clean(location).length > locationLimit && t(`세부 정보를 ${locationLimit}자 이내로 적어 주세요.`,
@@ -221,7 +218,13 @@ export function Questions({ actor, fromPost, paired = false, matchGap = true, ex
         : age !== 'same' && !/^[1-9]\d?$/.test(gap) && t('나이 차이를 1살부터 99살까지 숫자로 적어 주세요.', 'Enter an age difference of 1 to 99 years.', '年齢差は1〜99歳で入力してください。'),
       (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start > today) && t('오늘까지의 날짜를 선택해 주세요.', 'Choose today or an earlier date.', '今日以前の日付を選んでください。'),
       (![data.years, data.months].every(v => /^\d{1,4}$/.test(v)) || durationYears > 9999) && t('년과 개월에 0 이상의 정수를 입력해 주세요.', 'Enter whole numbers of zero or more for years and months.', '年と月に0以上の整数を入力してください。'),
-    ][step]
+  ]
+  const completed = issues.filter(issue => !issue).length
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const invalid = issues[step]
     if (invalid) return setError(invalid)
     if (step !== review) return go(beforeEdit ? review : step + 1)
     if (!matching || !processing || !place || !age || !self.role || !partner.role) return
@@ -244,9 +247,15 @@ export function Questions({ actor, fromPost, paired = false, matchGap = true, ex
 
   return <form className="questions panel" onSubmit={submit} autoComplete="off" noValidate>
     <Guide motion={busy ? 'THINK' : step === review ? 'IDLE' : listening ? 'LISTEN' : 'TALK'} />
-    {fromPost && step < review && <MemoryPair self={mask(self.name)} partner={mask(partner.name)} />}
+    {fromPost && step < review
+      ? <MemoryPair self={mask(self.name)} partner={mask(partner.name)} count={completed} />
+      : <MemoryTree count={completed} />}
     <div className="memory-narration">
-    {fromPost && <MemorySteps step={step} count={review} />}
+    {fromPost && <MemorySteps step={completed} count={review} />}
+    <div role="status" className="memory-status">
+      {completed === review ? t('여섯 가지 기억으로 트리가 완성됐어!', 'Your memory tree is complete!', '思い出のツリーが完成したよ！')
+        : t(`기억 트리 · ${completed}/6`, `Memory tree · ${completed}/6`, `思い出のツリー · ${completed}/6`)}
+    </div>
     <div className="eyebrow">{step === review ? t('편지 봉인', 'Seal your letter', '手紙に封をする') : t('질문 ', 'Question ', '質問 ') + (step + 1) + ' / ' + review}</div>
     <h2 aria-live="polite">{(fromPost && locale === 'ko' ? [
       '첫눈이 내리던 날, 우체국에 두 사람이 찾아왔어. 편지에 어떤 이름을 적을까?',

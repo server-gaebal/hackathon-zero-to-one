@@ -9,12 +9,14 @@ export function WinterMap({
   hero,
   paused,
   onBuild,
+  onLantern,
   onAd,
   onWrite,
   onEnter,
 }: {
   hero: Hero
   paused: boolean
+  onLantern?: () => void
   onBuild?: () => void
   onAd?: (ad: Promotion) => void
   onWrite?: () => void
@@ -24,16 +26,17 @@ export function WinterMap({
   const boards = useBillboards()
   const hint = useRef<HTMLButtonElement>(null)
   const post = !!onWrite
-  const state = useRef({ hero, paused, onWrite, onEnter })
+  const garden = !!onLantern
+  const state = useRef({ hero, paused, onWrite, onEnter, onLantern })
   useEffect(() => {
-    state.current = { hero, paused, onWrite, onEnter }
+    state.current = { hero, paused, onWrite, onEnter, onLantern }
     if (!paused) canvas.current?.focus({ preventScroll: true })
-  }, [hero, paused, onWrite, onEnter])
+  }, [hero, paused, onWrite, onEnter, onLantern])
   useEffect(() => {
     const view = canvas.current!
     const ctx = view.getContext('2d', { alpha: false })!
     const backdrop = new Image()
-    backdrop.src = art(post ? 'xpost' : 'snowfield')
+    backdrop.src = art(garden ? 'garden' : post ? 'xpost' : 'snowfield')
     const prints: { x: number; v: number; born: number }[] = []
     let step = -1,
       elapsed = 0
@@ -46,20 +49,28 @@ export function WinterMap({
     gradient.addColorStop(1, '#ff982000')
     halo.fillStyle = gradient
     halo.fillRect(0, 0, 96, 96)
-    const lights = [
-      [0, 7.4],
-      [-4.25, 7.36],
-      [4.24, 7.36],
-      [-3.87, 4.2],
-      [3.87, 4.2],
-      [0, 3.49],
-    ]
+    const lights = garden
+      ? [
+          [0, 4.5],
+          [-1.04, 5.4],
+          [1.04, 5.4],
+          [-4.6, 3],
+          [4.6, 3],
+        ]
+      : [
+          [0, 7.4],
+          [-4.25, 7.36],
+          [4.24, 7.36],
+          [-3.87, 4.2],
+          [3.87, 4.2],
+          [0, 3.49],
+        ]
     const walk = campWalk(
       view,
       () => !state.current.paused,
       state.current.hero,
-      post ? 'xpost' : 'snow',
-      post ? () => state.current.onWrite?.() : undefined,
+      garden ? 'garden' : post ? 'xpost' : 'snow',
+      garden ? () => state.current.onLantern?.() : post ? () => state.current.onWrite?.() : undefined,
       post ? () => state.current.onEnter?.() : undefined,
     )
     const box = new Image()
@@ -179,7 +190,7 @@ export function WinterMap({
       window.removeEventListener('resize', resize)
       walk.close()
     }
-  }, [post])
+  }, [post, garden])
   return (
     <>
       <canvas
@@ -187,9 +198,11 @@ export function WinterMap({
         className="v-scene"
         tabIndex={0}
         aria-label={
-          post
-            ? 'X우체국. 빨간 우체통을 누르거나 E로 X 정보를 입력하세요. 초록 문을 누르면 우체국에 들어갑니다.'
-            : '눈사람 들판. 눈길을 누르거나 방향키로 걸어 보세요.'
+          garden
+            ? '재회의 정원. 눈길을 걷고 꽃 아치를 누르거나 E로 마음등을 띄우세요.'
+            : post
+              ? 'X우체국. 빨간 우체통을 누르거나 E로 X 정보를 입력하세요. 초록 문을 누르면 우체국에 들어갑니다.'
+              : '눈사람 들판. 눈길을 누르거나 방향키로 걸어 보세요.'
         }
       />
       {onWrite && (

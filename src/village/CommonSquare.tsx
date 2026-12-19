@@ -32,8 +32,9 @@ const keys: Record<string, number[]> = {
   KeyS: [0, -1],
 }
 
-export function CommonSquare({ hero, paused, onAd }: { hero: Hero; paused: boolean; onAd: (ad: Promotion) => void }) {
+export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () => void; hero: Hero; paused: boolean; onAd: (ad: Promotion) => void }) {
   const boards = useBillboards()
+  const bulletin = useRef<HTMLButtonElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const state = useRef({ hero, paused })
   useEffect(() => {
@@ -446,6 +447,10 @@ export function CommonSquare({ hero, paused, onAd }: { hero: Hero; paused: boole
         follow
       ctx.drawImage(scene, X(-12), Y(10), 24 * unit, 16 * unit)
       boards.position(-midX * unit, (midV - 1.9) * unit)
+      if (bulletin.current && boards.ref.current) {
+        const transform = boards.ref.current.style.transform
+        if (bulletin.current.style.transform !== transform) bulletin.current.style.transform = transform
+      }
       water(clock)
       snowfall(clock, false)
       signs()
@@ -486,8 +491,8 @@ export function CommonSquare({ hero, paused, onAd }: { hero: Hero; paused: boole
         const p = residents[greeting]
         bubble({ x: p.x, v: p.v + 2.18 }, p.lines[(count[greeting] - 1) % 2])
       } else if (t - coinAt > 0.86 && t - coinAt < 3.9)
-        bubble({ x: 0, v: 4.04 }, '소원이 꼭 이루어지길!')
-      else if (t < 4.8) bubble({ x: 0, v: 4.04 }, '분수를 눌러 소원 빌기')
+        bubble({ x: 0, v: 3.24 }, width < 460 ? '이뤄져라!' : '소원이 꼭 이루어지길!')
+      else if (t < 4.8) bubble({ x: 0, v: 3.24 }, width < 460 ? '소원 빌기' : '분수를 눌러 소원 빌기')
     }
     resize()
     raf = requestAnimationFrame(render)
@@ -515,6 +520,9 @@ export function CommonSquare({ hero, paused, onAd }: { hero: Hero; paused: boole
       className="v-scene"
       aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 모닥불로 이어집니다."
     />
+    <button className="story-board" ref={bulletin} aria-label="X를 찾습니다 사연 게시판" onClick={onStories}>
+      <img src={art('story-board')} alt=""/><span>X를 찾습니다</span>
+    </button>
     <Billboards place="common" boards={boards} onSelect={onAd} />
     </>
   )

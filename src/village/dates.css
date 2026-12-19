@@ -1,0 +1,180 @@
+.dates {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.dates .date-label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: #b63529;
+  margin: 2px 0 10px;
+}
+.dates h2 {
+  margin: 0 4px 12px;
+  font-size: clamp(22px, 5.8vw, 27px);
+}
+.dates h3 {
+  font-size: 18px;
+  color: #17533f;
+  margin: 14px auto 0;
+}
+.dates p {
+  margin: 10px 0 14px;
+  font-size: 16px;
+}
+.dates p svg {
+  vertical-align: middle;
+  color: #a03a20;
+}
+.dates fieldset {
+  border: none;
+  min-width: 0;
+  text-align: left;
+  padding: 0;
+  margin: 12px 0;
+}
+.dates legend {
+  padding: 0 0 5px;
+  color: #814229;
+}
+.date-options {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.dates .date-options button,
+.dates .date-phrases button,
+.date-actions button:first-child:not(.v-primary) {
+  border-radius: 15px;
+  background: #fffdf6;
+  border: 1px solid #e0c7a3;
+  box-shadow: 0 2px #e6cfad;
+  min-height: 42px;
+  font-size: 16px;
+  padding: 6px 10px;
+  flex: 1 0 auto;
+}
+.dates .date-options button[aria-pressed='true'] {
+  color: white;
+  background: #207053;
+  border-color: #15573f;
+  box-shadow: 0 2px #154831;
+}
+.dates .date-recall {
+  font-size: 14px;
+  text-decoration: underline;
+  color: #913626;
+  min-height: 36px;
+  margin-top: 5px;
+}
+.dates .date-actions {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  margin: 20px 0 4px;
+}
+.dates .date-actions .v-primary {
+  margin: 0;
+  flex: 2;
+  padding: 8px 12px;
+  font-size: 18px;
+}
+.date-portrait {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  background: #704732;
+  border-radius: 22px;
+  overflow: hidden;
+  padding: 10px;
+  gap: 6px;
+  align-items: center;
+}
+.date-portrait:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #5a241100, #35190bc9 55%),
+    url('/village/map-camp-empty.webp') center/cover;
+}
+.date-portrait img {
+  width: 35%;
+  height: 142px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #41203055);
+}
+.date-portrait div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  gap: 12px 4px;
+  color: white;
+  font-size: 18px;
+  text-shadow: 0 1px 4px #3c1a10;
+}
+.date-portrait small {
+  display: block;
+  color: #ffe6ac;
+  font-size: 14px;
+}
+.dates .date-disclosure {
+  font-size: 15px;
+  text-align: left;
+}
+.date-agree {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 9px;
+  font-size: 16px;
+  word-break: keep-all;
+}
+.v-sheet .date-agree input {
+  accent-color: #226a50;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0;
+}
+.date-log {
+  max-height: 145px;
+  overflow: auto;
+  text-align: left;
+  line-height: 1.7;
+  margin: 13px 0;
+  overflow-wrap: anywhere;
+}
+.date-log [data-mine='true'] {
+  color: #156344;
+  text-align: right;
+}
+.date-phrases {
+  display: grid;
+  gap: 6px;
+}
+.dates .date-phrases button {
+  white-space: normal;
+  word-break: keep-all;
+}
+@media (max-width: 520px) {
+  .dates .date-options button {
+    font-size: 15px;
+    padding: 6px 7px;
+  }
+  .village[data-place='xpost'] .v-actions button {
+    min-width: 0;
+    padding: 0 12px;
+    gap: 5px;
+  }
+}
+
+.dates .date-alias {
+  margin: 0 0 9px;
+  color: #9d4027;
+}
+.dates button {
+  -webkit-tap-highlight-color: transparent;
+}
