@@ -285,10 +285,10 @@ function PostOffice({ reset }: { reset: () => void }) {
           t('여섯 가지 기억을 봉인하면 두 편지를 비교해요. 두 사람 모두 동의해야 익명 대화가 열려요.', 'Seal six answers to compare memories. Anonymous chat opens if both people agree.', '6つの回答に封をすると、お互いの思い出を照らし合わせます。二人とも希望した場合だけ匿名でチャットできます。')}</p>
         <p className="muted">{isWish ? t('공유할 문구에는 개인 정보를 적지 마세요.', 'Keep personal information off your card.', '共有するカードに個人情報を書かないでください。') :
           t('가상 인물만 사용해 주세요. 답변을 모두 적고 봉인할 때 Google 계정이 필요해요.', 'Use fictional details only. You’ll need a Google account to seal your letter.', '架空の人物でお試しください。回答後に封をするには Google アカウントが必要です。')}</p>
-        <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> {t('성인입니다', 'I’m an adult', '成人です')}</label>
+        {isWish && <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> {t('성인입니다', 'I’m an adult', '成人です')}</label>}
         {fromPost && !paired && !isWish && <p className="counter-tip">{t('한 계정에서 두 사람의 기억을 비교하는 데모예요. 두 편지를 봉인하면 결과를 볼 수 있어요.', 'Seal two letters on one account to compare them.', 'デモでは同じアカウントで二人の手紙に封をして比較します。')}</p>}
         <div className="actions"><button onClick={home}>{t('이전', 'Back', '戻る')}</button>
-          <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>{t('시작하기', 'Start', 'はじめる')}</button>
+          <button className="primary" disabled={isWish && !adult} onClick={() => go(isWish ? 'wish' : 'questions')}>{t('시작하기', 'Start', 'はじめる')}</button>
         </div>
       </section> : page === 'questions' ? <Questions fromPost={fromPost} paired={paired}
         matchGap={!paired || (season?.state === 'collecting' && season.questions?.ageGapMax === 99)} expiresAt={season?.expires_at} actor={actor} signedIn={!!owner} busy={busy}

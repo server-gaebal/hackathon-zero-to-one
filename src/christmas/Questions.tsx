@@ -363,9 +363,9 @@ export function Questions({ actor, fromPost, paired = false, matchGap = true, ex
             '[Required] I agree to the processing of my answers to store and match my letter.',
             '【必須】手紙の保存と照合のために回答を処理することに同意します。')}</label>
       <label><input type="checkbox" checked={matching} disabled={busy}
-        onChange={e => setMatching(e.target.checked)} /> {t('[필수] 기억 매칭에 참여할게요.',
-            '[Required] I agree to take part in memory matching.',
-            '【必須】思い出のマッチングに参加します。')}</label>
+        onChange={e => setMatching(e.target.checked)} /> {t('[필수] 성인임을 확인하고 기억 매칭에 참여할게요.',
+            '[Required] I confirm I’m an adult and agree to take part in memory matching.',
+            '【必須】成人であることを確認し、思い出のマッチングに参加します。')}</label>
       {join && <p className="muted">{t('처음 로그인하면 x-mas에 실제 가입해요. 로그인과 편지함 확인에 필요한 Google 계정 식별자, 이메일과 기본 프로필은 탈퇴할 때까지 보관해요.',
             'Your first sign-in creates a real x-mas account. We keep your Google account ID, email and basic profile for sign-in and mailbox access until you delete your account.',
             '初回ログインでx-masに実際に登録されます。ログインと郵便箱の確認に必要なGoogleアカウントの識別子、メールアドレス、基本プロフィールを退会まで保管します。')}</p>}

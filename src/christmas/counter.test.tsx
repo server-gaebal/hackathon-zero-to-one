@@ -46,7 +46,8 @@ it.each([false, true])(
     const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
     fireEvent.click(await screen.findByText('상대 입장에서 편지 쓰기'))
     expect(screen.queryByRole('group', { name: '데모 참여자' })).toBeNull()
-    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('button', { name: '시작하기' })).toBeEnabled()
     click('시작하기')
     const tree = (n: number) =>
       expect(screen.getByAltText('기억 트리 · 장식 ' + n + '/6')).toHaveAttribute(
