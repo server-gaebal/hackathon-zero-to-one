@@ -33,6 +33,9 @@ export function paymentReturn() {
   if (!status) return
   history.replaceState(null, '', inbox)
   const main = document.createElement('main')
+  main.className = 'panel stack'
+  const title = document.createElement('h1')
+  title.textContent = t('매칭 이메일 알림', 'Match email alert', 'マッチ通知メール')
   const message = document.createElement('p')
   message.setAttribute('role', 'status')
   const retry = document.createElement('button')
@@ -40,14 +43,15 @@ export function paymentReturn() {
   const back = document.createElement('a')
   back.href = inbox
   back.textContent = t('편지함으로 돌아가기', 'Return to mailbox', '郵便受けに戻る')
-  main.append(message, retry, back)
+  main.append(title, message, back)
   document.getElementById('root')!.replaceChildren(main)
   async function check() {
-    retry.hidden = true
+    retry.remove()
     message.textContent = t('결제를 확인하고 있어요.', 'Checking payment.', '決済を確認しています。')
     try {
       const order = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
       if (status !== 'success') {
+        sessionStorage.removeItem(storageKey)
         message.textContent = t(
           '결제를 완료하지 않았어요.',
           'Checkout was not completed.',
@@ -87,7 +91,7 @@ export function paymentReturn() {
         'Payment unconfirmed. Check the same order before paying again.',
         '決済状況を確認できませんでした。再度支払わず、同じ注文をご確認ください。',
       )
-      retry.hidden = false
+      back.before(retry)
     }
   }
   retry.onclick = check
