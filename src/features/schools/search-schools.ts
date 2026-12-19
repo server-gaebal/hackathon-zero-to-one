@@ -34,6 +34,8 @@ export async function searchSchools(input: string, filter: SchoolFilter = {}) {
     .slice(0, 8)
     .map(({ s }) => ({
       name: s.name, level: s.level, region: s.region,
+      // Q2 and Q3 are separate selections. Do not concatenate a building or room.
+      meetingPlace: { type: 'school' as const, detail: s.match || s.name },
       occupation: { type: 'student' as const, name: s.match || s.name },
     }))
 }

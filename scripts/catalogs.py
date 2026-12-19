@@ -1,5 +1,6 @@
 """Generate the static search files from a checked-in school snapshot and a KEIS ZIP."""
 import csv
+from job_labels import LABELS
 import io
 import json
 from pathlib import Path
@@ -44,15 +45,34 @@ def jobs(source):
             raise ValueError('Missing KEIS jobs CSV')
     if len(rows) != 492:
         raise ValueError('Review changed source before regenerating categories')
-    aliases = {group: words.split() for group, (_, words) in GROUPS.items()}
+    labels = {}
+    for entry in LABELS.strip().splitlines():
+        numbers, name, *synonyms = entry.split()
+        for number in numbers.split(','):
+            if number in labels:
+                raise ValueError(number)
+            labels[number] = name, synonyms
+    entries = {name: [name, name, [] if prefixes else words.split()]
+               for name, (prefixes, words) in GROUPS.items()}
     codes = {prefix: group for group, (prefixes, _) in GROUPS.items() for prefix in prefixes.split()}
     for row in rows:
         code = row['고용직업분류코드'].strip()
         group = next((codes[code[:n]] for n in (4, 3, 2) if code[:n] in codes), None)
         if group is None:
             raise ValueError(f'Unmapped KECO code {code}')
-        aliases[group].append(row['직업내비게이션직업명'].strip())
-    return [[name, list(dict.fromkeys(words))] for name, words in aliases.items()]
+        original = row['직업내비게이션직업명'].strip()
+        name, synonyms = labels.get(row['연번'], (original, []))
+        _, previous, words = entries.setdefault(name, [name, group, []])
+        if group != previous:
+            raise ValueError((name, previous, group))
+        for word in [original, *synonyms]:
+            if word != name and word not in words:
+                words.append(word)
+    for name, group, terms in [('교사','교육·연구',['선생님']), ('디자이너','디자인·문화·미디어',[]),
+                               ('군인','공공·행정·군인',['군복무','군대']), ('배달기사','운송·물류',['라이더']),
+                               ('생산직','기술·생산·건설',['공장직원'])]:
+        entries.setdefault(name, [name, group, terms])
+    return list(entries.values())
 
 
 def write(name, rows):
