@@ -78,7 +78,6 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
   margin: 22px 0 40px; letter-spacing: -.055em;
 }
 .intro em { color: var(--red); font-style: normal }
-.intro .actions { gap: 12px }
 .intro button { flex: none; min-height: 56px; padding: 0 24px; font-size: 17px; color: var(--green-700) }
 .intro button.primary { color: white }
 .intro [role="status"] { margin-top: 15px }
@@ -98,7 +97,6 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
   padding: clamp(20px, 4vw, 36px); color: var(--ink); border: none;
   box-shadow: 0 10px 40px #164a4410; min-width: 0;
 }
-.panel.wish { width: min(100%, 740px) }
 .stack { display: grid; gap: 16px }
 .stack .primary { flex-grow: 2 }
 dialog { width: min(92%, 460px) }
@@ -124,7 +122,6 @@ footer span { margin: 0 5px }
   .intro h1 { font-size: clamp(34px, 9vw, 46px); margin: 14px 0 18px }
   .date { font-size: 14px; justify-content: center }
   .scene { width: min(95%, 43svh); margin: 0 auto 18px }
-  .intro .actions { grid-row: 4; gap: 8px }
   .intro button { flex: 1; white-space: nowrap; gap: 6px; padding-inline: 8px; min-height: 52px }
   .intro [role="status"] { grid-row: 5 }
   footer { padding-bottom: 20px; font-size: 12px }
@@ -132,16 +129,12 @@ footer span { margin: 0 5px }
   .panel h1, .panel h2 { font-size: 21px }
   .actions > button { padding-inline: 12px }
 }
-@media (max-width: 360px) {
-  .intro .actions { flex-direction: column; align-items: stretch }
-}
 
 /* Replace each scene with a cover image when the final art arrives. */
 .backdrop { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: center / cover no-repeat }
 .world:has(.room-log) { background: #fffaf1 }
 .world:has(.room-log)::before, .world:has(.room-log)::after,
 .world:has(.room-log) > :is(.backdrop, .counter-room) { display: none }
-[data-scene="BG05"] .backdrop { background-color: #e5f4ea }
 
 footer button {
   margin: 6px auto 0;
@@ -153,7 +146,6 @@ footer button {
 }
 
 .start { width: fit-content; max-width: 100%; display: grid; gap: 10px }
-.start .actions button { flex: 1 0 auto }
 .start .muted { font-size: 13px; text-align: center }
 .start .find-letter { min-height: 48px; font-size: 15px; border-color: #becbd1; color: var(--ink) }
 .find-letter::before {
@@ -168,7 +160,6 @@ footer button {
 .letter-summary p { margin-top: 4px }
 @media (max-width: 800px) {
   .start { grid-row: 4; width: 100% }
-  .start .actions { grid-row: auto }
   .start [role="status"] { grid-row: auto }
   .scene { width: min(95%, 36svh) }
 }
@@ -177,9 +168,6 @@ footer .language { display: block; width: auto; margin: 10px auto 0; color: var(
 :root:lang(ja) { word-break: normal; line-break: strict }
 :root:lang(ja) .intro h1 { font-size: clamp(32px, 4.4vw, 60px) }
 :root:lang(en) .intro h1 { font-size: clamp(34px, 4.5vw, 64px) }
-@media (max-width: 1080px) {
-  :root:not(:lang(ko)) .intro .actions { flex-direction: column; align-items: stretch }
-}
 
 .account { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 18px }
 .account a, .account button { margin: 0; padding: 10px 0; line-height: 1.45; color: var(--green-700) }
