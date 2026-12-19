@@ -1,14 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource/ibm-plex-sans-kr/korean-400.css'
-import '@fontsource/ibm-plex-sans-kr/korean-700.css'
-import '../hackathon-design-system.css'
-import './christmas/theme.css'
-import { Christmas } from './christmas/Christmas'
-import { finishGooglePopup } from './christmas/google'
+import { Village } from './village/Village'
 
-if (!finishGooglePopup()) {
+const params = new URLSearchParams(location.search)
+if (params.has('mailbox') || params.get('google') === 'callback') {
+  void import('./mailbox')
+} else if (import.meta.env.DEV && params.has('board')) {
+  void import('./board')
+} else {
   createRoot(document.getElementById('root')!).render(
-    <StrictMode><Christmas /></StrictMode>,
+    <StrictMode>
+      <Village />
+    </StrictMode>,
   )
 }

@@ -1,0 +1,41 @@
+# 크리스마스 우체국
+
+저장소 루트에서 `npm run dev`를 실행해 광장을 연다. 이전 예제 게시판은 `?board`로 열 수 있다. 광장에서 방향키, WASD, 클릭, 터치 드래그로 이동한다. 주민이나 건물을 누르거나 가까이 가서 E를 누르면 대화가 열린다.
+
+## 열차와 광장
+
+- 브라우저 탭에서 처음 방문하면 열차가 출발한다. 동작 줄이기를 설정한 경우 바로 광장으로 들어간다. 오른쪽 위 기차 버튼으로 선택한 캐릭터의 여정을 다시 볼 수 있다.
+- `src/village/railway.ts`는 초 단위 재생 위치를 받아 입구, 승강장, 열차, 승하차, 포옹을 그린다. `RailwayIntro.tsx`가 재생, 정지, 건너뛰기와 광장 전환을 맡는다.
+- `src/village/world.ts`는 광장과 캐릭터의 월드 좌표를 화면에 투영한다. `Village.tsx`는 캐릭터 선택, 주민 대화, 편지 보관과 카드 저장을 맡는다.
+- 개발용 빨간 편지 시연은 `npm run letter`로 포트 5197에서 실행한다. 정적 배포와 단일 파일에서는 한 통만 브라우저에 저장한다. 편지를 실제로 발송하지 않는다.
+
+## 오프라인 파일 만들기
+
+```sh
+node scripts/village/standalone.mjs dist-village.html
+```
+
+결과 HTML에는 이미지, 폰트와 라이선스가 들어 있다. 인터넷 없이 열 수 있다.
+
+## 원본 장면 다시 렌더링하기
+
+Blender 5.2와 cwebp를 사용했다. 웹 앱 실행에는 필요하지 않다. macOS에서는 아래의 blender 대신 Blender 앱 내부 실행 파일의 전체 경로를 사용하면 된다. 각 장면의 품질을 빠르게 검토하려면 final을 draft로 바꾸고 별도 폴더에 출력한다.
+
+```sh
+mkdir -p dist/art
+for part in all sprites people rail embrace; do
+  blender -b --factory-startup --python-exit-code 1 -P scripts/village/render.py -- "$part" final dist/art
+done
+for file in dist/art/*.png; do
+  cwebp -quiet -q 91 "$file" -o "public/village/$(basename "$file" .png).webp"
+done
+```
+
+광장과 승강장은 각각 27도, 17도 직교 카메라다. 레이어 크기나 카메라를 변경하면 렌더링 스크립트와 해당 장면의 웹 좌표를 함께 조정한다.
+
+## 광장과 멀티플레이
+
+- 우체국 `/#post`, 중앙 광장 `/#common`, 모닥불 광장 `/#camp`로 바로 입장할 수 있다. 상단 이동 메뉴나 길 끝 이정표를 이용한다. 중앙 광장의 분수를 누르면 소원 동전을 던진다. 모닥불에서는 초록 구간에 맞춰 마시멜로를 꺼낸다.
+- `npm run dev` 또는 빌드 후 `npm run preview`에서 같은 주소를 두 브라우저로 열고 같은 광장에 들어가면 인원과 이동이 동기화된다. 실시간 통신 경로는 `/api/plaza`다. Vercel용 진입점은 `api/plaza.ts`다. 배포 시 저장소 루트에서 Vite 정적 자산과 Node 함수가 함께 제공되어야 한다.
+- 월드 서버는 같은 프로세스에 연결된 사람끼리만 광장, 좌표, 캐릭터, 동작을 공유한다. 여러 인스턴스가 동시에 요청을 처리한다면 인스턴스 간 메시지를 공유할 별도 서비스가 필요하다. 편지 내용은 위치 서버로 보내지 않는다. 정적 파일만 올린 경우와 단일 HTML 파일은 혼자 플레이한다.
+- 모닥불 배경은 render.py의 camp, camp-empty 모드로 각각 렌더링한다. 중앙 광장은 같은 인자 형식으로 square.py에 common 모드를 지정한다.

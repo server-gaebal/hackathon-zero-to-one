@@ -15,5 +15,5 @@ for (const link of links) {
   if (link.lang === language) link.setAttribute('aria-current', 'page')
 }
 for (const link of document.querySelectorAll('header > a, main a')) {
-  link.search = '?lang=' + language
+  link.search = (link.pathname === '/' ? '?mailbox&lang=' : '?lang=') + language
 }

@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "engines": { "node": "^20.19.0 || ^22.13.0 || >=24.0.0" },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
+  },
   "scripts": {
     "dev": "npm run validate:public-env -- --mode development && vite",
     "build": "npm run validate:public-env -- --mode production && tsc -b && vite build",
@@ -14,22 +16,26 @@
     "validate:public-env": "node scripts/validate-public-env.mjs",
     "db:push:dry": "supabase db push --dry-run",
     "db:push": "supabase db push",
-    "db:types": "supabase gen types --lang typescript --linked --schema public > src/types/database.types.ts"
+    "db:types": "supabase gen types --lang typescript --linked --schema public > src/types/database.types.ts",
+    "letter": "node scripts/letter.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-kr": "5.3.1",
     "@supabase/supabase-js": "2.109.0",
     "lucide-react": "1.26.0",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@testing-library/jest-dom": "7.0.0",
     "@testing-library/react": "16.3.2",
     "@testing-library/user-event": "14.6.1",
     "@types/node": "22.20.1",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "6.0.4",
     "jsdom": "29.1.1",
     "oxlint": "1.75.0",

@@ -2,6 +2,8 @@
 
 가상 데이터로 두 사용자 흐름을 검증하는 Supabase 백엔드입니다. 일정이 없으면 `memory_config()`는 `disabled`를 반환하고 편지 접수가 닫힙니다. 기존 공개 게시판 `demo_entries`는 사용하지 않습니다.
 
+Google 편지함은 `migrations/`의 090000과 100000 변경 사항을 포함해 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+
 ## 재방문용 데모 편지함
 
 현재 화면은 `supabase.rpc('demo_mailbox', {command})`로 같은 계정의 가상 참여자 A와 B를 조회합니다. 아래 실제 사용자 간 매칭 일정과 독립적으로 동작합니다. 계정마다 한 개의 전용 편지함을 사용합니다. `memory_private.demo_mailboxes`는 클라이언트가 직접 읽거나 변경할 수 없습니다.

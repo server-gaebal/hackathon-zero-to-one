@@ -55,6 +55,10 @@ export type Database = {
       memory_room: { Args: { action?: string; expected?: string; preset?: string }; Returns: Json }
       delete_my_account: { Args: { expected_owner: string }; Returns: undefined }
       demo_mailbox: { Args: { command: Json }; Returns: Json }
+      search_schools: {
+        Args: { query: string; school_level?: string; area?: string; max_results?: number }
+        Returns: { name: string; level: string; region: string; match_name: string }[]
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

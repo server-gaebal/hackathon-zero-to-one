@@ -36,7 +36,7 @@ describe('demo entries migration', () => {
   })
 
   it('retires the sample board including the separate column grants', () => {
-    const sql = readFileSync(resolve(repositoryRoot, 'supabase/migrations/20261219070000_privacy.sql'), 'utf8')
+    const sql = readFileSync(resolve(repositoryRoot, 'supabase/migrations/20261219100000_privacy.sql'), 'utf8')
     expect(sql).toContain('revoke all on public.demo_entries from public, anon, authenticated')
     expect(sql).toContain('revoke insert (title, detail) on public.demo_entries from public, anon, authenticated')
     expect(readFileSync(readmePath, 'utf8')).toContain('supabase/checks/privacy.sql')
