@@ -57,7 +57,7 @@ export function Account({ owner, busy, logout, reset }: {
     }
     try {
       await signOutGoogle()
-      window.alert(t('메리포스트에서 탈퇴했어요.', 'Your Merry Post account has been deleted.', '退会が完了しました。'))
+      window.alert(t('x-mas에서 탈퇴했어요.', 'Your x-mas account has been deleted.', '退会が完了しました。'))
     } catch {
       window.alert(t('탈퇴했어요. 이 기기의 사이트 데이터도 지워 주세요.',
         'Account deleted. Please clear site data on this device.', '退会が完了しました。この端末のサイトデータを削除してください。'))
@@ -82,7 +82,7 @@ export function Account({ owner, busy, logout, reset }: {
       event.preventDefault()
       if (!deleting) cancel()
     }}>
-      <h2 id="withdraw-title">{t('메리포스트에서 탈퇴할까요?', 'Delete your Merry Post account?', 'Merry Post を退会しますか？')}</h2>
+      <h2 id="withdraw-title">{t('x-mas에서 탈퇴할까요?', 'Delete your x-mas account?', 'x-mas を退会しますか？')}</h2>
       <p>{t('계정과 모든 편지, 비교값, 연결된 대화와 신고가 삭제돼요. 복구할 수 없어요. Google 계정은 유지돼요.',
         'Your account, letters, matching data, chats and related reports will be permanently deleted. Your Google account stays intact.',
         'アカウント、手紙、照合データ、関連する会話と通報をすべて削除します。元に戻せません。Google アカウントは残ります。')}</p>

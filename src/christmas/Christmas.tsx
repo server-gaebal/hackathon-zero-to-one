@@ -221,8 +221,8 @@ function PostOffice({ reset }: { reset: () => void }) {
     <header className="mast">
       <button className="brand" onClick={() => {
         if (page !== 'questions' || window.confirm(t('작성 중인 답변을 지우고 홈으로 돌아갈까요?', 'Discard these answers and return home?', '入力中の回答を消してホームに戻りますか？'))) home()
-      }} disabled={busy} aria-label={fromPost ? t('X우체국으로 돌아가기', 'Return to X Post', 'X郵便局に戻る') : t('메리포스트 홈', 'Merry Post home', 'Merry Post ホーム')}>
-        <Send size={31} color="var(--red)" /> {fromPost ? t('X우체국', 'X Post', 'X郵便局') : 'Merry Post'}
+      }} disabled={busy} aria-label={fromPost ? t('X우체국으로 돌아가기', 'Return to X Post', 'X郵便局に戻る') : t('x-mas 홈', 'x-mas home', 'x-mas ホーム')}>
+        <Send size={31} color="var(--red)" /> {fromPost ? t('X우체국', 'X Post', 'X郵便局') : 'x-mas'}
       </button>
       <div className="tools">
         <button className="help" aria-label={t('시연 방법', 'How to try the demo', 'デモの使い方')} onClick={() => help.current?.showModal()}><CircleHelp /></button>

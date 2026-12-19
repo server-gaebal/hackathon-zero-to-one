@@ -1,4 +1,6 @@
-# Hackathon Zero to One
+# x-mas
+
+혼자 시연할 때는 `/?demo=date`를 열거나 중앙 광장의 소개팅에서 **가상 상대와 바로 매칭**을 누르세요. 가상 대화는 실제 매칭 대기열에 등록되지 않으며 이메일 발송과 결제가 없습니다.
 
 ## 크리스마스 기억 편지 시연
 
@@ -121,7 +123,7 @@ npm run preview
 
 ## GitHub Pages for other forks only
 
-Merry Post deploys to Vercel from main. Leave the Pages workflow disabled for this repository.
+x-mas deploys to Vercel from main. Leave the Pages workflow disabled for this repository.
 
 Authenticate the GitHub CLI, then configure Pages and the two public repository variables:
 
