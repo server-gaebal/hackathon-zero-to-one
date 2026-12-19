@@ -9,6 +9,7 @@ afterEach(() => {
 })
 
 it('shows the upcoming notice without starting the letter demo while matching is paused', async () => {
+  vi.doMock('../../src/config/x-matching', () => ({ xMatchingEnabled: false }))
   document.body.innerHTML = '<div id="root"></div>'
   const fetch = vi.fn()
   vi.stubGlobal('fetch', fetch)
@@ -19,7 +20,6 @@ it('shows the upcoming notice without starting the letter demo while matching is
 
 it('uses the reviewed Q2 place fields when sealing the letter', async () => {
   vi.resetModules()
-  vi.doMock('../../src/config/x-matching', () => ({ xMatchingEnabled: true }))
   vi.stubGlobal('scrollTo', () => {})
   document.body.innerHTML = '<div id="root"></div>'
   let sent: unknown

@@ -10,7 +10,6 @@ const { rpc, from, user, session } = vi.hoisted(() => {
   vi.stubEnv('VITE_MEMORY_MODE', 'paired')
   return { rpc: vi.fn(), from: vi.fn(), user: vi.fn(), session: vi.fn() }
 })
-vi.mock('../config/x-matching', () => ({ xMatchingEnabled: true }))
 vi.mock('./Guide', () => ({ Guide: () => null }))
 vi.mock('./google', () => ({
   client: { rpc, from, auth: { getSession: session } },

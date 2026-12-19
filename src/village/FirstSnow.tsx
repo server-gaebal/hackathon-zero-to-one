@@ -86,12 +86,12 @@ export function FirstSnow({
             <img className="fs-photo" src={art('winter-photo')} alt="첫눈에 함께 웃던 두 사람의 사진" />
           </div>
           <div className="fs-copy fs-match">
-            <small>X 매칭 · 추후 예정</small>두 편지의 기억이 닮으면
+            <small>X 매칭</small>두 편지의 기억이 닮으면
             <br />
-            연결을 제안할 예정이에요.
+            서로에게 연결을 제안해요.
           </div>
           <div className="fs-copy fs-consent">
-            <small>익명 대화 · 추후 예정</small>둘 다 동의하면
+            <small>익명 대화</small>둘 다 동의하면
             <br />
             첫인사를 나눌 수 있어요.
           </div>
