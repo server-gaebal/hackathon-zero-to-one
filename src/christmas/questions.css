@@ -25,6 +25,7 @@
 
 .question-options button {
   flex: 1 0 auto;
+  max-width: 100%;
   padding-inline: 14px;
 }
 
@@ -50,7 +51,7 @@
 
 .question-review button {
   display: grid;
-  grid-template-columns: 68px minmax(0, 1fr) auto;
+  grid-template-columns: min(32%, 100px) minmax(0, 1fr) auto;
   width: 100%;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -76,6 +77,7 @@
 
 .questions .google-join {
   flex: 1 0 auto;
+  max-width: 100%;
   border-color: #747775;
   padding: 0 12px;
   gap: 10px;
@@ -101,4 +103,8 @@
 .question-notice a {
   color: var(--green-700);
   text-underline-offset: 3px;
+}
+
+.questions:lang(ja) {
+  word-break: normal;
 }
