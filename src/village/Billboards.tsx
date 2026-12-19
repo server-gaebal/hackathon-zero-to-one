@@ -1,0 +1,90 @@
+import { useRef, type CSSProperties } from 'react'
+import { BookOpen, Cloud, CodeXml, ExternalLink, Sparkles } from 'lucide-react'
+import { inquiries, placements, type Promotion, type PublicPlaza } from './promotions'
+import './billboards.css'
+
+const icons = { spark: Sparkles, cloud: Cloud, code: CodeXml, book: BookOpen }
+const sides = ['left', 'right'] as const
+
+// Move the signs with the scene without re-rendering React on each animation frame.
+export function useBillboards() {
+  const ref = useRef<HTMLDivElement>(null)
+  const last = useRef({ node: null as HTMLDivElement | null, x: 0, y: 0 })
+  function position(x: number, y: number) {
+    const node = ref.current
+    if (!node) return
+    const dx = Math.round(x),
+      dy = Math.round(y)
+    if (last.current.node === node && last.current.x === dx && last.current.y === dy) return
+    node.style.transform = `translate3d(${dx}px,${dy}px,0)`
+    last.current = { node, x: dx, y: dy }
+  }
+  return { ref, position }
+}
+
+type BoardProps = {
+  place: PublicPlaza
+  boards: ReturnType<typeof useBillboards>
+  onSelect: (ad: Promotion) => void
+}
+
+export function Billboards({ place, boards, onSelect }: BoardProps) {
+  return (
+    <div className="v-billboards" ref={boards.ref}>
+      {sides.map((side) => {
+        const ad = placements[place][side]
+        if (!ad) return null
+        const Icon = icons[ad.icon]
+        return (
+          <button
+            className={'v-board ' + side}
+            key={side}
+            aria-label={`광고 · ${ad.name} ${ad.caption}`}
+            style={{ '--paint': ad.color } as CSSProperties}
+            onClick={() => onSelect(ad)}
+          >
+            <span className="board-face">
+              <Icon aria-hidden />
+              <span>
+                {ad.name}
+                <small>{ad.caption}</small>
+              </span>
+            </span>
+            <span className="board-tag">광고</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function PromotionCard({
+  ad,
+  place,
+  title,
+}: {
+  ad: Promotion
+  place: PublicPlaza
+  title: string
+}) {
+  const Icon = icons[ad.icon]
+  const inquiry = inquiries[place]
+  return (
+    <div className="v-promotion" style={{ '--paint': ad.color } as CSSProperties}>
+      <small>{title} · 광고</small>
+      <h2 id="panel-title">
+        <Icon />
+        {ad.name} · {ad.caption}
+      </h2>
+      <p>{ad.description}</p>
+      <a href={ad.url} target="_blank" rel="noopener noreferrer sponsored">
+        {new URL(ad.url).hostname.replace(/^www\./, '')} <ExternalLink size={18} />
+      </a>
+      {inquiry && (
+        <a className="ad-inquiry" target="_blank" rel="noopener noreferrer" href={inquiry}>
+          {title} 광고 문의
+        </a>
+      )}
+    </div>
+  )
+}

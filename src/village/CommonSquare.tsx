@@ -1,3 +1,5 @@
+import { Billboards, useBillboards } from './Billboards'
+import type { Promotion } from './promotions'
 import { useEffect, useRef } from 'react'
 import { createParty } from './party'
 import { art, type Hero } from './world'
@@ -30,7 +32,8 @@ const keys: Record<string, number[]> = {
   KeyS: [0, -1],
 }
 
-export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) {
+export function CommonSquare({ hero, paused, onAd }: { hero: Hero; paused: boolean; onAd: (ad: Promotion) => void }) {
+  const boards = useBillboards()
   const canvas = useRef<HTMLCanvasElement>(null)
   const state = useRef({ hero, paused })
   useEffect(() => {
@@ -442,6 +445,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
           midV) *
         follow
       ctx.drawImage(scene, X(-12), Y(10), 24 * unit, 16 * unit)
+      boards.position(-midX * unit, (midV - 1.9) * unit)
       water(clock)
       snowfall(clock, false)
       signs()
@@ -504,11 +508,14 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
     }
   }, [])
   return (
+    <>
     <canvas
       ref={canvas}
       tabIndex={0}
       className="v-scene"
       aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 모닥불로 이어집니다."
     />
+    <Billboards place="common" boards={boards} onSelect={onAd} />
+    </>
   )
 }

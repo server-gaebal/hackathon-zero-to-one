@@ -152,3 +152,9 @@ The bundled `frontend-design` material retains its source license at `vendor/des
 - **Supabase variables are missing in the hosted app:** run `./scripts/configure-pages.sh` after connecting Supabase, then redeploy. Confirm the repository variables have the two exact `VITE_SUPABASE_*` names.
 
 For the timed demo sequence, see [the two-hour runbook](docs/TWO-HOUR-RUNBOOK.md).
+
+## 광장 광고판
+
+[광장별 광고 설정](src/village/promotions.ts)의 `placements`에서 중앙 광장(`common`), 모닥불 광장(`camp`), 눈사람 들판(`snow`)의 `left`와 `right`를 따로 지정합니다. 게시할 이름·짧은 부제·소개·HTTPS 주소·배경색·아이콘을 입력하고 다시 빌드하세요. 해당 위치를 비우면 광고판이 사라집니다. 크리스마스역과 X우체국에는 표시되지 않습니다.
+
+`inquiries`에 광장별 HTTPS 신청 폼 주소를 등록하면 광고 상세 창에 해당 광장 문의 링크가 생깁니다. 주소를 비워 두면 문의 링크를 숨깁니다. 광고판은 외부 이미지를 불러오지 않으며 사용자가 상세 창에서 링크를 선택할 때만 외부 사이트가 열립니다.

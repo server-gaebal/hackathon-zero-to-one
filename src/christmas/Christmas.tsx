@@ -47,6 +47,8 @@ export function Christmas() {
 
 function PostOffice({ reset }: { reset: () => void }) {
   const [page, setPage] = useState<Page>('home')
+  const fromPost = new URLSearchParams(location.search).get('mailbox') === 'memory'
+  const enterMemory = useRef(fromPost)
   const [actor, setActor] = useState<Actor>('A')
   const [owner, setOwner] = useState<string | null>(null)
   const [mailbox, setMailbox] = useState<Mailbox>()
@@ -61,8 +63,16 @@ function PostOffice({ reset }: { reset: () => void }) {
   const remove = useRef<HTMLDialogElement>(null)
   const other = actor === 'A' ? 'B' : 'A'
   const letter = mailbox?.letters[actor]
+  useEffect(() => {
+    if (!enterMemory.current || busy) return
+    enterMemory.current = false
+    if (!loadFailed && accepting && page === 'home' && !letter) go('memory-intro')
+  }, [busy, loadFailed, accepting, page, letter])
   const isWish = page === 'wish-intro'
-  const home = () => go('home')
+  function home() {
+    if (fromPost) location.assign(location.pathname + '#xpost')
+    else go('home')
+  }
 
   useEffect(() => onAccountChange(next => {
     if (owner && owner !== next) reset()
@@ -206,8 +216,8 @@ function PostOffice({ reset }: { reset: () => void }) {
     <header className="mast">
       <button className="brand" onClick={() => {
         if (page !== 'questions' || window.confirm(t('작성 중인 답변을 지우고 홈으로 돌아갈까요?', 'Discard these answers and return home?', '入力中の回答を消してホームに戻りますか？'))) home()
-      }} disabled={busy} aria-label={t('메리포스트 홈', 'Merry Post home', 'Merry Post ホーム')}>
-        <Send size={31} color="var(--red)" /> Merry Post
+      }} disabled={busy} aria-label={fromPost ? t('X우체국으로 돌아가기', 'Return to X Post', 'X郵便局に戻る') : t('메리포스트 홈', 'Merry Post home', 'Merry Post ホーム')}>
+        <Send size={31} color="var(--red)" /> {fromPost ? t('X우체국', 'X Post', 'X郵便局') : 'Merry Post'}
       </button>
       <div className="tools">
         {!paired && <div className="actors" role="group" aria-label={t('데모 참여자', 'Demo participants', 'デモの参加者')}>

@@ -1,0 +1,141 @@
+.post-interior {
+  position: relative;
+  background: #67402c;
+  overflow: hidden;
+}
+.post-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max(100vw, 150vh);
+  aspect-ratio: 3 / 2;
+}
+.post-stage > svg,
+.post-clerk,
+.post-visitor,
+.post-stage .post-service {
+  position: absolute;
+  display: block;
+}
+.post-stage > svg {
+  inset: 0;
+}
+.post-clerk {
+  width: 20%;
+  aspect-ratio: 1;
+  left: 40%;
+  top: 24%;
+}
+.post-visitor {
+  width: 14%;
+  left: 50%;
+  translate: -50%;
+  top: 61%;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 4px #48261360);
+}
+@media (min-aspect-ratio: 3/2) {
+  .post-visitor {
+    width: 17vh;
+    top: 61.5%;
+  }
+}
+.post-stage .post-service {
+  inset: 25% 27% 34%;
+  border-radius: 25%;
+}
+.village .post-exit {
+  position: absolute;
+  right: var(--edge);
+  top: calc(var(--edge) + clamp(76px, 6.1vw, 111px));
+  background: #195844;
+  color: #fff7dc;
+  border: 2px solid;
+  border-radius: 30px;
+  padding: 8px 14px;
+  box-shadow: 0 3px #112f24;
+  font-size: 17px;
+}
+.post-memories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+  font-size: 16px;
+  margin: 16px 0;
+  overflow-wrap: anywhere;
+}
+.post-memories > :first-child {
+  grid-column: 1 / -1;
+}
+.post-memories strong {
+  display: block;
+  color: #195844;
+}
+.v-sheet .post-memories input {
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+@media (max-width: 575px) {
+  .village .post-exit {
+    top: 124px;
+    right: 12px;
+    font-size: 15px;
+  }
+}
+@media (min-aspect-ratio: 19/10) {
+  .post-stage {
+    width: 190vh;
+  }
+  .post-interior {
+    background: linear-gradient(90deg, #301913, #885125, #301913);
+  }
+}
+.post-listen {
+  transform-origin: 120px 140px;
+  transform: rotate(6deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-sway {
+    transform-origin: 120px 140px;
+    animation: post-sway 2.6s ease-in-out infinite;
+  }
+  .post-strum {
+    animation: post-strum 0.65s ease-in-out infinite alternate;
+  }
+  .post-note {
+    animation: post-note 2.6s ease-out infinite;
+  }
+}
+@keyframes post-sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(4deg);
+  }
+}
+@keyframes post-strum {
+  from {
+    transform: translate(2px, -3px);
+  }
+  to {
+    transform: translate(8px, 17px);
+  }
+}
+@keyframes post-note {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(7px, -25px) rotate(2deg);
+  }
+}

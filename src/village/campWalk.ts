@@ -16,6 +16,7 @@ export function campWalk(
   first: Hero,
   place: 'camp' | 'snow' | 'xpost' = 'camp',
   writeLetter?: () => void,
+  enterOffice?: () => void,
 ) {
   const party = place === 'xpost' ? null : createParty(place)
   const exit = place === 'xpost' ? 'post' : 'common'
@@ -53,13 +54,14 @@ export function campWalk(
     const a = (e.clientX * k - canvas.width / 2) / scale + offset,
       b = center - (e.clientY * k - canvas.height / 2) / scale
     if (e.type === 'pointerdown') {
-      if (
-        writeLetter &&
-        ((Math.abs(a - 1.32) < 0.75 && b > -0.12 && b < 2.78) ||
-          (Math.abs(a) < 0.85 && b > 1.43 && b < 3.93))
-      ) {
+      if (writeLetter && Math.abs(a - 1.32) < 0.75 && b > -0.12 && b < 2.78) {
         clear()
         writeLetter()
+        return
+      }
+      if (enterOffice && Math.abs(a) < 0.85 && b > 1.43 && b < 3.93) {
+        clear()
+        enterOffice()
         return
       }
       if (a < -4.55 && Math.abs(b - 1.18) < 0.55) {

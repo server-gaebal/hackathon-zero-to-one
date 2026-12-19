@@ -1,3 +1,5 @@
+import { Billboards, useBillboards } from './Billboards'
+import type { Promotion } from './promotions'
 import { useEffect, useRef } from 'react'
 import { Snowflake } from 'lucide-react'
 import { campWalk } from './campWalk'
@@ -60,20 +62,26 @@ export function WinterMap({
   hero,
   paused,
   onBuild,
+  onAd,
   onWrite,
+  onEnter,
 }: {
   hero: Hero
   paused: boolean
   onBuild?: () => void
+  onAd?: (ad: Promotion) => void
   onWrite?: () => void
+  onEnter?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const boards = useBillboards()
+  const hint = useRef<HTMLButtonElement>(null)
   const post = !!onWrite
-  const state = useRef({ hero, paused, onWrite })
+  const state = useRef({ hero, paused, onWrite, onEnter })
   useEffect(() => {
-    state.current = { hero, paused, onWrite }
+    state.current = { hero, paused, onWrite, onEnter }
     if (!paused) canvas.current?.focus({ preventScroll: true })
-  }, [hero, paused, onWrite])
+  }, [hero, paused, onWrite, onEnter])
   useEffect(() => {
     const view = canvas.current!
     const ctx = view.getContext('2d', { alpha: false })!
@@ -85,6 +93,7 @@ export function WinterMap({
       state.current.hero,
       post ? 'xpost' : 'snow',
       post ? () => state.current.onWrite?.() : undefined,
+      post ? () => state.current.onEnter?.() : undefined,
     )
     const box = new Image()
     if (post) box.src = art('mail')
@@ -93,7 +102,9 @@ export function WinterMap({
       frame = 0,
       last = 0,
       time = 0
+    let cssWidth = 0
     function resize() {
+      cssWidth = view.clientWidth
       const ratio = Math.min(2, devicePixelRatio, 2048 / Math.max(view.clientWidth, view.clientHeight))
       view.width = Math.round(view.clientWidth * ratio)
       view.height = Math.round(view.clientHeight * ratio)
@@ -122,6 +133,7 @@ export function WinterMap({
       last = now
       if (state.current.paused) walk.clear()
       const player = walk.move(dt, unit, 2, false)
+      if (!post) boards.position((-player.offset * unit * cssWidth) / view.width, 0)
       const k = backdrop.width / (24 * unit)
       const w = view.width * k,
         h = view.height * k
@@ -138,6 +150,14 @@ export function WinterMap({
       )
       const mailX = view.width / 2 + (0.32 - player.offset) * unit
       const mailY = view.height / 2 - 0.72 * unit
+      if (hint.current) {
+        const px = cssWidth / view.width
+        const center = (mailX + unit) * px
+        const x = Math.max(52, Math.min(cssWidth - 52, center))
+        const transform = `translate(${Math.round(x)}px,${Math.round(mailY * px)}px)`
+        if (hint.current.style.transform !== transform) hint.current.style.transform = transform
+        hint.current.hidden = center < 0 || center > cssWidth
+      }
       if (post && box.naturalWidth && player.v <= 0.2)
         ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
       player.draw(ctx, state.current.hero)
@@ -178,10 +198,16 @@ export function WinterMap({
         tabIndex={0}
         aria-label={
           post
-            ? 'X우체국. 문이나 빨간 우체통을 누르거나 가까이서 E를 눌러 전 연인에게 편지를 쓰세요.'
+            ? 'X우체국. 빨간 우체통을 누르거나 E로 X 정보를 입력하세요. 초록 문을 누르면 우체국에 들어갑니다.'
             : '눈사람 들판. 눈길을 누르거나 방향키로 걸어 보세요.'
         }
       />
+      {onWrite && (
+        <button ref={hint} className="v-mail-hint" onClick={onWrite}>
+          X 정보 입력
+        </button>
+      )}
+      {onAd && <Billboards place="snow" boards={boards} onSelect={onAd} />}
       {onBuild && (
         <div className="v-actions">
           <button onClick={onBuild}>
