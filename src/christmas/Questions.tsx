@@ -183,13 +183,6 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       setError('')
     } catch { setError(t('이 브라우저에 저장할 수 없어요.', 'Cannot save in this browser.', '保存できません。')) }
   }
-  function removeDraft() {
-    try {
-      localStorage.removeItem(draftKey)
-      setLocal(undefined)
-      setStored(false)
-    } catch { setError(t('삭제하지 못했어요.', 'Could not delete.', '削除できません。')) }
-  }
   const [data, setData] = useState(() => draft())
   const [step, setStep] = useState(0)
   const [beforeEdit, setBeforeEdit] = useState<typeof data>()
@@ -310,7 +303,6 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       </div>)}</div>
       {local && !beforeEdit && !listening && <div className="actions">
         <button type="button" onClick={() => patch(local)}>{t('저장한 답변 불러오기', 'Load saved answers', '保存した回答を読み込む')}</button>
-        <button type="button" onClick={removeDraft}>{t('저장한 답변 삭제', 'Delete saved answers', '保存した回答を削除')}</button>
       </div>}
       {saved && !local && !beforeEdit && !listening && <button type="button" onClick={() => patch(saved)}>
         {t('이 기기의 X 기억 불러오기', 'Import local X memories', 'この端末の記憶を読み込む')}

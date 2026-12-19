@@ -6,7 +6,7 @@
   color: #fff6db;
   text-align: center;
   font:
-    700 20px/1.2 var(--ds-font);
+    400 20px/1.2 Jua, sans-serif;
   background: radial-gradient(ellipse at 50% 36%, #385b62, #15333d 58%, #101e2e);
 }
 .bi-snow {

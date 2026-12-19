@@ -206,7 +206,7 @@ function PostOffice({ reset }: { reset: () => void }) {
   }
 
   async function withdraw() {
-    if (!owner || !letter) return
+    if (!inbox || !owner || !letter) return
     remove.current?.close()
     setOperation('change')
     try {
@@ -339,7 +339,7 @@ function PostOffice({ reset }: { reset: () => void }) {
             ? t('재회의 정원 · 준비 중', 'Reunion garden · Coming soon', '再会の庭 · 準備中')
             : t('재회의 정원으로', 'Visit the reunion garden', '再会の庭へ')}
         </button>}
-        <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>
+        {inbox && <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>}
       </section> : xMatchingEnabled && page === 'room' && owner && room && <Room actor={actor} onViewed={setViewed} initial={room} paired={paired} onInbox={refresh} onHome={home}
         onSwitch={paired ? undefined : () => switchTo(other)} request={(action, preset, expected, sender) => paired
         ? requestPaired(owner, action, preset, expected)
@@ -374,13 +374,13 @@ function PostOffice({ reset }: { reset: () => void }) {
       <p className="muted">{t('같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.', 'Sign in again with the same Google account to see letter summaries and chats. Never enter real personal information.', '同じ Google アカウントで再度ログインすると、手紙の概要とチャットを確認できます。実際の個人情報は入力しないでください。')}</p>
       </>}
     </dialog>
-    <dialog ref={remove}>
+    {inbox && <dialog ref={remove}>
       <h2>{t('편지를 삭제할까요?', 'Delete your letter?', '手紙を削除しますか？')}</h2>
       <p>{t('후보에서 제외되고 연결된 대화도 지워져요.', 'Your letter will leave matching and its chat will be deleted.', 'マッチングの対象から外れ、関連するチャットも削除されます。')}</p>
       <div className="actions">
         <button onClick={() => remove.current?.close()}>{t('취소', 'Cancel', 'キャンセル')}</button>
         <button className="primary" onClick={withdraw}>{t('삭제하기', 'Delete', '削除する')}</button>
       </div>
-    </dialog>
+    </dialog>}
   </div>
 }
