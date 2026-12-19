@@ -24,7 +24,7 @@ body {
 main {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
