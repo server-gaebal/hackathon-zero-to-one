@@ -1,3 +1,5 @@
+import { NicknameForm } from './NicknameForm'
+import { readNickname, saveNickname } from './nickname'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
@@ -54,6 +56,7 @@ function currentPlaza(): Plaza {
 }
 
 type Panel =
+  | 'nickname'
   | Action
   | 'stories'
   | 'dates'
@@ -294,6 +297,19 @@ function Wish({ hero, fly, flying }: {
   )
 }
 export function Village() {
+  const [nickname, setNickname] = useState(readNickname)
+  const [temporary, setTemporary] = useState(false)
+  function chooseName(name: string) {
+    setTemporary(!saveNickname(name))
+    setNickname(name)
+  }
+  if (!nickname) return <main className="winter-gate"><NicknameForm submit={chooseName} /></main>
+  return <VillageGame nickname={nickname} chooseName={chooseName} temporary={temporary} />
+}
+
+function VillageGame({ nickname, chooseName, temporary }: {
+  nickname: string; chooseName: (name: string) => void; temporary: boolean
+}) {
   const { launch, sky, flying } = useWishSky('소원이 하늘의 별이 되었어요.')
   const [snowPiles] = useState<SnowPile[]>([])
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -650,9 +666,14 @@ export function Village() {
               </button>
             </>
           )}
+          {panel === 'nickname' && (
+            <NicknameForm initial={nickname} submit={name => { chooseName(name); close() }} />
+          )}
           {panel === 'wardrobe' && (
             <>
               <h2 id="panel-title">누구와 산책할까?</h2>
+              <button className="v-back" onClick={() => open('nickname')}>{nickname} · 닉네임 바꾸기</button>
+              {temporary && <p>브라우저 저장이 차단돼 이번 산책에만 적용돼요.</p>}
               <div className="v-options">
                 {(['sol', 'jun'] as const).map((id) => (
                   <button

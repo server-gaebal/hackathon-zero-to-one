@@ -1,0 +1,28 @@
+.winter-gate {
+  position: fixed; inset: 0; display: grid; overflow: auto;
+  place-items: safe center; padding: 22px;
+  background: linear-gradient(#39456533,#41251950), url('/village/square.webp') center / cover #ccd9eb;
+}
+.winter-name {
+  display: grid; justify-items: center; gap: 12px; text-align: center;
+  font: 18px Jua,sans-serif; color: #653e2e; width: 100%;
+}
+.winter-gate .winter-name {
+  box-sizing: border-box; max-width: 382px; padding: 22px clamp(18px,5vw,32px) 30px;
+  border: 4px solid #fffdf5; border-radius: 38px; background: #fffae9;
+  box-shadow: 0 6px #e6c398, 0 20px 48px #45291b55;
+}
+.winter-name img { width: 96px; height: 110px; object-fit: contain; }
+.winter-name h2 { font-size: clamp(21px,6vw,27px); margin: 0; }
+.winter-name p { font: 600 14px/1.55 Pretendard,sans-serif; margin: 0 0 6px; color: #795441; }
+.winter-name input {
+  box-sizing: border-box; width: 100%; min-width: 0; padding: 14px; border: 2px solid #ebd6b8;
+  background: white; font: inherit; color: inherit; text-align: center; border-radius: 18px;
+}
+.winter-name input:focus { outline: 3px solid #26805d; }
+.winter-name small { font: 600 13px/1.5 Pretendard,sans-serif; }
+.winter-name button, .village .winter-name button {
+  width: 100%; padding: 14px; background: #22664e; border-radius: 22px;
+  font: inherit; color: #fff9e6; border: none; box-shadow: 0 4px #124932; cursor: pointer;
+}
+.winter-name button:disabled { opacity: .55; cursor: default; }
