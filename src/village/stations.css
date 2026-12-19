@@ -54,8 +54,28 @@
     height: 14vh;
   }
 }
-.v-map a:is(:hover, :focus-visible) {
+.v-map a[href]:is(:hover, :focus-visible) {
   outline: 3px solid #efaa46;
+}
+.v-map a[aria-disabled] {
+  cursor: not-allowed;
+  color: #655346;
+  background: #efe6d8;
+  box-shadow: 0 3px #c8b8a3;
+}
+.v-map a[aria-disabled] img {
+  filter: saturate(.45) brightness(.85);
+}
+.v-map .v-soon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border-radius: 16px;
+  padding: 4px 10px;
+  background: #493425ed;
+  color: #fff8e6;
+  font-size: 14px;
+  font-weight: 700;
 }
 .village .v-mail-hint {
   left: 0;
