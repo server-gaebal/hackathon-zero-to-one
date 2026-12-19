@@ -1,10 +1,11 @@
 import { MatchOffer } from '../MatchOffer'
 import { useEffect, useRef, useState } from 'react'
-import { Heart, Mail, Snowflake, ChevronRight } from 'lucide-react'
+import { Heart, BellRing, Mail, Snowflake, ChevronRight } from 'lucide-react'
 import {
   fields,
   characters,
   greetingLimit,
+  previewLimit,
   type Greeting,
   type DateMode,
   type DateProfile,
@@ -31,6 +32,7 @@ const phrases = [
   '좋아요! 저도 같은 마음이에요.',
 ]
 type Card = { id: string; profile: PublicCard }
+type Match = Card & { greeting?: Greeting & { locked?: boolean } }
 type Line = { mine: boolean; text: string }
 
 function alias(id: string) {
@@ -59,7 +61,24 @@ function Portrait({ profile }: { profile: PublicCard }) {
   )
 }
 
+function DemoButton({ start }: { start: () => void }) {
+  return (
+    <button className="date-try" onClick={start}>
+      <BellRing size={20} aria-hidden />
+      <span><strong>가상 상대와 바로 매칭</strong>혼자서 알림과 한마디 열람 체험하기</span>
+      <ChevronRight size={18} aria-hidden />
+    </button>
+  )
+}
+
 export function Dates({ hero }: { hero: Hero }) {
+  const [demo, setDemo] = useState(false)
+  function startDemo() {
+    join(undefined)
+    agree(false)
+    go(0)
+    setDemo(true)
+  }
   const [step, go] = useState(0)
   const [mode, setMode] = useState<DateMode>('ideal')
   const notX = mode === 'notX'
@@ -73,7 +92,7 @@ export function Dates({ hero }: { hero: Hero }) {
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
     top.current?.closest('dialog')?.scrollTo?.(0, 0)
-  }, [step, joined])
+  }, [step, joined, demo])
   const prefs = step === 2
   const profile = { hero, ...me, ...wants, mode }
   const selected = fields.filter((f) => wants[f.want] >= 0)
@@ -90,8 +109,11 @@ export function Dates({ hero }: { hero: Hero }) {
   }
   return (
     <div ref={top} className="dates">
-      {joined ? (
+      {demo ? (
+        <DemoMatch hero={hero} exit={() => setDemo(false)} />
+      ) : joined ? (
         <LiveDates
+          startDemo={startDemo}
           profile={joined.profile}
           greeting={joined.greeting}
           edit={() => {
@@ -120,6 +142,7 @@ export function Dates({ hero }: { hero: Hero }) {
             </span>
             <ChevronRight />
           </button>
+          <DemoButton start={startDemo} />
           <p className="date-disclosure">
             둘의 조건이 모두 맞으면 카드를 교환해. 서로 호감을 보내야 대화가 열려.
           </p>
@@ -253,20 +276,21 @@ export function Dates({ hero }: { hero: Hero }) {
   )
 }
 
-function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting?: Greeting; edit: () => void }) {
+function LiveDates({ profile, greeting, edit, startDemo }: {
+  profile: DateProfile
+  greeting?: Greeting
+  edit: () => void
+  startDemo: () => void
+}) {
   const [state, setState] = useState<'connecting' | 'ready' | 'match' | 'left' | 'error'>(
     'connecting',
   )
   const [alertOn, setAlertOn] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
   const [liked, setLiked] = useState<string[]>([])
-  const [match, setMatch] = useState<Card & { greeting?: Greeting & { locked?: boolean } }>()
+  const [match, setMatch] = useState<Match>()
   const [lines, setLines] = useState<Line[]>([])
   const socket = useRef<WebSocket | null>(null)
-  const log = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight
-  }, [lines])
   function add(mine: boolean, phrase: number) {
     if (phrases[phrase]) setLines((prev) => [...prev.slice(-29), { mine, text: phrases[phrase] }])
   }
@@ -307,9 +331,6 @@ function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting
     socket.current.send(JSON.stringify(msg))
     return true
   }
-  useEffect(() => {
-    if (state === 'match') log.current?.closest('dialog')?.scrollTo?.(0, 0)
-  }, [state])
   const card = cards.find((c) => !liked.includes(c.id)) ?? cards[0]
   return (
     <>
@@ -364,50 +385,126 @@ function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting
           <button className="v-back" onClick={() => setAlertOn(false)}>알림 체험 끄기</button>
         </div>
       ) : <MatchOffer product="alert" live onConfirm={() => setAlertOn(true)} />)}
+      {(state === 'ready' || state === 'error' || state === 'left') && <DemoButton start={startDemo} />}
       {state === 'match' && match && (
-        <>
-          {alertOn && <div role="status" className="date-note">
-            <strong>매칭 이메일 미리보기</strong>
-            <p>서로 호감을 보냈어요. 이제 첫인사를 확인하고 답장할 수 있어요.</p>
-            <small>체험용 알림으로 실제 이메일은 발송되지 않았어요.</small>
-          </div>}
-          <h3 className="date-alias">{alias(match.id)}</h3>
-          {match.greeting && (
-            <div className="date-note" role="status">
-              <strong><Mail size={18} /> {match.greeting.to} 한마디</strong>
-              <p>{match.greeting.text}{match.greeting.locked && <span className="date-frost" aria-hidden />}</p>
-              {match.greeting.locked && <>
-                <small>첫 10자는 무료예요. 답장은 그대로 보낼 수 있어요.</small>
-                <MatchOffer product="greeting" onConfirm={() => send({ type: 'previewFullGreeting' })} />
-              </>}
-            </div>
-          )}
-          <Portrait profile={match.profile} />
-          <div role="log" ref={log} className="date-log">
-            {lines.length === 0 && <p>{match.greeting ? '답장을 골라 봐.' : '첫인사를 골라 봐.'}</p>}
-            {lines.map((line, i) => (
-              <div key={i} data-mine={line.mine}>
-                {line.mine ? '나' : '상대'} · {line.text}
-              </div>
-            ))}
-          </div>
-          <div className="date-phrases">
-            {phrases.map((text, phrase) => (
-              <button
-                key={text}
-                onClick={() => {
-                  if (send({ type: 'say', phrase })) add(true, phrase)
-                }}
-              >
-                {text}
-              </button>
-            ))}
-          </div>
-        </>
+        <MatchView
+          match={match}
+          alertOn={alertOn}
+          lines={lines}
+          unlock={() => send({ type: 'previewFullGreeting' })}
+          reply={phrase => { if (send({ type: 'say', phrase })) add(true, phrase) }}
+        />
       )}
       <button className="v-back" onClick={edit}>
         {state === 'match' ? '대화 끝내기' : '조건 다시 고르기'}
       </button>
+    </>
+  )
+}
+
+function MatchView({ match, alertOn, lines, unlock, reply, demo = false }: {
+  match: Match
+  alertOn: boolean
+  lines: Line[]
+  unlock: () => void
+  reply: (phrase: number) => void
+  demo?: boolean
+}) {
+  const log = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight
+  }, [lines])
+  useEffect(() => {
+    log.current?.closest('dialog')?.scrollTo?.(0, 0)
+  }, [])
+  return (
+    <>
+      {alertOn && <div role="status" className="date-note">
+        <strong><BellRing size={17} aria-hidden /> 매칭 이메일 미리보기</strong>
+        <p>{demo ? '겨울별과 매칭됐어요. 도착한 한마디를 열어 보세요.' : '서로 호감을 보냈어요. 이제 첫인사를 확인하고 답장할 수 있어요.'}</p>
+        <small>체험용 알림으로 실제 이메일은 발송되지 않았어요.</small>
+      </div>}
+      <h3 className="date-alias">{demo ? '겨울별 · 가상 상대' : alias(match.id)}</h3>
+      {match.greeting && (
+        <div className="date-note" role="status">
+          <strong><Mail size={18} /> {match.greeting.to} 한마디</strong>
+          <p>{match.greeting.text}{match.greeting.locked && <span className="date-frost" aria-hidden />}</p>
+          {match.greeting.locked && <>
+            <small>첫 10자는 무료예요. 답장은 그대로 보낼 수 있어요.</small>
+            <MatchOffer product="greeting" onConfirm={unlock} />
+          </>}
+        </div>
+      )}
+      <Portrait profile={match.profile} />
+      <div role="log" ref={log} className="date-log">
+        {lines.length === 0 && <p>{match.greeting ? '답장을 골라 봐.' : '첫인사를 골라 봐.'}</p>}
+        {lines.map((line, i) => (
+          <div key={i} data-mine={line.mine}>
+            {line.mine ? '나' : demo ? '겨울별' : '상대'} · {line.text}
+          </div>
+        ))}
+      </div>
+      <div className="date-phrases">
+        {phrases.map((text, phrase) => (
+          <button
+            key={text}
+            onClick={() => reply(phrase)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+const sampleNote = '첫눈 오는 날엔 꼭 같이 걷고 싶은 길이 있어요. 광장 트리 뒤로 돌아가면 조그만 코코아 가게가 나오거든요. 오늘은 두 잔 시켜도 될까요? ☕'
+const replies = [
+  '반가워요! 오늘은 트리 불빛이 유난히 예쁘네요. 🎄',
+  '좋아요! 마시멜로도 듬뿍 올려 달라고 할게요.',
+  '우리 눈사람한테 빨간 목도리도 둘러 줄까요?',
+  '그럼 트리 앞에서 만나요. 손 흔들고 있을게요!',
+]
+
+export function DemoMatch({ hero, exit }: { hero: Hero; exit: () => void }) {
+  const [open, reveal] = useState(false)
+  const [mail, showMail] = useState(false)
+  const [lines, setLines] = useState<Line[]>([])
+  const match: Match = {
+    id: 'demo',
+    profile: {
+      hero: hero === 'sol' ? 'jun' : 'sol',
+      age: 0, style: 0, hobby: 2, date: 1, contact: 0, mbti: 6,
+    },
+    greeting: {
+      to: hero === 'sol' ? '그녀에게' : '그에게',
+      text: open ? sampleNote : characters(sampleNote).slice(0, previewLimit).join(''),
+      locked: !open,
+    },
+  }
+  return (
+    <>
+      <div className="date-label"><Snowflake size={17} /> x-mas · 가상 매칭 체험</div>
+      <h2 id="panel-title">겨울별과 마음이 통했어요!</h2>
+      {!mail && (
+        <div className="demo-mail" role="status">
+          <strong><BellRing size={16} aria-hidden /> 매칭 알림이 도착했어요</strong>
+          <MatchOffer product="alert" demo onConfirm={() => showMail(true)} />
+        </div>
+      )}
+      <MatchView
+        demo
+        match={match}
+        alertOn={mail}
+        lines={lines}
+        unlock={() => reveal(true)}
+        reply={phrase => setLines(previous => [
+          ...previous.slice(-28),
+          { mine: true, text: phrases[phrase] },
+          { mine: false, text: replies[phrase] },
+        ])}
+      />
+      <button className="v-back" onClick={exit}>체험 끝내기</button>
     </>
   )
 }

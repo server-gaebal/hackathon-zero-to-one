@@ -9,7 +9,7 @@ if (!languages.includes(language)) language = 'ko'
 document.documentElement.lang = language
 for (const article of document.querySelectorAll('article')) {
   article.hidden = article.lang !== language
-  if (!article.hidden) document.title = article.querySelector('h1').textContent + ' | Merry Post'
+  if (!article.hidden) document.title = article.querySelector('h1').textContent + ' | x-mas'
 }
 for (const link of links) {
   if (link.lang === language) link.setAttribute('aria-current', 'page')

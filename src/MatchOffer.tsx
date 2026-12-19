@@ -7,18 +7,19 @@ type Props = {
   product: 'alert' | 'greeting'
   onConfirm: () => void
   live?: boolean
+  demo?: boolean
   disabled?: boolean
 }
 
-export function MatchOffer({ product, onConfirm, disabled, live }: Props) {
+export function MatchOffer({ product, onConfirm, disabled, live, demo }: Props) {
   const modal = useRef<HTMLDialogElement>(null)
   const alert = product === 'alert'
   const title = alert ? t('매칭 이메일 알림', 'Match email alert', 'マッチ通知メール') : '한마디 전문 열람'
   const price = t('1,100원', 'KRW 1,100', '1,100ウォン')
-  const details = live ? "이번 소개팅에서 매칭되면 이 창에 이메일 미리보기가 떠요. 창을 닫으면 체험이 끝나요." : alert
+  const details = demo ? '가상 상대와 매칭됐을 때 받을 이메일을 이 화면에서 확인해 보세요.' : live ? "이번 소개팅에서 매칭되면 이 창에 이메일 미리보기가 떠요. 창을 닫으면 체험이 끝나요." : alert
     ? t('이 편지에 매칭이 생기면 받을 이메일을 미리 볼 수 있어요.', 'Preview the email you would receive if this letter matches.', 'マッチした時のメールをプレビューできます。')
     : '이번에 받은 한마디 한 통을 대화가 끝날 때까지 읽을 수 있어요.'
-  const free = live ? "알림 없이 기다리기" : alert ? t('편지함에서 무료로 확인하기', 'Check mailbox for free', '郵便受けで無料で確認') : '10자만 무료로 보기'
+  const free = demo ? '나중에 보기' : live ? "알림 없이 기다리기" : alert ? t('편지함에서 무료로 확인하기', 'Check mailbox for free', '郵便受けで無料で確認') : '10자만 무료로 보기'
   const Icon = alert ? BellRing : MailOpen
   return (
     <section className="match-offer">

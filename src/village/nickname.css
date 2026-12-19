@@ -26,3 +26,4 @@
   font: inherit; color: #fff9e6; border: none; box-shadow: 0 4px #124932; cursor: pointer;
 }
 .winter-name button:disabled { opacity: .55; cursor: default; }
+.winter-wordmark { font: 800 26px/1 'Pretendard Variable', sans-serif; color: #bf3037; letter-spacing: -.04em; }

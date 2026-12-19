@@ -38,7 +38,7 @@ const license = readFileSync('public/village/Jua-LICENSE.txt', 'utf8')
 const html = `<!doctype html>
 <html lang="ko"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>크리스마스 우체국</title>
+<title>x-mas · 크리스마스 우체국</title>
 <link rel="icon" href="${data('favicon.svg', 'image/svg+xml')}">
 <!-- ${license} -->
 <style>${css}</style></head>

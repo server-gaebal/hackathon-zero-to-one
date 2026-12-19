@@ -11,6 +11,7 @@ export function NicknameForm({ initial = '', submit }: { initial?: string; submi
       event.preventDefault()
       if (name) submit(name)
     }}>
+      {!initial && <strong className="winter-wordmark">x-mas</strong>}
       {!initial && <img src={art('sol-wave')} alt="" />}
       <h2 id="panel-title">{initial ? '닉네임 바꾸기' : '마을에서 뭐라고 부를까?'}</h2>
       <p>광장에서 다른 사람에게 보이는 이름이에요.<br />실명이나 연락처는 적지 마세요.</p>

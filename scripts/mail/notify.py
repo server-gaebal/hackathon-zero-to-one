@@ -8,13 +8,13 @@ from email.message import EmailMessage
 from urllib.parse import urlsplit
 
 COPY = {
-    "ko": ("메리포스트에 새 소식이 있어요",
+    "ko": ("x-mas에 새 소식이 있어요",
            "비슷한 기억을 남긴 사람이 있어요. 로그인해 편지함에서 확인해 주세요.",
            "신청하신 매칭 알림은 이 편지에 대해 한 번만 발송됩니다."),
-    "en": ("An update from Merry Post",
+    "en": ("An update from x-mas",
            "Someone shared a similar memory. Sign in to check your mailbox.",
            "This is the one-time match alert you requested for this letter."),
-    "ja": ("Merry Post からのお知らせ",
+    "ja": ("x-mas からのお知らせ",
            "似た思い出を残した人がいます。ログインして郵便受けをご確認ください。",
            "お申し込みのマッチ通知は、この手紙につき1回だけ届きます。"),
 }
@@ -23,7 +23,7 @@ COPY = {
 def message(sender, recipient, language):
     subject, intro, note = COPY[language]
     email = EmailMessage()
-    email["From"] = Address("Merry Post", addr_spec=sender)
+    email["From"] = Address("x-mas", addr_spec=sender)
     email["To"] = Address(addr_spec=recipient)
     email["Subject"] = subject
     site = urlsplit(os.environ["MERRY_MAILBOX_ORIGIN"])
