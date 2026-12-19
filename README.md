@@ -4,6 +4,12 @@ Build one convincing, hosted demo in a single hackathon session. The project is 
 
 [팀 작업 시작하기 · 브랜치와 PR 안내](CONTRIBUTING.md)
 
+## 빨간 편지 백엔드
+
+- [프론트 연동과 매칭 규칙](supabase/README.md) — 봉인 입력 예시, 점수, 동의와 대화 상태
+- [DB 설계서와 ERD](supabase/SCHEMA.md) — 테이블, 컬럼, 접근 권한, 후보 판정과 삭제 범위
+- [배포와 운영 가이드](supabase/OPERATIONS.md) — 마이그레이션, 1,000명 검증, 배정과 만료 정리
+
 ## Bootstrap
 
 Install the required Node version, then run the one-command bootstrap:
