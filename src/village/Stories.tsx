@@ -1,3 +1,4 @@
+import { isComingSoon } from './plazas'
 import { placements } from './promotions'
 import { xMatchingEnabled } from '../config/x-matching'
 import { ExternalLink } from 'lucide-react'
@@ -16,6 +17,8 @@ import {
 } from 'lucide-react'
 import { seeds } from './storySeeds'
 import './stories.css'
+
+const gardenClosed = isComingSoon('garden')
 
 type Reply = { id: string; author: string; mine: boolean; body: string }
 type Story = Reply & {
@@ -378,8 +381,8 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
               })}
             </div>
           </div>
-          {garden && <button className="story-garden" onClick={garden}>
-            <span>재회의 정원으로</span> 마음등 띄우기 →
+          {garden && <button className="story-garden" disabled={gardenClosed} onClick={garden}>
+            {gardenClosed ? <span>재회의 정원 · 준비 중</span> : <><span>재회의 정원으로</span> 마음등 띄우기 →</>}
           </button>}
           <h4>댓글 {current.comments.length}</h4>
           {current.comments.map((c) => (

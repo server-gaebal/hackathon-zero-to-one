@@ -13,10 +13,12 @@ import { Wish } from './Wish'
 import { deleteLetter, readMailbox, requestRoom, sealLetter, type Actor, type Mailbox } from './demo'
 import { cancelGoogle, currentGoogleUser, onAccountChange, requireGoogle, signOutGoogle } from './google'
 import { deletePaired, readPaired, readSeason, requestPaired, sealPaired, type Season } from './pairing'
+import { isComingSoon } from '../village/plazas'
 import { art } from '../village/world'
 import { PostBackdrop } from '../village/PostOffice'
 import './counter.css'
 
+const gardenClosed = isComingSoon('garden')
 const paired = import.meta.env.VITE_MEMORY_MODE === 'paired'
 const matchNotice = t('X 매칭 · 추후 예정', 'X matching · Coming soon', 'Xマッチング · 近日公開')
 const features = { memory: true, wish: true, premium: false }
@@ -349,8 +351,10 @@ function PostOffice({ reset }: { reset: () => void }) {
         {!paired && mailbox.letters[other] && <button disabled={busy} onClick={() => switchTo(other)}>
           {xMatchingEnabled ? t('상대 입장에서 보기', 'View the other side', '相手の立場で見る') : t('다른 편지 보기', 'View other letter', '別の手紙を見る')}
         </button>}
-        {fromPost && <button disabled={busy} onClick={() => location.assign(location.pathname + '#garden')}>
-          {t('재회의 정원으로', 'Visit the reunion garden', '再会の庭へ')}
+        {fromPost && <button disabled={busy || gardenClosed} onClick={() => location.assign(location.pathname + '#garden')}>
+          {gardenClosed
+            ? t('재회의 정원 · 준비 중', 'Reunion garden · Coming soon', '再会の庭 · 準備中')
+            : t('재회의 정원으로', 'Visit the reunion garden', '再会の庭へ')}
         </button>}
         <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
