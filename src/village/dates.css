@@ -179,25 +179,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.village .v-travel.dates-entry {
-  left: calc(var(--edge) + 112px);
-  background: linear-gradient(#db5752, #b63537);
-  box-shadow:
-    0 3px #86252c,
-    0 7px 14px #30263840;
-}
-@media (max-width: 760px), (max-height: 560px) {
-  .village .v-travel.dates-entry {
-    left: 103px;
-    gap: 4px;
-    padding: 0 10px;
-  }
-}
-@media (max-width: 340px) {
-  .village .v-travel.dates-entry svg {
-    display: none;
-  }
-}
 .village .dates .date-route {
   background: linear-gradient(110deg, #ffe1d6, #fff6ed);
   color: #922f32;
