@@ -1,0 +1,60 @@
+.memory-room,
+.memory-room fieldset,
+.room-confirm {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.memory-room fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.memory-room .actions {
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.room-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  max-height: 32vh;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.room-log p {
+  margin: 0;
+}
+
+.room-log .mine,
+.room-log .theirs {
+  text-align: left;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: #f5f6f8;
+  align-self: flex-start;
+}
+
+.room-log .mine {
+  align-self: flex-end;
+  background: var(--green);
+  color: white;
+}
+
+.room-log strong {
+  display: block;
+  font-size: 12px;
+}
+
+.room-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}

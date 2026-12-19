@@ -1,0 +1,38 @@
+.wish {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.65fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+.wish canvas {
+  display: block;
+  width: min(100%, 250px);
+  margin: auto;
+  border-radius: 12px;
+}
+.wish-tools {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.wish-tools .actions {
+  flex-wrap: wrap;
+}
+.wish-tools .actions button {
+  flex: 1 0 auto;
+  padding-inline: 10px;
+}
+.wish-tools button[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+  background: #edf6f1;
+}
+@media (max-width: 700px) {
+  .wish {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .wish canvas {
+    width: 140px;
+  }
+}
