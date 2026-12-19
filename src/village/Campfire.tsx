@@ -1,34 +1,82 @@
+import { submit } from './Ranking'
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Flame } from 'lucide-react'
+import { Camera, Flame, Gift, Trophy } from 'lucide-react'
 import { campWalk } from './campWalk'
 import { art, type Hero } from './world'
 
-const results = ['조금 더 구워 볼까?', '겉은 바삭, 속은 사르르!', '앗, 너무 오래 구웠어!']
-const golden = 2.4
-const burnt = 4.2
-export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
+import {
+  burnt,
+  collect,
+  endPerfect,
+  golden,
+  grade,
+  perfect,
+  timeout,
+  treats,
+  type Treat,
+} from './treats'
+import { chime, drawRoast } from './roast'
+
+export function Campfire({
+  paused,
+  hero,
+  sound,
+  onBox,
+  onRank,
+}: {
+  paused: boolean
+  hero: Hero
+  sound?: boolean
+  onBox?: () => void
+  onRank?: () => void
+}) {
+  const result = useRef<{ id: Treat; seconds: number } | null>(null)
+  const [finished, finish] = useState(false)
   const chosen = useRef(hero)
   useEffect(() => {
     chosen.current = hero
   }, [hero])
+  const photoGuests = useRef<((ctx: CanvasRenderingContext2D) => void) | null>(null)
   const view = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState(false)
   const timer = useRef(-1)
+  const started = useRef(0)
+  const pausedAt = useRef(0)
+  const syncPlayback = useRef<(() => void) | null>(null)
   const frozen = useRef(paused)
   useEffect(() => {
     frozen.current = paused
+    syncPlayback.current?.()
   }, [paused])
   function stop() {
-    const elapsed = timer.current
+    const elapsed = Math.min(timeout, (performance.now() - started.current) / 1000)
+    const id = grade(elapsed)
+    result.current = { id, seconds: elapsed }
+    finish(true)
     timer.current = -1
     setPlaying(false)
-    setMessage(results[elapsed < golden ? 0 : elapsed < burnt ? 1 : 2])
+    const score = Math.abs(Math.round(elapsed * 1000) - 3300)
+    submit('camp', score)
+    const item = treats[id]
+    setMessage(
+      item.stars +
+        ' ' +
+        item.name +
+        ' · 오차 ' +
+        score +
+        'ms' +
+        (collect(id) ? (item.sticker ? ' + ' + item.sticker + ' 스티커' : ' 수집!') : ' · 저장 실패'),
+    )
+    if (id === 'gold' && sound) chime()
   }
   function toast() {
     if (timer.current >= 0) return stop()
+    result.current = null
+    finish(false)
+    started.current = performance.now()
     timer.current = 0
     setPlaying(true)
     setMessage('')
@@ -41,73 +89,123 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     roastingPair.src = art('camp')
     const camp = new Image()
     camp.src = art('camp-empty')
-    const walk = campWalk(canvas, () => !frozen.current && timer.current < 0, chosen.current)
+    const walk = campWalk(
+      canvas,
+      () => !frozen.current && timer.current < 0 && !result.current,
+      chosen.current,
+    )
+    photoGuests.current = walk.drawPhotoGuests
     let frame = 0,
       disposed = false,
       last = 0,
-      time = 0
+      time = 0,
+      painted = false
     function resize() {
       const k = Math.min(2, devicePixelRatio, 2400 / canvas.clientWidth)
-      canvas.width = Math.round(canvas.clientWidth * k)
-      canvas.height = Math.round(canvas.clientHeight * k)
+      const width = Math.round(canvas.clientWidth * k)
+      const height = Math.round(canvas.clientHeight * k)
+      if (width === canvas.width && height === canvas.height) return
+      canvas.width = width
+      canvas.height = height
+      if (painted && frozen.current) {
+        cancelAnimationFrame(frame)
+        painted = false
+        draw(last)
+      }
     }
-    const flakes = Array.from({ length: 163 }, () => [Math.random(), Math.random(), Math.random()])
-    function draw(now: number) {
-      frame = requestAnimationFrame(draw)
-      const delta = Math.min(0.08, (now - last) / 1000)
-      if (delta < 0.025 || frozen.current || document.hidden) {
-        if (frozen.current || document.hidden) {
-          last = now
-          walk.clear()
-        }
+    const flakes = Array.from({ length: 5 }, (_, layer) =>
+      Array.from({ length: 33 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        depth: (layer + Math.random()) / 5,
+      })),
+    )
+    const embers = Array.from({ length: 25 }, (_, i) => ({
+      phase: i * 0.379,
+      speed: 0.42 + (i % 7) * 0.042,
+      rise: 1.65 + (i % 5) * 0.29,
+      origin: Math.sin(i * 18) * 0.43,
+    }))
+    // Rasterize the soft falloff once. Only its size and brightness change.
+    const halo = document.createElement('canvas')
+    halo.width = halo.height = 256
+    const light = halo.getContext('2d')!
+    const glow = light.createRadialGradient(128, 128, 0, 128, 128, 128)
+    glow.addColorStop(0, '#ffc449')
+    glow.addColorStop(0.32, '#fa702e91')
+    glow.addColorStop(1, '#ff541100')
+    light.fillStyle = glow
+    light.fillRect(0, 0, 256, 256)
+
+    function flameGradient(base: string, middle: string, tip: string) {
+      const g = ctx.createLinearGradient(0, 0, 0, -1)
+      g.addColorStop(0, base)
+      g.addColorStop(0.49, middle)
+      g.addColorStop(1, tip)
+      return g
+    }
+    const outer = flameGradient('#fff760', '#ff9f1a', '#ff4410')
+    const inner = flameGradient('#fff7b4', '#ffea61', '#ffb51f')
+    function flame(x: number, y: number, r: number, height: number, phase: number, core = false) {
+      const lean = 0.14 * Math.sin(time * 4.7 + phase) + 0.07 * Math.sin(time * 2.3)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(1, height)
+      ctx.fillStyle = core ? inner : outer
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.bezierCurveTo(-r, 0.03, -r, -0.4, -r * 0.38, -0.59)
+      ctx.quadraticCurveTo(lean, -0.77, lean * 0.78, -1)
+      ctx.bezierCurveTo(r + lean, -0.62, r * 0.37, -0.57, r * 0.79, -0.36)
+      ctx.quadraticCurveTo(r, -0.04, 0, 0)
+      ctx.fill()
+      ctx.restore()
+    }
+    function sync() {
+      cancelAnimationFrame(frame)
+      if (frozen.current || document.hidden) {
+        if (!pausedAt.current) pausedAt.current = performance.now()
+        walk.clear()
         return
+      }
+      last = performance.now()
+      if (pausedAt.current && timer.current >= 0) started.current += last - pausedAt.current
+      pausedAt.current = 0
+      frame = requestAnimationFrame(draw)
+    }
+    function draw(now: number) {
+      if (!frozen.current) frame = requestAnimationFrame(draw)
+      const delta = Math.max(0, Math.min(0.08, (now - last) / 1000))
+      if (delta < 0.025 && painted) return
+      if (!painted) {
+        painted = true
+        setReady(true)
       }
       last = now
       if (!reduce.matches) time += delta
       if (timer.current >= 0) {
-        timer.current += delta
-        if (timer.current >= 5.5) stop()
+        if (!frozen.current) timer.current = Math.max(0, (now - started.current) / 1000)
+        if (timer.current >= timeout) stop()
       }
       const w = canvas.width,
         h = canvas.height
       const scale = Math.max(w / 24, h / 16, Math.min(w / 7.14, h / 11.9))
       const center = Math.min(2.79, 10 - h / (2 * scale))
-      if (timer.current >= 0) walk.clear()
-      const player = walk.move(delta, scale, center, timer.current >= 0)
-      const closeUp = timer.current >= 0 && roastingPair.naturalWidth > 0
+      const roasting = timer.current >= 0 || !!result.current
+      if (roasting) walk.clear()
+      const player = walk.move(delta, scale, center, roasting)
+      const closeUp = roasting && roastingPair.naturalWidth > 0
       ctx.save()
       ctx.translate(w / 2 - player.offset * scale, h / 2 + center * scale)
       ctx.scale(scale, scale)
       ctx.drawImage(closeUp ? roastingPair : camp, -12, -10, 24, 16)
       const pulse = 0.079 * Math.sin(time * 6) + 0.042 * Math.sin(13 * time)
-      const glow = ctx.createRadialGradient(0, -0.88, 0, 0, -0.88, 3.15 + pulse)
-      glow.addColorStop(0, '#ffc449')
-      glow.addColorStop(0.32, '#fa702e91')
-      glow.addColorStop(1, '#ff541100')
+      const radius = 3.15 + pulse
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
       ctx.globalAlpha = 0.51 + pulse
-      ctx.fillStyle = glow
-      ctx.fillRect(-4, -5, 8, 8)
+      ctx.drawImage(halo, -radius, -0.88 - radius, radius * 2, radius * 2)
       ctx.restore()
-      function flame(x: number, y: number, r: number, height: number, phase: number, core = false) {
-        const lean = 0.167 * Math.sin(time * 4.7 + phase)
-        ctx.save()
-        ctx.translate(x, y)
-        const g = ctx.createLinearGradient(0, 0, 0, -height)
-        g.addColorStop(0, core ? '#fff7b4' : '#fff760')
-        g.addColorStop(0.49, core ? '#ffea61' : '#ff9f1a')
-        g.addColorStop(1, core ? '#ffb51f' : '#ff4410')
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.moveTo(0, 0)
-        ctx.bezierCurveTo(-r, 0.04, -r, -height * 0.4, -r * 0.38, -height * 0.59)
-        ctx.quadraticCurveTo(lean, -height * 0.77, lean * 0.78, -height)
-        ctx.bezierCurveTo(r + lean, -height * 0.62, r * 0.37, -height * 0.57, r * 0.79, -height * 0.36)
-        ctx.quadraticCurveTo(r, -0.04, 0, 0)
-        ctx.fill()
-        ctx.restore()
-      }
       for (let i = -2; i <= 2; i++)
         flame(
           i * 0.196,
@@ -118,46 +216,32 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         )
       for (let i = -1; i <= 1; i++)
         flame(i * 0.241, -0.463, 0.241, 0.95 - Math.abs(i) * 0.38 + pulse, i * 5, true)
-      for (let i = 0; i < 25; i++) {
-        const a = (time * 0.56 + i * 0.379) % 1
-        ctx.globalAlpha = 1 - a
-        ctx.fillStyle = '#ffcf50'
+      const breeze = Math.sin(time * 2.3) * 0.22
+      for (const { phase, speed, rise, origin } of embers) {
+        const age = (time * speed + phase) % 1
+        const x = origin + age * (breeze + 0.46 * Math.sin(phase * 12 + age * 6))
+        const size = (0.019 + speed * 0.02) * (1 - age * 0.65)
+        ctx.globalAlpha = Math.min(1, age * 10) * (1 - age)
+        ctx.fillStyle = age < 0.42 ? '#fff3a0' : '#ffad42'
         ctx.beginPath()
-        ctx.arc(Math.sin(i * 18 + a * 4) * (0.45 + a * 0.56), -1 - a * 2.428, 0.026, 0, 7)
+        ctx.ellipse(x, -1 - age * rise, size, size * 1.6, x * 0.5, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.globalAlpha = 1
-      if (timer.current >= 0) {
-        const p = timer.current
-        ctx.save()
-        ctx.translate(0.256, -1.491)
-        ctx.rotate(0.788)
-        ctx.fillStyle = '#7e431d'
-        ctx.fillRect(0, -0.04, 6, 0.08)
-        const g = ctx.createLinearGradient(0, -0.23, 0, 0.23)
-        const shade = p < golden ? '#fff1d9' : p < burnt ? '#ffb353' : '#834426'
-        g.addColorStop(0, shade)
-        g.addColorStop(0.37, p < burnt ? '#fff9de' : '#cb7e41')
-        g.addColorStop(1, p < golden ? '#deb487' : '#903a1d')
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.roundRect(-0.283, -0.233, 0.596, 0.466, 0.126)
-        ctx.fill()
-        ctx.restore()
-      }
+      if (roasting) drawRoast(ctx, result.current?.seconds ?? timer.current, time, result.current?.id)
       ctx.restore()
       if (!closeUp) player.draw(ctx, chosen.current)
-      for (const [a, b, c] of flakes) {
-        ctx.fillStyle = 'white'
-        ctx.globalAlpha = 0.3 + c * 0.61
+      ctx.fillStyle = 'white'
+      for (const [layer, group] of flakes.entries()) {
+        ctx.globalAlpha = 0.36 + layer * 0.122
         ctx.beginPath()
-        ctx.arc(
-          w * a + Math.sin(26 * b + time) * scale * 0.26,
-          (h * b + time * (0.18 + c * 0.393) * scale) % h,
-          (0.009 + c * 0.021) * scale,
-          0,
-          7,
-        )
+        for (const flake of group) {
+          const x = w * flake.x + Math.sin(26 * flake.y + time) * scale * 0.26
+          const y = (h * flake.y + time * (0.18 + flake.depth * 0.393) * scale) % h
+          const r = (0.009 + flake.depth * 0.021) * scale
+          ctx.moveTo(x + r, y)
+          ctx.arc(x, y, r, 0, Math.PI * 2)
+        }
         ctx.fill()
       }
       ctx.globalAlpha = 1
@@ -172,9 +256,11 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         ctx.fillStyle = '#fff4d4'
         ctx.fillRect(0, 0, u, u * 0.061)
         ctx.fillStyle = '#2ba467'
-        ctx.fillRect((u * golden) / 5.5, 0, (u * (burnt - golden)) / 5.5, u * 0.061)
+        ctx.fillRect((u * golden) / timeout, 0, (u * (burnt - golden)) / timeout, u * 0.061)
+        ctx.fillStyle = '#ffbd38'
+        ctx.fillRect((u * perfect) / timeout, 0, (u * (endPerfect - perfect)) / timeout, u * 0.061)
         ctx.fillStyle = '#cb3418'
-        ctx.fillRect((u * timer.current) / 5.5 - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
+        ctx.fillRect((u * timer.current) / timeout - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
         ctx.restore()
       }
     }
@@ -184,12 +270,16 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
       .decode()
       .then(() => {
         if (!disposed) {
-          draw(performance.now())
-          setReady(true)
+          syncPlayback.current = sync
+          document.addEventListener('visibilitychange', sync)
+          sync()
         }
       })
       .catch(() => setError(true))
     return () => {
+      syncPlayback.current = null
+      document.removeEventListener('visibilitychange', sync)
+      photoGuests.current = null
       walk.close()
       disposed = true
       cancelAnimationFrame(frame)
@@ -197,10 +287,21 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     }
   }, [])
   function save() {
-    const a = document.createElement('a')
-    a.href = view.current!.toDataURL('image/jpeg', 0.96)
-    a.download = '모닥불-광장.jpg'
-    a.click()
+    const source = view.current!
+    const photo = document.createElement('canvas')
+    photo.width = source.width
+    photo.height = source.height
+    const ctx = photo.getContext('2d')!
+    ctx.drawImage(source, 0, 0)
+    if (result.current) photoGuests.current?.(ctx)
+    photo.toBlob(blob => {
+      if (!blob) return setMessage('사진을 저장하지 못했어요.')
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = '모닥불-광장.jpg'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+    }, 'image/jpeg', .96)
   }
   return (
     <>
@@ -210,12 +311,38 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         aria-label="눈 내리는 광장에서 솔이와 준이가 모닥불에 마시멜로를 구워요."
       />
       <div className="camp-note" role="status">
-        {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸에 오면 꺼내기!' : message}
+        {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸은 초코, 금색 칸은 황금!' : message}
       </div>
+      {ready && !playing && (
+        <div className="camp-tools">
+          {finished && (
+            <button
+              onClick={() => {
+                result.current = null
+                finish(false)
+                setMessage('')
+              }}
+            >
+              산책
+            </button>
+          )}
+          {onBox && (
+            <button onClick={onBox}>
+              <Gift />내 선물
+            </button>
+          )}
+          {onRank && (
+            <button onClick={onRank}>
+              <Trophy />
+              랭킹
+            </button>
+          )}
+        </div>
+      )}
       <div className="v-actions camp-actions">
         <button disabled={!ready} onClick={toast}>
           <Flame />
-          {playing ? '꺼내기' : message ? '다시 굽기' : '마시멜로 굽기'}
+          {playing ? '꺼내기' : finished ? '다시 굽기' : '마시멜로 굽기'}
         </button>
         <button disabled={!ready || playing} onClick={save}>
           <Camera />

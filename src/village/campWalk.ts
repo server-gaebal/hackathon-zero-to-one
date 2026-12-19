@@ -10,11 +10,18 @@ const keys: Record<string, number[]> = {
   KeyD: [1, 0],
   ArrowRight: [1, 0],
 }
-export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first: Hero) {
-  const party = createParty('camp')
+export function campWalk(
+  canvas: HTMLCanvasElement,
+  active: () => boolean,
+  first: Hero,
+  place: 'camp' | 'snow' | 'xpost' = 'camp',
+  writeLetter?: () => void,
+) {
+  const party = place === 'xpost' ? null : createParty(place)
+  const exit = place === 'xpost' ? 'post' : 'common'
   const down = new Set<string>()
-  let x = first === 'jun' ? 2.16 : -2.16,
-    v = 0.12,
+  let x = place === 'xpost' ? -0.57 : place === 'snow' ? 0 : first === 'jun' ? 2.16 : -2.16,
+    v = place === 'camp' ? 0.12 : -0.4,
     goal: number[] | null = null,
     drag: number[] | null = null,
     step = 0
@@ -22,7 +29,13 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
     center = 2,
     offset = 0
   function press(e: KeyboardEvent) {
-    if (!active() || e.altKey || e.ctrlKey || e.metaKey || !keys[e.code]) return
+    if (!active() || e.altKey || e.ctrlKey || e.metaKey) return
+    if (writeLetter && e.code === 'KeyE' && !e.repeat && Math.abs(x) < 2.8) {
+      clear()
+      writeLetter()
+      return
+    }
+    if (!keys[e.code]) return
     e.preventDefault()
     down.add(e.code)
     goal = null
@@ -40,8 +53,17 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
     const a = (e.clientX * k - canvas.width / 2) / scale + offset,
       b = center - (e.clientY * k - canvas.height / 2) / scale
     if (e.type === 'pointerdown') {
+      if (
+        writeLetter &&
+        ((Math.abs(a - 1.32) < 0.75 && b > -0.12 && b < 2.78) ||
+          (Math.abs(a) < 0.85 && b > 1.43 && b < 3.93))
+      ) {
+        clear()
+        writeLetter()
+        return
+      }
       if (a < -4.55 && Math.abs(b - 1.18) < 0.55) {
-        location.hash = 'common'
+        location.hash = exit
         return
       }
       canvas.setPointerCapture(e.pointerId)
@@ -60,6 +82,7 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
   window.addEventListener('blur', clear)
   return {
     clear,
+    drawPhotoGuests: (ctx: CanvasRenderingContext2D) => party?.drawPhotoGuests(ctx),
     move(dt: number, unit: number, mid: number, roasting: boolean) {
       scale = unit
       center = mid
@@ -77,20 +100,27 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
         dx = drag[2]
         dv = drag[3]
       }
-      if (goal && dx * x < 0 && Math.abs(dx) > Math.abs(x) && Math.abs(v) < 0.95 && Math.abs(x) < 2.12)
+      if (
+        place === 'camp' &&
+        goal &&
+        dx * x < 0 &&
+        Math.abs(dx) > Math.abs(x) &&
+        Math.abs(v) < 0.95 &&
+        Math.abs(x) < 2.12
+      )
         dv = (v > 0 ? 1 : -1) * Math.abs(dx) * 1.8
       const d = Math.hypot(dx, dv),
         stride = Math.min(d, dt * 3.5)
       let a = x + (dx * stride) / (d || 1),
         b = v + (dv * stride) / (d || 1) / 1.9
       const r = Math.hypot(a, b * 1.9)
-      if (r < 1.74) {
+      if (place === 'camp' && r < 1.74) {
         a *= 1.74 / (r || 1)
         b *= 1.74 / (r || 1)
       }
       a = Math.max(-5.96, Math.min(5.96, a))
       b = Math.max(-1.82, Math.min(1.25, b))
-      if (a <= -5.95) location.hash = 'common'
+      if (a <= -5.95) location.hash = exit
       const moving = Math.hypot(a - x, b - v) > 0.001
       if (!moving || d < 0.05) goal = null
       x = a
@@ -106,11 +136,12 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
       offset = Math.max(-limit, Math.min(limit, offset + (follow - offset) * (1 - Math.exp(-8 * dt))))
       return {
         offset,
+        v,
         draw(ctx: CanvasRenderingContext2D, hero: Hero) {
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit
           const Y = (n: number) => canvas.height / 2 + (mid - n) * unit
-          party.update(x, v, pose, dx < 0, hero)
-          party.draw(ctx, X, Y, unit)
+          party?.update(x, v, pose, dx < 0, hero)
+          party?.draw(ctx, X, Y, unit)
           avatar(ctx, hero, pose, dx < 0, X(x), Y(v), unit * 1.1)
           ctx.save()
           ctx.translate(X(-5.43), Y(1.18))
@@ -125,13 +156,13 @@ export function campWalk(canvas: HTMLCanvasElement, active: () => boolean, first
           ctx.scale(0.01, 0.01)
           ctx.font = '26px Jua'
           ctx.textAlign = 'center'
-          ctx.fillText('← 중앙 광장', 0, 9)
+          ctx.fillText(place === 'xpost' ? '← 크리스마스역' : '← 중앙 광장', 0, 9, 145)
           ctx.restore()
         },
       }
     },
     close() {
-      party.close()
+      party?.close()
       for (const type of events) canvas.removeEventListener(type, pointer)
       window.removeEventListener('keydown', press)
       window.removeEventListener('keyup', up)

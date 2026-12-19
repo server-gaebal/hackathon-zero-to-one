@@ -5,7 +5,7 @@ import { art, type Hero } from './world'
 type Point = { x: number; v: number }
 const boundary = 7.45
 const gates = [
-  { x: -6.27, label: '← 우체국', route: 'post' },
+  { x: -6.27, label: '← 크리스마스역', route: 'post' },
   { x: 6.27, label: '모닥불 →', route: 'camp' },
 ]
 const residents = [
@@ -14,6 +14,11 @@ const residents = [
 ]
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 const tau = 2 * Math.PI
+const jets = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * tau) / 12
+  const sin = Math.sin(a), cos = Math.cos(a)
+  return { i, a, sin, cos, x: sin * 1.343, y: -cos * 0.61 - 0.027 }
+}).filter(({ x, y }) => Math.abs(x) >= 0.57 || y <= 0)
 const keys: Record<string, number[]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -62,7 +67,35 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
     const player = { x: 0, v: -0.68 }
     const pressed = new Set<string>()
     const prints: (Point & { time: number })[] = []
-    const flakes = Array.from({ length: 165 }, () => [Math.random(), Math.random(), Math.random()])
+    const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.79)
+    shadow.addColorStop(0, '#2b234eb0')
+    shadow.addColorStop(1, '#2b234e00')
+    const snow = [0.18, 0.55, 0.9].map((depth) => ({
+      depth,
+      flakes: Array.from({ length: 55 }, () => ({
+        x: Math.random(), y: Math.random(), speed: 14 + 36 * depth + Math.random() * 8,
+      })),
+    }))
+    let layerCount = 55
+    function snowfall(clock: number, foreground: boolean) {
+      for (const { depth, flakes } of snow) {
+        if ((depth > 0.8) !== foreground) continue
+        const radius = 1 + depth * depth * 2
+        const drift = 12 * depth * Math.sin(clock * 0.67)
+        ctx.fillStyle = '#fff'
+        ctx.globalAlpha = 0.33 + depth * 0.57
+        ctx.beginPath()
+        for (let i = 0; i < layerCount; i++) {
+          const flake = flakes[i]
+          const x = flake.x * (width + 40) - 20 + drift + 8 * Math.sin(flake.y * 12 + clock)
+          const y = (flake.y * (height + 6) + clock * flake.speed) % (height + 6) - 3
+          ctx.moveTo(x + radius, y)
+          ctx.arc(x, y, radius, 0, tau)
+        }
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    }
     let target: Point | null = null
     let drag: { x: number; y: number; active: boolean; dx: number; dy: number } | null = null
     let pose = 'front',
@@ -79,6 +112,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
     function resize() {
       width = node.clientWidth
       height = node.clientHeight
+      layerCount = clamp(Math.round(width * height / 16000), 20, 55)
       const dpr = Math.min(devicePixelRatio, 2, 2600 / width)
       node.width = width * dpr
       node.height = height * dpr
@@ -107,6 +141,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
       for (const gate of gates) {
         const x = X(gate.x),
           y = Y(signV)
+        if (x < -3 * size || x > width + 3 * size) continue
         ctx.fillStyle = '#794224'
         ctx.fillRect(x - size * 0.19, y, size * 0.38, 1.36 * unit)
         ctx.fillStyle = '#b87244'
@@ -118,8 +153,13 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
         ctx.roundRect(x - 2.91 * size, y - 1.01 * size, 5.82 * size, 2.02 * size, size * 0.5)
         ctx.fill()
         ctx.stroke()
+        ctx.fillStyle = '#eefaff'
+        ctx.beginPath()
+        ctx.roundRect(x - 2.67 * size, y - 1.23 * size, 5.34 * size, 0.4 * size, size * 0.2)
+        ctx.roundRect(x + 1.69 * size, y - size, 0.36 * size, 0.42 * size, size * 0.18)
+        ctx.fill()
         ctx.fillStyle = '#fffce9'
-        ctx.fillText(gate.label, x, y + size * 0.09)
+        ctx.fillText(gate.label, x, y + size * 0.09, size * 5.3)
       }
       ctx.restore()
     }
@@ -257,15 +297,14 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
       flip = dx < 0
     }
     function drawActor(id: string, p: Point, frame: string, mirror: boolean, scale: number, hop = 0) {
+      const x = X(p.x)
+      if (x < -1.2 * unit * scale || x > width + 1.2 * unit * scale) return
       const img = image(id + '-' + frame)
       const sprite = img.naturalWidth ? img : image(id + '-front')
       if (!sprite.naturalWidth) return
       ctx.save()
-      ctx.translate(X(p.x), Y(p.v))
+      ctx.translate(x, Y(p.v))
       ctx.scale(unit * scale, unit * scale * 0.31)
-      const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.79)
-      shadow.addColorStop(0, '#2b234eb0')
-      shadow.addColorStop(1, '#2b234e00')
       ctx.fillStyle = shadow
       ctx.fillRect(-0.8, -0.8, 1.6, 1.6)
       ctx.scale(mirror ? -1 : 1, 1 / 0.31)
@@ -301,16 +340,27 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
       ctx.fillText(s, 0, -font * 0.93, r * 2 - 14)
       ctx.restore()
     }
+    function sparkle(x: number, y: number, r: number) {
+      const inset = r * 0.16
+      ctx.beginPath()
+      ctx.moveTo(x + r, y)
+      ctx.lineTo(x + inset, y + inset)
+      ctx.lineTo(x, y + r)
+      ctx.lineTo(x - inset, y + inset)
+      ctx.lineTo(x - r, y)
+      ctx.lineTo(x - inset, y - inset)
+      ctx.lineTo(x, y - r)
+      ctx.lineTo(x + inset, y - inset)
+      ctx.fill()
+    }
     function water(clock: number) {
       ctx.save()
       ctx.translate(X(0), Y(2.05))
       ctx.scale(unit, -unit)
       // Follow the twelve rendered water jets in the 27-degree orthographic projection.
-      for (let i = 0; i < 12; i++) {
-        const a = (i * tau) / 12
-        const x = Math.sin(a) * 1.343,
-          y = -Math.cos(a) * 0.61 - 0.027
-        if (Math.abs(x) < 0.57 && y > 0) continue
+      ctx.strokeStyle = '#e3feff'
+      ctx.lineWidth = 0.019
+      for (const { i, a, sin, cos, x, y } of jets) {
         const d = (clock * 1.21 + i * 0.386) % 1
         const f = (clock * 1.64 + i * 0.412) % 1
         const radius = 0.77 + 0.563 * f
@@ -318,8 +368,8 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
         ctx.fillStyle = '#ffffffcd'
         ctx.beginPath()
         ctx.ellipse(
-          radius * Math.sin(a),
-          0.891 * z - 0.454 * radius * Math.cos(a) - 0.461,
+          radius * sin,
+          0.891 * z - 0.454 * radius * cos - 0.461,
           0.024,
           0.043,
           0,
@@ -327,20 +377,14 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
           tau,
         )
         ctx.fill()
-        ctx.strokeStyle = 'rgba(227,254,255,' + 0.87 * (1 - d) + ')'
-        ctx.lineWidth = 0.019
+        ctx.globalAlpha = 0.87 * (1 - d)
         ctx.beginPath()
         ctx.ellipse(x, y, 0.035 + 0.247 * d, 0.02 + 0.093 * d, 0, 0, tau)
         ctx.stroke()
+        ctx.globalAlpha = 1
         ctx.fillStyle = '#fcfff2'
         const glint = Math.max(0, Math.sin(clock * 3 + a)) ** 6 * 0.084
-        ctx.beginPath()
-        for (let j = 0; j < 8; j++) {
-          const angle = (j * tau) / 8,
-            r = j % 2 ? glint * 0.22 : glint
-          ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r)
-        }
-        ctx.fill()
+        if (glint > 0.006) sparkle(x, y, glint)
       }
       const age = t - coinAt
       if (age < 0.86 && !reduced.matches) {
@@ -356,6 +400,19 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
         ctx.strokeStyle = '#fff8cd'
         ctx.lineWidth = 0.032
         ctx.stroke()
+      } else if (age >= 0.86 && age < 1.86 && !reduced.matches) {
+        const f = age - 0.86
+        ctx.translate(0.82, 0)
+        ctx.globalAlpha = 1 - f * f
+        ctx.strokeStyle = '#ffeb9c'
+        ctx.lineWidth = 0.035
+        ctx.beginPath()
+        ctx.ellipse(0, 0, 0.12 + f * 0.72, 0.06 + f * 0.32, 0, 0, tau)
+        ctx.stroke()
+        ctx.fillStyle = '#fff2a3'
+        for (const { sin, cos } of jets) {
+          sparkle(sin * f, (1.9 + cos) * f - 1.4 * f * f, 0.11 * Math.sin(Math.PI * f))
+        }
       }
       ctx.restore()
     }
@@ -386,14 +443,17 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
         follow
       ctx.drawImage(scene, X(-12), Y(10), 24 * unit, 16 * unit)
       water(clock)
+      snowfall(clock, false)
       signs()
       while (prints.length && t - prints[0].time > 3) prints.shift()
       for (const p of prints) {
-        ctx.fillStyle = 'rgba(80,64,123,' + 0.29 * (1 - (t - p.time) / 3) + ')'
+        ctx.fillStyle = '#50407b'
+        ctx.globalAlpha = 0.29 * (1 - (t - p.time) / 3)
         ctx.beginPath()
         ctx.ellipse(X(p.x), Y(p.v), 0.1 * unit, 0.047 * unit, 0, 0, tau)
         ctx.fill()
       }
+      ctx.globalAlpha = 1
       const drawResidents = () =>
         residents.forEach((p, i) => {
           const hi = greeting === i && t - greetedAt < 3.4
@@ -417,20 +477,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
         pose !== 'front' && !reduced.matches ? 0.064 * Math.abs(Math.sin((stride * Math.PI) / 2)) : 0,
       )
       if (player.v > residents[0].v) drawResidents()
-      ctx.fillStyle = '#fff'
-      for (const [a, b, c] of flakes) {
-        ctx.globalAlpha = 0.33 + c * 0.57
-        ctx.beginPath()
-        ctx.arc(
-          a * width + 14 * Math.sin(b * 12 + clock),
-          (b * height + clock * (17 + 35 * c)) % height,
-          1 + c * c * 2,
-          0,
-          tau,
-        )
-        ctx.fill()
-      }
-      ctx.globalAlpha = 1
+      snowfall(clock, true)
       if (greeting >= 0 && t - greetedAt < 3.4) {
         const p = residents[greeting]
         bubble({ x: p.x, v: p.v + 2.18 }, p.lines[(count[greeting] - 1) % 2])
@@ -461,7 +508,7 @@ export function CommonSquare({ hero, paused }: { hero: Hero; paused: boolean }) 
       ref={canvas}
       tabIndex={0}
       className="v-scene"
-      aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 우체국, 오른쪽은 모닥불로 이어집니다."
+      aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 모닥불로 이어집니다."
     />
   )
 }

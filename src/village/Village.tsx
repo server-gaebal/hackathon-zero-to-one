@@ -3,9 +3,10 @@ import {
   Check,
   Flame,
   Trees,
-  Mail,
+  House,
   ChevronRight,
   Download,
+  Mail,
   MailOpen,
   Music2,
   Snowflake,
@@ -16,26 +17,38 @@ import {
 } from 'lucide-react'
 import { art, createWorld, type Action, type Game, type Hero } from './world'
 import { playWaltz } from './music'
-import { Journey, firstRide } from './RailwayIntro'
+import { Journey } from './RailwayIntro'
+import { Present, Share, TreatBox } from './TreatBox'
+import { flavors, sharedLetter, treats, type Letter, type Treat } from './treats'
+import { Ranking } from './Ranking'
 import { Campfire } from './Campfire'
 import { CommonSquare } from './CommonSquare'
+import { SnowGame } from './SnowGame'
+import { WinterMap } from './WinterMap'
 import './village.css'
+import './stations.css'
 
-const plazas = { post: '크리스마스 우체국', common: '중앙 광장', camp: '모닥불 광장' }
+const plazas = {
+  post: '크리스마스역',
+  xpost: 'X우체국',
+  camp: '모닥불 광장',
+  snow: '눈사람 들판',
+  common: '중앙 광장',
+}
 type Plaza = keyof typeof plazas
 function currentPlaza(): Plaza {
-  return location.hash === '#camp' ? 'camp' : location.hash === '#common' ? 'common' : 'post'
+  const id = location.hash.slice(1)
+  return id === 'xpost' || id === 'camp' || id === 'common' || id === 'snow' ? id : 'post'
 }
 
-type Panel = Action | 'write' | 'saved' | 'delete'
-type Letter = { kind: 'red' | 'green'; message: string }
+type Panel = Action | 'buildSnow' | 'write' | 'saved' | 'delete' | 'box' | 'received' | 'ranking'
 const letterTypes = { red: '전 연인(EX)에게', green: '새로운 인연에게' }
 const neighbours = {
   bunny: [
     '토끼 우체부 모모',
-    '다시 만나고 싶은 전 연인이 있다면 빨간 우체통에 편지를 넣어 봐.',
+    '전 연인에게 전하고 싶은 말이 있다면 X우체국으로 가 봐.',
     'letters',
-    '편지 쓰기',
+    'X우체국 가기',
   ],
   deer: [
     '아기 사슴 루루',
@@ -63,10 +76,24 @@ function read(key: string) {
     return null
   }
 }
-function storedLetter(): Letter | null {
+function firstArrival() {
+  if (location.hash || matchMedia('(prefers-reduced-motion: reduce)').matches) return false
   try {
-    const data = JSON.parse(read('letter') || 'null')
-    if ((data?.kind === 'green' || data?.kind === 'red') && typeof data.message === 'string') return data
+    return sessionStorage.getItem('post.christmasArrival') !== 'yes'
+  } catch {
+    return true
+  }
+}
+
+function storedLetter(key = 'letter'): Letter | null {
+  try {
+    const data = JSON.parse(read(key) || 'null')
+    if (
+      (data?.kind === 'green' || data?.kind === 'red') &&
+      typeof data.message === 'string' &&
+      (!data.gift || flavors.includes(data.gift))
+    )
+      return data
   } catch {
     return null
   }
@@ -75,8 +102,20 @@ function storedLetter(): Letter | null {
 function Clock() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 10000)
-    return () => clearInterval(timer)
+    let timer: number
+    function sync() {
+      clearTimeout(timer)
+      if (document.hidden) return
+      const current = new Date()
+      setNow(current)
+      timer = window.setTimeout(sync, 60000 - (current.getTime() % 60000))
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', sync)
+    }
   }, [])
   return (
     <div className="v-clock">
@@ -250,42 +289,78 @@ export function Village() {
     return () => window.removeEventListener('plaza-count', update)
   }, [])
   const [place, go] = useState(currentPlaza)
-  const [riding, ride] = useState(() => !location.hash && firstRide())
+  const [trip, travel] = useState<'arrival' | 'reunion' | null>(() =>
+    firstArrival() ? 'arrival' : null,
+  )
+  const riding = trip !== null
+  const isOffice = place === 'xpost'
+  function finishTrip() {
+    if (trip === 'arrival') {
+      try {
+        sessionStorage.setItem('post.christmasArrival', 'yes')
+      } catch {
+        /* Session storage is optional. */
+      }
+    }
+    travel(null)
+  }
+  // Let the train decode first, then warm the station before the doors open.
+  const [nearStation, prepareStation] = useState(false)
+  useEffect(() => {
+    if (trip !== 'arrival') return
+    const timer = window.setTimeout(() => prepareStation(true), 2800)
+    return () => clearTimeout(timer)
+  }, [trip])
+  const loadPost = place === 'post' && (trip !== 'arrival' || nearStation)
   useEffect(() => {
     function change() {
       go(currentPlaza())
-      open(null)
+      const incoming = sharedLetter(location.hash)
+      receive(incoming)
+      open(incoming ? 'received' : null)
       notify('')
-      ride(false)
+      selectGift(undefined)
+      travel(null)
     }
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
   }, [])
-  const [panel, open] = useState<Panel | null>(null)
+  const [received, receive] = useState(() => sharedLetter(location.hash))
+  const [panel, open] = useState<Panel | null>(received ? 'received' : null)
+  const [gift, selectGift] = useState<Treat>()
   const [failed, setFailed] = useState(false)
   const [music, musicOn] = useState(false)
   const [toast, notify] = useState('')
   const stop = useRef<(() => void) | null>(null)
-  const [letter, setLetter] = useState(storedLetter)
-  const [kind, setKind] = useState<Letter['kind']>('red')
+  const [letters, setLetters] = useState(() => {
+    const previous = storedLetter()
+    return {
+      red: storedLetter('xletter') ?? (previous?.kind === 'red' ? previous : null),
+      green: previous?.kind === 'green' ? previous : null,
+    }
+  })
+  const kind = isOffice ? 'red' : 'green'
+  const letter = letters[kind]
   const [draft, write] = useState({ red: '', green: '' })
   const [storageError, error] = useState(false)
   const game = useRef<Game>({
     hero,
     paused: false,
     act(action) {
+      if (action === 'train') {
+        travel('reunion')
+        return
+      }
       if (action === 'letters') {
-        if (localLetters) return visitPostbox()
-        setKind('red')
-        open('write')
+        location.hash = 'xpost'
         return
       }
       open(action)
     },
   })
   useEffect(() => {
-    if (place === 'post') return createWorld(canvas.current!, game.current, () => setFailed(true))
-  }, [place])
+    if (loadPost) return createWorld(canvas.current!, game.current, () => setFailed(true))
+  }, [loadPost])
   useEffect(() => {
     game.current.hero = hero
     game.current.paused = riding || panel !== null
@@ -305,32 +380,46 @@ export function Village() {
     musicOn(!music)
     if (!riding) canvas.current?.focus()
   }
-  function finish() {
-    ride(false)
-    try {
-      sessionStorage.setItem('post.arrived', 'yes')
-    } catch {
-      /* Private browsing */
-    }
-  }
   function save(value: Letter | null) {
     try {
-      if (value) localStorage.setItem('post.letter', JSON.stringify(value))
-      else localStorage.removeItem('post.letter')
-      setLetter(value)
-      write({ red: '', green: '' })
+      // Older versions stored both recipients in a single slot.
+      const previous = storedLetter()
+      if (previous?.kind === 'red') {
+        if (!storedLetter('xletter')) localStorage.setItem('post.xletter', JSON.stringify(previous))
+        localStorage.removeItem('post.letter')
+      }
+      const key = isOffice ? 'post.xletter' : 'post.letter'
+      if (value) localStorage.setItem(key, JSON.stringify(value))
+      else localStorage.removeItem(key)
+      setLetters({ ...letters, [kind]: value })
+      selectGift(undefined)
+      write({ ...draft, [kind]: '' })
       open(value ? 'saved' : 'inbox')
     } catch {
       error(true)
     }
   }
-  const close = () => open(null)
+  const close = () => {
+    if (panel === 'received')
+      history.replaceState(null, '', location.pathname + location.search + '#post')
+    open(null)
+  }
   const neighbour =
     panel && Object.hasOwn(neighbours, panel) ? neighbours[panel as keyof typeof neighbours] : null
   return (
     <main className="village" data-place={place}>
       {place === 'camp' ? (
-        <Campfire hero={hero} paused={riding || !!panel} />
+        <Campfire
+          hero={hero}
+          paused={riding || !!panel}
+          sound={music}
+          onBox={() => open('box')}
+          onRank={() => open('ranking')}
+        />
+      ) : isOffice ? (
+        <WinterMap key="xpost" hero={hero} paused={!!panel} onWrite={() => open('write')} />
+      ) : place === 'snow' ? (
+        <WinterMap key="snow" hero={hero} paused={!!panel} onBuild={() => open('buildSnow')} />
       ) : place === 'common' ? (
         <CommonSquare hero={hero} paused={riding || !!panel} />
       ) : (
@@ -338,10 +427,18 @@ export function Village() {
           className="v-scene"
           ref={canvas}
           tabIndex={0}
-          aria-label="눈 내리는 마을 광장. 방향키 또는 WASD로 걷고 E로 가까운 곳과 상호작용하세요."
+          aria-label="나만의 크리스마스역. 방향키 또는 WASD로 걷고 E로 가까운 곳과 상호작용하세요."
         />
       )}
-      {riding && <Journey hero={hero} finish={finish} music={music} onMusic={toggleMusic} />}
+      {riding && (
+        <Journey
+          hero={hero}
+          arrival={trip === 'arrival'}
+          finish={finishTrip}
+          music={music}
+          onMusic={toggleMusic}
+        />
+      )}
       <h1>
         <i aria-hidden="true">
           <b />
@@ -349,24 +446,31 @@ export function Village() {
         {plazas[place]}
       </h1>
       <div className="v-directions" role="navigation" aria-label="광장 이동">
-        {(['post', 'common', 'camp'] as const)
+        {(Object.keys(plazas) as Plaza[])
           .filter((id) => id !== place)
           .map((id) => (
             <a key={id} href={'#' + id}>
-              {id === 'post' ? <Mail /> : id === 'common' ? <Trees /> : <Flame />}
-              {id === 'post' ? '우체국' : plazas[id]}
+              {id === 'post' ? (
+                <House />
+              ) : id === 'xpost' ? (
+                <Mail />
+              ) : id === 'common' ? (
+                <Trees />
+              ) : id === 'snow' ? (
+                <Snowflake />
+              ) : (
+                <Flame />
+              )}
+              {plazas[id]}
             </a>
           ))}
       </div>
-      <nav aria-label="마을 메뉴">
-        <button
-          className="v-round"
-          title="열차 여행 다시 보기"
-          aria-label="열차 여행 다시 보기"
-          onClick={() => ride(true)}
-        >
-          <TrainFront />
+      {place === 'post' && (
+        <button className="v-train" onClick={() => travel('reunion')} aria-label="재회역행 열차 타기">
+          <TrainFront /> 재회역행 <ChevronRight />
         </button>
+      )}
+      <nav aria-label="마을 메뉴">
         <button
           className="v-round portrait"
           aria-label="캐릭터 선택"
@@ -392,19 +496,30 @@ export function Village() {
           ?
         </button>
       </nav>
-      {players > 0 && <div className="v-online">같은 광장 {players}명</div>}
-      {place !== 'camp' && (
+      {place !== 'post' && !isOffice && players > 0 && (
+        <div className="v-online">같은 광장 {players}명</div>
+      )}
+      {place !== 'camp' && place !== 'snow' && (
         <>
           <Clock />
           <div className="v-actions">
-            <button onClick={() => open('letters')}>
+            <button onClick={() => open(isOffice ? 'write' : 'letters')}>
               <Stamp />
-              편지 쓰기
+              {isOffice ? 'X에게 편지 쓰기' : '편지 쓰기'}
             </button>
-            <button onClick={() => open('wish')}>
-              <Stamp star />
-              소원 카드
-            </button>
+            {isOffice ? (
+              localLetters && (
+                <button onClick={visitPostbox}>
+                  <MailOpen />
+                  매칭 시연
+                </button>
+              )
+            ) : (
+              <button onClick={() => open('wish')}>
+                <Stamp star />
+                소원 카드
+              </button>
+            )}
           </div>
           <button className="v-bag" onClick={() => open('inbox')}>
             <MailOpen size={26} />내 편지{letter && <i />}
@@ -421,8 +536,39 @@ export function Village() {
           마을 다시 불러오기
         </button>
       )}
-      {panel && (
+      {panel === 'buildSnow' && <SnowGame onClose={close} />}
+      {panel && panel !== 'buildSnow' && (
         <Sheet key={panel} close={close}>
+          {panel === 'ranking' && (
+            <>
+              <h2 id="panel-title">마시멜로 굽기 랭킹</h2>
+              <Ranking game="camp" />
+            </>
+          )}
+          {panel === 'box' && (
+            <>
+              <h2 id="panel-title">내 선물 보관함</h2>
+              <TreatBox
+                choose={(id) => {
+                  selectGift(id)
+                  open('write')
+                }}
+              />
+              <button className="v-back" onClick={() => open('inbox')}>
+                내 편지
+              </button>
+            </>
+          )}
+          {panel === 'received' && received?.gift && (
+            <>
+              <h2 id="panel-title">선물 편지가 도착했어요!</h2>
+              <p className="v-letter">{received.message}</p>
+              <Present key={location.hash} id={received.gift} />
+              <button className="v-back" onClick={close}>
+                마을 둘러보기
+              </button>
+            </>
+          )}
           {panel === 'wardrobe' && (
             <>
               <h2 id="panel-title">누구와 산책할까?</h2>
@@ -457,11 +603,14 @@ export function Village() {
                 만난 친구를 누르면 말을 걸 수 있어.
               </p>
               <p>
-                빨간 우체통은 전 연인(EX)에게 편지를 쓰는 곳이야. 중앙 광장에서 친구들과 인사하고 모닥불
-                광장에서는 마시멜로를 구워 봐.
+                크리스마스역과 X우체국은 너만의 공간이야. X우체국에서 전 연인에게 편지를 쓰거나 역 문을
+                눌러 재회역행 열차를 타 봐. 중앙 광장과 눈사람 들판, 모닥불 광장에서는 친구들과 함께 걸을
+                수 있어.
               </p>
               {location.protocol !== 'file:' && (
-                <p><a href="/privacy.html">개인정보 처리방침</a> · <a href="/terms.html">이용약관</a></p>
+                <p>
+                  <a href="/privacy.html">개인정보 처리방침</a> · <a href="/terms.html">이용약관</a>
+                </p>
               )}
               <button className="v-primary" onClick={close}>
                 산책 계속하기
@@ -481,7 +630,8 @@ export function Village() {
                   if (neighbour[2] === 'warm') {
                     notify('따끈한 코코아를 마셨어요!')
                     close()
-                  } else open(neighbour[2])
+                  } else if (neighbour[2] === 'letters') location.hash = 'xpost'
+                  else open(neighbour[2])
                 }}
               >
                 {neighbour[3]}
@@ -502,21 +652,19 @@ export function Village() {
                   className={'v-choice ' + id}
                   key={id}
                   onClick={() => {
-                    if (localLetters && id === 'red') return visitPostbox()
-                    setKind(id)
-                    open('write')
+                    if (id === 'red') location.hash = 'xpost'
+                    else open('write')
                   }}
                 >
                   <Stamp />
-                  {letterTypes[id]}
+                  {id === 'red' ? '전 연인에게 · X우체국 가기' : letterTypes[id]}
                   <ChevronRight />
                 </button>
               ))}
-              <p className="v-note">
-                {localLetters
-                  ? '빨간 편지는 로컬에서 가상 상대와 매칭하고, 초록 편지는 이 브라우저에만 보관해요.'
-                  : '편지는 이 브라우저에만 보관돼요. 실제로 발송되거나 매칭에 쓰이지 않아요.'}
-              </p>
+              <button className="v-back" onClick={() => open('box')}>
+                마시멜로 선물 편지 쓰기
+              </button>
+              <p className="v-note">전 연인에게 쓰는 편지는 X우체국에서 따로 보관해요.</p>
             </>
           )}
           {panel === 'write' && (
@@ -533,21 +681,33 @@ export function Village() {
                     : '전하고 싶은 이야기를 적어 봐.'
                 }
               />
+              <details open={!!gift}>
+                <summary>
+                  {gift ? treats[gift].name + ' 동봉 · 변경하기' : '마시멜로 선물 동봉하기'}
+                </summary>
+                <TreatBox selected={gift} choose={(id) => selectGift(gift === id ? undefined : id)} />
+                {gift && (
+                  <button className="v-back" onClick={() => selectGift(undefined)}>
+                    선물 빼기
+                  </button>
+                )}
+              </details>
               <p className="v-note">
                 {letter
                   ? '봉인하면 이 브라우저에 보관 중인 편지 한 통을 덮어써요.'
-                  : '이 브라우저에만 저장되고 전송되지 않아요.'}{' '}
+                  : '이 브라우저에 저장돼요.'}{' '}
+                {gift && '공유 링크를 받은 사람은 누구나 편지를 읽을 수 있어요. '}
                 실제 개인정보는 적지 마세요. {draft[kind].length}/240
               </p>
               <button
                 className="v-primary"
                 disabled={!draft[kind].trim()}
-                onClick={() => save({ kind, message: draft[kind].trim() })}
+                onClick={() => save({ kind, message: draft[kind].trim(), gift })}
               >
                 {letter ? '기존 편지 덮어쓰기' : '편지 봉인하기'}
               </button>
-              <button className="v-back" onClick={() => open('letters')}>
-                이전
+              <button className="v-back" onClick={() => (isOffice ? close() : open('letters'))}>
+                {isOffice ? 'X우체국으로 돌아가기' : '이전'}
               </button>
             </>
           )}
@@ -555,6 +715,7 @@ export function Village() {
             <>
               <h2 id="panel-title">편지를 봉인했어!</h2>
               <p>네 편지는 이 브라우저의 ‘내 편지’에서 언제든 다시 읽을 수 있어.</p>
+              {letter && <Share letter={letter} />}
               <button className="v-primary" onClick={() => open('inbox')}>
                 내 편지 확인
               </button>
@@ -562,21 +723,28 @@ export function Village() {
           )}
           {panel === 'inbox' && (
             <>
-              <h2 id="panel-title">내 편지</h2>
-              {location.protocol !== 'file:' && (
+              <h2 id="panel-title">{isOffice ? 'X에게 쓴 편지' : '내 편지'}</h2>
+              {!isOffice && location.protocol !== 'file:' && (
                 <button className="v-choice green" onClick={() => location.assign('?mailbox')}>
                   <MailOpen /> Google 편지함 데모 <ChevronRight />
                 </button>
               )}
-              {localLetters && (
-                <button className="v-choice red" onClick={visitPostbox}>
-                  <Stamp /> EX 우체통 열기 <ChevronRight />
+              {!isOffice && (
+                <button
+                  className="v-choice red"
+                  onClick={() => {
+                    location.hash = 'xpost'
+                  }}
+                >
+                  <Stamp /> X우체국 가기 <ChevronRight />
                 </button>
               )}
               {letter ? (
                 <>
                   <strong>{letterTypes[letter.kind]}</strong>
                   <p className="v-letter">{letter.message}</p>
+                  {letter.gift && <Present id={letter.gift} />}
+                  <Share letter={letter} />
                   <button className="v-back" onClick={() => open('delete')}>
                     <Trash2 size={18} />
                     편지 삭제
@@ -584,12 +752,8 @@ export function Village() {
                 </>
               ) : (
                 <>
-                  <p>
-                    {localLetters
-                      ? '이 브라우저에 보관한 초록 편지는 없어.'
-                      : '아직 이곳에 보관한 편지가 없어.'}
-                  </p>
-                  <button className="v-primary" onClick={() => open('letters')}>
+                  <p>아직 이곳에 보관한 편지가 없어.</p>
+                  <button className="v-primary" onClick={() => open(isOffice ? 'write' : 'letters')}>
                     편지 쓰기
                   </button>
                 </>

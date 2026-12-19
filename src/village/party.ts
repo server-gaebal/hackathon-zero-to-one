@@ -1,7 +1,14 @@
 import { art, type Hero } from './world'
 
-type Place = 'camp' | 'post' | 'common'
+type Place = 'camp' | 'snow' | 'common'
 type Guest = { id: string; x: number; v: number; pose: string; flip: boolean; hero: Hero }
+type RemoteGuest = Guest & {
+  u: number
+  w: number
+  offset: number
+  seen: number
+  label: string
+}
 const sprites = new Map<string, HTMLImageElement>()
 export function avatar(
   ctx: CanvasRenderingContext2D,
@@ -39,24 +46,31 @@ export function createParty(place: Place) {
     ended = false,
     retry = 0,
     delay = 1000,
-    last = 0,
+    last = -Infinity,
     drawn = 0,
     sent = '',
-    state = ''
-  const guests = new Map<string, Guest & { u: number; w: number }>()
-  function signal(count: number) {
+    dirty = false,
+    count = 0,
+    snapshot = 0
+  let local: Omit<Guest, 'id'> | undefined
+  const guests = new Map<string, RemoteGuest>()
+  function signal(next: number) {
+    if (next === count) return
+    count = next
     window.dispatchEvent(new CustomEvent('plaza-count', { detail: count }))
   }
   function flush() {
-    if (
-      socket?.readyState === WebSocket.OPEN &&
-      state &&
-      state !== sent &&
-      socket.bufferedAmount < 2048
-    ) {
-      socket.send(state)
-      sent = state
-    }
+    if (ended || !dirty || !local || socket?.readyState !== WebSocket.OPEN) return
+    const now = performance.now()
+    if (now - last < 80) return
+    last = now
+    // Retain the latest pose until the socket drains, without queueing stale frames.
+    if (socket.bufferedAmount >= 2048) return
+    const { x, v, pose, flip, hero } = local
+    const state = JSON.stringify({ place, x: +x.toFixed(3), v: +v.toFixed(3), pose, flip, hero })
+    if (state !== sent) socket.send(state)
+    sent = state
+    dirty = false
   }
   function connect() {
     if (ended || !location.protocol.startsWith('http')) return
@@ -65,17 +79,31 @@ export function createParty(place: Place) {
     )
     socket.onopen = () => {
       sent = ''
+      last = -Infinity
+      dirty = true
       flush()
     }
     socket.onmessage = (e) => {
       if (ended) return
       const rows: Guest[] = JSON.parse(e.data)
-      const keep = new Set(rows.map((r) => r.id))
-      for (const id of guests.keys()) if (!keep.has(id)) guests.delete(id)
+      snapshot++
       for (const row of rows) {
         const prev = guests.get(row.id)
-        guests.set(row.id, { ...row, u: prev?.u ?? row.x, w: prev?.w ?? row.v })
+        if (prev) {
+          Object.assign(prev, row)
+          prev.seen = snapshot
+        } else {
+          guests.set(row.id, {
+            ...row,
+            u: row.x,
+            w: row.v,
+            offset: 0,
+            seen: snapshot,
+            label: '친구 ' + row.id.slice(0, 2).toUpperCase(),
+          })
+        }
       }
+      for (const [id, guest] of guests) if (guest.seen !== snapshot) guests.delete(id)
       signal(1 + guests.size)
       delay = 1000
     }
@@ -88,17 +116,36 @@ export function createParty(place: Place) {
     }
   }
   retry = window.setTimeout(connect, 0)
-  let ownX = 0,
-    ownV = 0
   return {
     update(x: number, v: number, pose: string, flip: boolean, hero: Hero) {
-      ownX = x
-      ownV = v
-      const now = performance.now()
-      if (now - last < 80 && state) return
-      last = now
-      state = JSON.stringify({ place, x: +x.toFixed(3), v: +v.toFixed(3), pose, flip, hero })
+      if (!local) {
+        local = { x, v, pose, flip, hero }
+        dirty = true
+      } else if (
+        local.x !== x ||
+        local.v !== v ||
+        local.pose !== pose ||
+        local.flip !== flip ||
+        local.hero !== hero
+      ) {
+        local.x = x
+        local.v = v
+        local.pose = pose
+        local.flip = flip
+        local.hero = hero
+        dirty = true
+      }
       flush()
+    },
+    drawPhotoGuests(ctx: CanvasRenderingContext2D) {
+      if (!guests.size) return
+      const { width, height } = ctx.canvas
+      const group = Array.from(guests.values()).slice(0, 8)
+      const unit = Math.min(height * .068, width / (group.length * 2.4))
+      group.forEach((guest, i) => {
+        const x = width / 2 + (i - (group.length - 1) / 2) * unit * 2.2
+        avatar(ctx, guest.hero, 'front', x > width / 2, x, height - unit * .36, unit)
+      })
     },
     draw(
       ctx: CanvasRenderingContext2D,
@@ -106,12 +153,16 @@ export function createParty(place: Place) {
       Y: (v: number) => number,
       unit: number,
     ) {
+      if (!local || !guests.size) return
       const now = performance.now(),
         k = 1 - Math.exp(-(now - drawn) / 78)
       drawn = now
       for (const guest of guests.values()) {
-        const overlap = Math.hypot(ownX - guest.x, ownV - guest.v) < 0.45
-        guest.u += ((overlap ? guest.x + (guest.x > 0 ? -1 : 1) * 1.21 : guest.x) - guest.u) * k
+        // Keep the same side while walking together across the plaza center.
+        const distance2 = (local.x - guest.x) ** 2 + (local.v - guest.v) ** 2
+        if (!guest.offset && distance2 < 0.45 ** 2) guest.offset = guest.x > 0 ? -1.21 : 1.21
+        if (distance2 > 0.6 ** 2) guest.offset = 0
+        guest.u += (guest.x + guest.offset - guest.u) * k
         guest.w += (guest.v - guest.w) * k
         const x = X(guest.u),
           y = Y(guest.w)
@@ -127,7 +178,7 @@ export function createParty(place: Place) {
         ctx.roundRect(-size * 2, -size * 0.75, 4 * size, 1.5 * size, size)
         ctx.fill()
         ctx.fillStyle = '#fff6d6'
-        ctx.fillText('친구 ' + guest.id.slice(0, 2).toUpperCase(), 0, 1)
+        ctx.fillText(guest.label, 0, 1)
         ctx.restore()
       }
     },

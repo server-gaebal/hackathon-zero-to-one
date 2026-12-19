@@ -18,6 +18,8 @@ describe('plaza', () => {
     ).toEqual({ ...base, pose: 'walk1' })
     for (const bad of [
       { place: 'unknown' },
+      { place: 'post' },
+      { place: 'xpost' },
       { hero: 'deer' },
       { pose: 'walk9' },
       { pose: '../x' },
@@ -44,14 +46,23 @@ describe('plaza', () => {
     }
     const receive = async (socket: WebSocket) =>
       JSON.parse((await once(socket, 'message'))[0].toString())
+    const home = await connect()
+    const rejected = once(home, 'close')
+    home.send(JSON.stringify({ ...base, place: 'post' }))
+    expect((await rejected)[0]).toBe(1008)
+
     const a = await connect()
     const b = await connect()
     const c = await connect()
+    const d = await connect()
     const camp = { ...base, place: 'camp' }
+    const snow = { ...base, place: 'snow' }
     a.send(JSON.stringify(base))
     expect(await receive(a)).toEqual([])
     c.send(JSON.stringify(camp))
     expect(await receive(c)).toEqual([])
+    d.send(JSON.stringify(snow))
+    expect(await receive(d)).toEqual([])
     const joined = Promise.all([receive(a), receive(b)])
     b.send(JSON.stringify({ ...base, id: 'fake' }))
     const [first, second] = await joined
@@ -63,13 +74,33 @@ describe('plaza', () => {
     expect(await moved).toEqual([[{ ...first[0], x: 4 }], second])
     const switched = Promise.all([receive(a), receive(b), receive(c)])
     b.send(JSON.stringify(camp))
-    expect(await switched).toEqual([
+    const switchedViews = await switched
+    expect(switchedViews).toEqual([
       [],
       [{ ...camp, id: expect.any(String) }],
       [{ ...camp, id: first[0].id }],
     ])
+    const reunited = Promise.all([receive(a), receive(b), receive(c)])
+    a.send(JSON.stringify({ ...camp, x: -1 }))
+    const views = await reunited
+    expect(views.map(rows => rows.map((row: { hero: string; x: number }) => row.x))).toEqual([
+      [0, 0], [-1, 0], [-1, 0],
+    ])
+    expect(views[1][1].id).toBe(switchedViews[1][0].id)
+    expect(views[2][1].id).toBe(first[0].id)
+    const separated = Promise.all([receive(a), receive(b), receive(c)])
+    a.send(JSON.stringify(base))
+    await separated
     const removed = receive(c)
     b.close()
     expect(await removed).toEqual([])
+
+    // Neither the common room nor the camp should be present in the snow field.
+    const snowViews = Promise.all([receive(c), receive(d)])
+    c.send(JSON.stringify({ ...snow, x: 2 }))
+    expect(await snowViews).toEqual([
+      [{ ...snow, id: expect.any(String) }],
+      [{ ...snow, x: 2, id: switchedViews[1][0].id }],
+    ])
   })
 })

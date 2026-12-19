@@ -1,0 +1,89 @@
+.village .v-train {
+  right: var(--edge);
+  top: calc(var(--edge) + clamp(76px, 6.1vw, 111px));
+  height: 44px;
+  padding: 0 10px 0 16px;
+  background: linear-gradient(#338163, #16523f);
+  color: #fff6d6;
+  font-size: 19px;
+  border: 2px solid #fff6d6;
+  border-radius: 24px;
+  box-shadow:
+    0 3px #123e33,
+    0 7px 14px #30263840;
+}
+.v-train svg {
+  width: 21px;
+}
+.v-directions a[href='#snow'] svg {
+  color: #33759e;
+}
+@media (max-width: 760px), (max-height: 560px) {
+  .village .v-train {
+    top: 77px;
+    right: 12px;
+    font-size: 16px;
+    height: 36px;
+    padding: 0 6px 0 11px;
+  }
+  .v-train svg {
+    width: 17px;
+  }
+}
+@media (max-width: 575px) {
+  .village .v-directions {
+    right: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .village .v-directions a {
+    padding: 0 3px;
+    font-size: clamp(12px, 3.4vw, 16px);
+    justify-content: center;
+    white-space: nowrap;
+    gap: 3px;
+  }
+  .village .v-train,
+  .village .v-online {
+    top: 125px;
+  }
+}
+@media (max-width: 420px) {
+  .village .v-directions svg {
+    display: none;
+  }
+}
+@media (max-height: 470px) and (min-width: 476px) {
+  .village .v-directions {
+    flex-direction: row;
+  }
+}
+
+.v-directions a[href='#xpost'] {
+  color: #972a2e;
+  background: #fff0df;
+}
+.v-directions a[href='#xpost'] svg {
+  color: #b83532;
+}
+@media (max-width: 390px) {
+  .village .v-directions {
+    gap: 4px;
+  }
+  .village[data-place='xpost'] .v-actions button {
+    font-size: 16px;
+  }
+}
+/* Keep the cabin sign clear when the map fills a wide display. */
+@media (min-width: 576px) {
+  .village[data-place='xpost'] .v-directions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+@media (min-width: 576px) and (max-height: 420px) {
+  .village[data-place='xpost'] .v-directions a {
+    height: 30px;
+    font-size: 14px;
+  }
+}

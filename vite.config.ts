@@ -1,3 +1,4 @@
+import { scores } from './api/scores'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -9,10 +10,12 @@ export default defineConfig({
     react(),
     {
       name: 'plaza-websocket',
-      configureServer({ httpServer }) {
+      configureServer({ httpServer, middlewares }) {
+        middlewares.use('/api/scores', scores)
         if (httpServer) attachPlaza(httpServer)
       },
-      configurePreviewServer({ httpServer }) {
+      configurePreviewServer({ httpServer, middlewares }) {
+        middlewares.use('/api/scores', scores)
         attachPlaza(httpServer)
       },
     },
