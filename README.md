@@ -2,9 +2,9 @@
 
 ## 크리스마스 기억 편지 시연
 
-`npm ci` 후 `npm run dev`로 실행합니다. 마을에서 **내 편지 → Google 편지함 데모**를 누르거나 `/?mailbox`로 접속합니다. 한 명의 테스터가 가상 참여자 A와 B를 번갈아 조작합니다. Google 계정 가입은 실제로 진행됩니다. 봉인한 편지는 내 Google 계정에 저장됩니다. 로그인 상태에서 다시 접속하면 편지가 자동으로 열립니다. 로그아웃했거나 기기를 바꿨다면 홈에서 **Google로 내 편지 찾기**를 누르세요.
+`npm ci` 후 `npm run dev`로 실행합니다. 마을에서 **내 편지 → Google 편지함 데모**를 누르거나 `/?mailbox`로 접속합니다. 한 명의 테스터가 가상 참여자 A와 B를 번갈아 조작합니다. Google 계정 가입은 실제로 진행됩니다. 봉인한 편지 요약은 로그인한 계정의 Supabase 편지함에 저장됩니다. 로그인 상태에서 다시 접속하면 편지가 자동으로 열립니다. 로그아웃했거나 기기를 바꿨다면 홈에서 **Google로 내 편지 찾기**를 누르세요.
 
-1. A로 **기억 남기기**를 선택하고 성인 확인 후 첫 질문에서 **예시 입력**을 누릅니다. 일곱 답변을 검토하고 두 가지 동의에 체크합니다. Google 가입 버튼을 누르고 새 창에서 인증하면 편지가 봉인됩니다. 기존 회원은 같은 버튼으로 로그인합니다.
+1. A로 **기억 남기기**를 선택하고 성인 확인 후 첫 질문에서 **예시 입력**을 누릅니다. 여섯 답변을 검토하고 두 가지 동의에 체크합니다. Google 가입 버튼을 누르고 새 창에서 인증하면 편지가 봉인됩니다. 기존 회원은 같은 버튼으로 로그인합니다.
 2. **B로 전환하기**를 눌러 B의 예시로 같은 과정을 진행합니다. **데모 결과 공개하기**와 **편지 개봉하기**를 누릅니다.
 3. B가 대화를 원해도 아직 메시지를 보낼 수 없습니다. 상단 A 버튼으로 바꿔 편지를 열고 동의하면 문장 선택형 대화가 열립니다. 차단 후 B로 전환해 양쪽 모두 닫혔는지 확인합니다.
 4. 홈에서 **소원 카드 만들기**를 선택하면 기억 등록 없이 PNG를 저장하거나 공유할 수 있습니다.
@@ -14,9 +14,18 @@
 - 실제 개인정보는 입력하지 마세요. Supabase의 계정별 데모 편지함에 마스킹한 이름, 장소 유형, 봉인 시각, 답변 비교값, 데모 연결 상태와 선택한 대화 문장 코드를 저장합니다. 질문 답변 원문은 저장하지 않으며 다시 표시할 수 없습니다.
 - A와 B는 같은 계정 안에서만 비교합니다. 같은 역할로 다시 봉인하면 기존 편지를 보여 줍니다. 편지 철회는 해당 편지, 비교값과 연결된 대화를 지웁니다. 로그아웃은 서버에 저장된 편지를 지우지 않습니다.
 - 이전 탭 전용 버전에서 작성한 편지는 이관할 수 없습니다. 기존 가입자도 저장된 편지가 없다면 처음 한 번은 다시 작성해야 합니다.
-- 시연용 공개 기준은 2026년 12월 25일 0시 KST입니다. 두 편지를 모두 봉인하면 데모 버튼으로 일찍 공개할 수 있습니다. 생일 모름은 데모에서만 허용합니다. 운영 전에는 [서버 계약](supabase/README.md)과 실제 일정을 확인하세요.
+- 시연용 공개 기준은 2026년 12월 25일 0시 KST입니다. 두 편지를 모두 봉인하면 데모 버튼으로 일찍 공개할 수 있습니다. 생일은 입력받지 않습니다. 운영 전에는 [서버 계약](supabase/README.md)과 실제 일정을 확인하세요.
 - `src/christmas/Christmas.tsx`의 `features`에서 기억 등록, 소원 카드, 프리미엄 엽서 미리보기를 각각 전환합니다. 프리미엄은 기본 숨김이며 결제는 없습니다.
-- `theme.css`의 `.backdrop`과 BG01~BG05 선택자에서 배경을 바꿉니다. `Guide.tsx`의 `clips`에 모션 ID별 영상 경로를 넣습니다. 영상이 없거나 동작 줄이기를 설정하면 새 일러스트가 표시됩니다. `Questions.tsx`는 질문 7개의 공통 폼입니다.
+- `theme.css`의 `.backdrop`과 BG01~BG05 선택자에서 배경을 바꿉니다. `Guide.tsx`의 `clips`에 모션 ID별 영상 경로를 넣습니다. 영상이 없거나 동작 줄이기를 설정하면 새 일러스트가 표시됩니다. `Questions.tsx`는 질문 6개의 공통 폼입니다.
+
+### 시연 방법과 개인정보
+
+마을은 기존 한국어 화면을 사용합니다. 마을에서 쓴 일반 편지는 이 기기에서 **내 편지 → 편지 삭제**로 지웁니다. 아래 안내는 별도의 Google 편지함에 적용됩니다. 개발용 빨간 편지 실험은 [로컬 시연 안내](supabase/rehearsal/README.md)를 참조하세요.
+
+- 한국어, 영어, 일본어 중 홈에서 선택합니다. 링크에 `?mailbox&lang=en`, `?mailbox&lang=ja`, `?mailbox&lang=ko`를 붙여 해당 언어로 바로 열 수 있습니다.
+- [처리방침](public/privacy.html)과 [이용약관](public/terms.html)의 현재 버전은 2026-12-19입니다. 계정은 탈퇴할 때까지 유지됩니다. 기본 데모 편지함은 첫 봉인부터 30일 뒤 만료되며 매시간 정리합니다. 화면 아래 **회원 탈퇴**로 계정과 연결된 기록을 삭제할 수 있습니다.
+- 별도 테스트 프로젝트에서만 `VITE_MEMORY_MODE=paired npm run dev`로 두 계정 시연을 실행합니다. [서버 실습 일정](supabase/README.md#개발용-검증)을 먼저 등록하고 두 브라우저 프로필에 서로 다른 계정으로 접속합니다. 공개 Vercel 환경에는 이 값을 설정하지 않습니다.
+- 실명이나 실제 관계를 입력하지 마세요. 두 계정 시연에서만 봉인 시 입력을 서버에서 비교값으로 변환합니다. 실제 사용자 접수 전 처리 근거, 운영자 연락처, 국외 처리와 보관 정책을 확정해야 합니다.
 
 ### Google 가입 설정
 
@@ -29,11 +38,11 @@
 
 [팀 작업 시작하기 · 브랜치와 PR 안내](CONTRIBUTING.md)
 
-## 빨간 편지 백엔드
+## 빨간 편지 로컬 실험
 
-- [프론트 연동과 매칭 규칙](supabase/README.md) — 봉인 입력 예시, 점수, 동의와 대화 상태
-- [DB 설계서와 ERD](supabase/SCHEMA.md) — 테이블, 컬럼, 접근 권한, 후보 판정과 삭제 범위
-- [배포와 운영 가이드](supabase/OPERATIONS.md) — 마이그레이션, 1,000명 검증, 배정과 만료 정리
+- [기존 입력과 점수 규칙](supabase/rehearsal/API.md)
+- [DB 설계서와 ERD](supabase/SCHEMA.md)
+- [로컬 배정과 1,000명 검증](supabase/OPERATIONS.md)
 
 ## Bootstrap
 
@@ -84,7 +93,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY
 
 Never put a service-role key or another privileged credential in `VITE_*`: Vite includes those values in the browser build. A publishable key is safe to distribute only when Row Level Security (RLS) policies limit every table and operation to the intended audience. Review your schema and RLS policies before any public deployment.
 
-The default migration is deliberately open for a disposable demo: any internet user can read and add demo rows, which can consume your project quota. Before retaining the project after the event, replace the demo policies or pause/delete the project. Never use the starter table for sensitive data.
+The first migration created a public sample board. Migration `20261219100000_privacy.sql` revokes all browser access to `demo_entries`, including column-level insert grants. Apply every migration in order. Run `supabase/checks/privacy.sql` on a test database to verify the grants.
 
 ## Run locally
 
@@ -96,7 +105,9 @@ npm run build
 npm run preview
 ```
 
-## Publish to GitHub Pages
+## GitHub Pages for other forks only
+
+Merry Post deploys to Vercel from main. Leave the Pages workflow disabled for this repository.
 
 Authenticate the GitHub CLI, then configure Pages and the two public repository variables:
 

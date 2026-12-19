@@ -8,7 +8,7 @@ declare
   claims jsonb := jsonb_build_object('sub',account,'app_metadata',jsonb_build_object('provider','google'));
   a jsonb := jsonb_build_object('owner',account,'actor','A');
   b jsonb := a || '{"actor":"B"}';
-  seal jsonb := jsonb_build_object('action','seal','self','김**','partner','이**','place','cafe',
+  seal jsonb := jsonb_build_object('action','seal','consentVersion','2026-12-19','self','김**','partner','이**','place','cafe',
     'fingerprint',repeat('a',64),'adult',true,'processing',true,'reconnect',true);
   letter jsonb;
   release_pair jsonb;

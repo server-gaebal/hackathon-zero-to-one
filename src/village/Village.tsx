@@ -502,6 +502,9 @@ export function Village() {
                 역 문을 눌러 재회역행 열차를 타 봐. 중앙 광장과 눈사람 들판, 모닥불 광장에서는
                 친구들과 함께 걸을 수 있어.
               </p>
+              {location.protocol !== 'file:' && (
+                <p><a href="/privacy.html">개인정보 처리방침</a> · <a href="/terms.html">이용약관</a></p>
+              )}
               <button className="v-primary" onClick={close}>
                 산책 계속하기
               </button>
@@ -531,6 +534,11 @@ export function Village() {
           {panel === 'letters' && (
             <>
               <h2 id="panel-title">누구에게 쓸까?</h2>
+              {location.protocol !== 'file:' && (
+                <button className="v-choice green" onClick={() => location.assign('?mailbox')}>
+                  <MailOpen /> Google 편지함 데모 <ChevronRight />
+                </button>
+              )}
               {(['red', 'green'] as const).map((id) => (
                 <button
                   className={'v-choice ' + id}
@@ -576,8 +584,9 @@ export function Village() {
               <p className="v-note">
                 {letter
                   ? '봉인하면 이 브라우저에 보관 중인 편지 한 통을 덮어써요.'
-                  : '이 브라우저에 저장돼요. 선물 편지는 봉인 후 링크로 공유할 수 있어요.'}{' '}
-                {draft[kind].length}/240
+                  : '이 브라우저에 저장돼요.'}{' '}
+                {gift && '공유 링크를 받은 사람은 누구나 편지를 읽을 수 있어요. '}
+                실제 개인정보는 적지 마세요. {draft[kind].length}/240
               </p>
               <button
                 className="v-primary"

@@ -1,3 +1,5 @@
+import { Account } from './Account'
+import { changeLanguage, locale, t } from './locale'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { CalendarDays, CircleHelp, Copy, Mail, Send, Sparkles, X } from 'lucide-react'
 import { Guide } from './Guide'
@@ -6,8 +8,10 @@ import { Room } from './Room'
 import { Wish } from './Wish'
 import { changeLetter, readMailbox, requestRoom, sealLetter, type Actor, type Mailbox } from './demo'
 import { cancelGoogle, currentGoogleUser, onAccountChange, requireGoogle, signOutGoogle } from './google'
+import { deletePaired, readPaired, readSeason, requestPaired, sealPaired, type Season } from './pairing'
 import postbox from './postbox.svg'
 
+const paired = import.meta.env.VITE_MEMORY_MODE === 'paired'
 const features = { memory: true, wish: true, premium: false }
 const opening = Date.parse('2026-12-25T00:00:00+09:00')
 const publicUrl = location.origin + location.pathname + '?mailbox'
@@ -26,11 +30,11 @@ function Countdown() {
   const left = Math.max(0, Math.ceil((opening - now) / 1000))
   const time = [Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
   return <p className="timer" role="timer">{left
-    ? Math.floor(left / 86400) + '일 ' + time.map(n => String(n).padStart(2, '0')).join(':')
-    : '공개 시간이 됐어요'}</p>
+    ? Math.floor(left / 86400) + t('일 ', 'd ', '日 ') + time.map(n => String(n).padStart(2, '0')).join(':')
+    : t('공개 시간이 됐어요', 'It’s time to open your letter', '公開時間になりました')}</p>
 }
 
-const dateFormat = new Intl.DateTimeFormat('ko-KR', {
+const dateFormat = new Intl.DateTimeFormat(locale, {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   hourCycle: 'h23', timeZone: 'Asia/Seoul',
 })
@@ -45,6 +49,8 @@ function PostOffice({ reset }: { reset: () => void }) {
   const [actor, setActor] = useState<Actor>('A')
   const [owner, setOwner] = useState<string | null>(null)
   const [mailbox, setMailbox] = useState<Mailbox>()
+  const [season, setSeason] = useState<Season>()
+  const accepting = !paired || season?.state === 'collecting'
   const [adult, setAdult] = useState(false)
   const [operation, setOperation] = useState<'load' | 'login' | 'seal' | 'logout' | 'change' | null>('load')
   const busy = operation !== null
@@ -67,15 +73,22 @@ function PostOffice({ reset }: { reset: () => void }) {
     async function load() {
       try {
         const id = await currentGoogleUser()
-        if (!active || !id) return
+        if (!active) return
         setOwner(id)
-        const box = await readMailbox(id, 'A')
+        if (paired) {
+          const schedule = await readSeason()
+          if (!active) return
+          setSeason(schedule)
+          if (schedule.state === 'expired' || schedule.state === 'disabled') return
+        }
+        if (!id) return
+        const box = paired ? await readPaired(id) : await readMailbox(id, 'A')
         if (!active) return
         setMailbox(box)
         if (box.letters.A || box.letters.B) {
           setActor(box.letters.A ? 'A' : 'B')
           go('sealed')
-        } else setNotice('아직 봉인한 편지가 없어요. 기억을 남겨 보세요.')
+        } else setNotice(paired ? t('아직 봉인한 편지가 없어요.', 'No sealed letters yet.', '封をした手紙はまだありません。') : t('아직 봉인한 편지가 없어요. 기억을 남겨 보세요.', 'No sealed letters yet. Write your first memory.', '封をした手紙はまだありません。思い出を残してみましょう。'))
       } catch {
         if (active) setLoadFailed(true)
       } finally {
@@ -101,7 +114,7 @@ function PostOffice({ reset }: { reset: () => void }) {
       setOperation('load')
     } catch (error) {
       setOperation(null)
-      setNotice(error instanceof Error ? error.message : 'Google 로그인에 실패했어요.')
+      setNotice(error instanceof Error ? error.message : t('Google 로그인에 실패했어요.', 'Google sign-in failed.', 'Google ログインに失敗しました。'))
     }
   }
 
@@ -114,19 +127,19 @@ function PostOffice({ reset }: { reset: () => void }) {
 
   function switchTo(next: Actor) {
     if (actor === next || busy) return
-    if (page === 'questions' && !window.confirm('작성 중인 답변을 지우고 참여자를 바꿀까요?')) return
+    if (page === 'questions' && !window.confirm(t('작성 중인 답변을 지우고 참여자를 바꿀까요?', 'Discard these answers and switch participants?', '入力中の回答を消して参加者を切り替えますか？'))) return
     setActor(next)
     go(mailbox?.letters[next] ? (mailbox.released ? 'room' : 'sealed') : 'home')
   }
 
   async function logout() {
-    if (!window.confirm('봉인한 편지는 계정에 남고 작성 중인 답변은 사라져요. 로그아웃할까요?')) return
+    if (!window.confirm(t('봉인한 편지는 계정에 남고 작성 중인 답변은 사라져요. 로그아웃할까요?', 'Sealed letters stay in your account. Unfinished answers will be lost. Sign out?', '封をした手紙はアカウントに残ります。入力中の回答は消えます。ログアウトしますか？'))) return
     setOperation('logout')
     try {
       await signOutGoogle()
       reset()
     } catch {
-      window.alert('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.')
+      window.alert(t('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.', 'Could not sign out. Try again in a moment.', 'ログアウトできませんでした。しばらくしてからお試しください。'))
       setOperation(null)
     }
   }
@@ -138,7 +151,7 @@ function PostOffice({ reset }: { reset: () => void }) {
       id = await requireGoogle()
     } catch (error) {
       setOperation(null)
-      return error instanceof Error ? error.message : 'Google 로그인에 실패했어요. 다시 시도해 주세요.'
+      return error instanceof Error ? error.message : t('Google 로그인에 실패했어요. 다시 시도해 주세요.', 'Google sign-in failed. Please try again.', 'Google ログインに失敗しました。もう一度お試しください。')
     }
     if (owner && owner !== id) {
       reset()
@@ -147,143 +160,174 @@ function PostOffice({ reset }: { reset: () => void }) {
     setOwner(id)
     setOperation('seal')
     try {
-      const box = await sealLetter(id, actor, answers)
+      if (paired) {
+        const schedule = await readSeason()
+        if (schedule.state !== 'collecting' || schedule.expires_at !== season?.expires_at) {
+          return t('접수 기간이 끝났거나 일정이 바뀌었어요. 새로고침해 주세요.', 'Submissions closed or the schedule changed. Refresh this page.', '受付が終了したか、日程が変更されました。再読み込みしてください。')
+        }
+      }
+      const box = paired ? await sealPaired(id, answers) : await sealLetter(id, actor, answers)
       setMailbox(box)
       go(box.duplicate ? 'sealed' : 'fresh')
-      if (box.duplicate) setNotice('이미 봉인한 편지가 있어 기존 편지를 열었어요. 새 답변은 저장하지 않았어요.')
+      if (box.duplicate) setNotice(t('이미 봉인한 편지가 있어 기존 편지를 열었어요. 새 답변은 저장하지 않았어요.', 'You already sealed a letter. We opened it and left your new answers unsaved.', 'すでに封をした手紙を開きました。今回の回答は保存していません。'))
     } catch {
-      return '봉인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+      return t('봉인하지 못했어요. 잠시 후 다시 시도해 주세요.', 'Could not seal the letter. Please try again later.', '封をできませんでした。しばらくしてからお試しください。')
     } finally { setOperation(null) }
   }
 
   async function updateLetter(action: 'release' | 'delete') {
-    if (!owner || !mailbox) return
+    if (!owner || !mailbox || !letter || (paired && action === 'release')) return
     remove.current?.close()
     setOperation('change')
     try {
-      const box = await changeLetter(owner, actor, mailbox, action)
+      const box = paired
+        ? await deletePaired(owner, letter.sealedAt)
+        : await changeLetter(owner, actor, mailbox, action)
       setMailbox(box)
       if (action === 'delete') {
         home()
-        setNotice('편지와 연결된 대화를 삭제했어요.')
+        setNotice(t('편지와 연결된 대화를 삭제했어요.', 'Your letter and its chat were deleted.', '手紙と関連するチャットを削除しました。'))
       } else go('room')
     } catch {
-      setNotice('요청을 처리하지 못했어요. 새로고침 후 다시 시도해 주세요.')
+      setNotice(t('요청을 처리하지 못했어요. 새로고침 후 다시 시도해 주세요.', 'Something went wrong. Refresh and try again.', '処理できませんでした。再読み込みしてお試しください。'))
     } finally { setOperation(null) }
   }
 
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(publicUrl)
-      setNotice('공용 링크를 복사했어요.')
-    } catch { setNotice('주소창에서 링크를 직접 복사해 주세요.') }
+      setNotice(t('공용 링크를 복사했어요.', 'Public link copied.', '共有用リンクをコピーしました。'))
+    } catch { setNotice(t('주소창에서 링크를 직접 복사해 주세요.', 'Copy the link from your address bar.', 'アドレスバーからリンクをコピーしてください。')) }
   }
 
   return <div className="world" data-scene={backgrounds[page]}>
     <div className="backdrop" aria-hidden />
     <header className="mast">
       <button className="brand" onClick={() => {
-        if (page !== 'questions' || window.confirm('작성 중인 답변을 지우고 홈으로 돌아갈까요?')) home()
-      }} disabled={busy} aria-label="메리포스트 홈">
+        if (page !== 'questions' || window.confirm(t('작성 중인 답변을 지우고 홈으로 돌아갈까요?', 'Discard these answers and return home?', '入力中の回答を消してホームに戻りますか？'))) home()
+      }} disabled={busy} aria-label={t('메리포스트 홈', 'Merry Post home', 'Merry Post ホーム')}>
         <Send size={31} color="var(--red)" /> Merry Post
       </button>
       <div className="tools">
-        <div className="actors" role="group" aria-label="데모 참여자">
-          <span>데모</span>
-          {(['A', 'B'] as const).map(id => <button key={id} aria-label={'참여자 ' + id}
+        {!paired && <div className="actors" role="group" aria-label={t('데모 참여자', 'Demo participants', 'デモの参加者')}>
+          <span>{t('데모', 'Demo', 'デモ')}</span>
+          {(['A', 'B'] as const).map(id => <button key={id} aria-label={t('참여자 ', 'Participant ', '参加者 ') + id}
             disabled={busy} aria-pressed={actor === id} onClick={() => switchTo(id)}>{id}</button>)}
-        </div>
-        <button className="help" aria-label="시연 방법" onClick={() => help.current?.showModal()}><CircleHelp /></button>
+        </div>}
+        <button className="help" aria-label={t('시연 방법', 'How to try the demo', 'デモの使い方')} onClick={() => help.current?.showModal()}><CircleHelp /></button>
       </div>
     </header>
     <main key={actor} inert={operation === 'logout'} className={page === 'home' ? 'landing' : 'stage'}>
       {page === 'home' ? <>
         <div className="intro">
-          <div className="date"><CalendarDays size={19} />12월 25일 결과 공개</div>
-          <h1>혹시, 너도<br/><em>같은 기억</em>을<br/>떠올리고 있니?</h1>
+          <div className="date"><CalendarDays size={19} />
+            {!paired ? t('12월 25일 결과 공개', 'Results on December 25 KST', '12月25日に結果を公開') : season?.state === 'expired' ? t('시즌이 끝났어요', 'This season has ended', '今シーズンは終了しました')
+              : season?.opens_at ? dateFormat.format(new Date(season.opens_at)) + t(' KST 공개', ' KST', ' KST 公開') : t('두 계정 시연', 'Two-account demo', '2アカウントのデモ')}</div>
+          <h1>{locale === 'en' ? <>Do you<br/>remember <em>that<br/>moment</em> too?</>
+            : locale === 'ja' ? <>あなたも<br/><em>あの日のこと</em>を<br/>思い出してる？</>
+            : <>혹시, 너도<br/><em>같은 기억</em>을<br/>떠올리고 있니?</>}</h1>
           <div className="start">
             <div className="actions">
-              {features.memory && <button className="primary" disabled={busy || loadFailed}
+              {features.memory && <button className="primary" disabled={busy || loadFailed || (!letter && !accepting)}
                 onClick={() => go(letter ? 'sealed' : 'memory-intro')}>
-                <Mail size={20}/>{letter ? '내 편지 보기' : '기억 남기기'}
+                <Mail size={20}/>{letter ? t('내 편지 보기', 'My letter', '手紙を見る') : t('기억 남기기', 'Write a memory', '思い出を残す')}
               </button>}
-              {features.wish && <button disabled={busy} onClick={() => go('wish-intro')}><Sparkles size={19}/>소원 카드 만들기</button>}
+              {features.wish && <button disabled={busy} onClick={() => go('wish-intro')}><Sparkles size={19}/>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</button>}
             </div>
-            {operation === 'load' ? <p role="status">내 편지를 확인하고 있어요.</p>
+            {operation === 'load' ? <p role="status">{t('내 편지를 확인하고 있어요.', 'Checking for your letter…', '手紙を確認しています。')}</p>
             : loadFailed ? <>
-              <p className="error" role="alert">내 편지를 불러오지 못했어요.</p>
-              <button onClick={reset}>다시 불러오기</button>
+              <p className="error" role="alert">{t('내 편지를 불러오지 못했어요.', 'Could not load your letter.', '手紙を読み込めませんでした。')}</p>
+              <button onClick={reset}>{t('다시 불러오기', 'Try again', '再読み込み')}</button>
             </> : features.memory && !owner && <>
-              {operation === 'login' ? <button onClick={cancelGoogle}>로그인 취소</button>
-                : <button className="find-letter" onClick={findLetter} disabled={busy}>Google로 내 편지 찾기</button>}
-              <p className="muted">처음 로그인하면 메리포스트에 가입돼요.</p>
+              {operation === 'login' ? <button onClick={cancelGoogle}>{t('로그인 취소', 'Cancel sign-in', 'ログインをキャンセル')}</button>
+                : <button className="find-letter" onClick={findLetter} disabled={busy}>{t('Google로 내 편지 찾기', 'Find my letter with Google', 'Google で自分の手紙を探す')}</button>}
+              <p className="muted">{t('처음 로그인하면 가입돼요. 로그인과 편지 복원을 위해 Google 계정 ID, 이메일과 기본 프로필을 탈퇴까지 보관해요.', 'First sign-in creates an account. We keep your Google ID, email and basic profile for sign-in and letter recovery until you delete your account.', '初回ログイン時に会員登録されます。ログインと手紙の復元のため、Google の ID、メールアドレス、基本プロフィールを退会まで保存します。')}</p>
             </>}
+            {paired && season && !accepting && !letter && <p>{t('지금은 기억 접수 기간이 아니에요.', 'Submissions are closed right now.', '現在、思い出の受付期間外です。')}</p>}
             {notice && <p role="status">{notice}</p>}
           </div>
         </div>
-        <div className="scene"><img src={postbox} alt="눈 덮인 크리스마스 우체통" /><Guide motion="WAVE" /></div>
+        <div className="scene"><img src={postbox} alt={t('눈 덮인 크리스마스 우체통', 'A snowy Christmas mailbox', '雪をかぶったクリスマスのポスト')} /><Guide motion="WAVE" /></div>
       </> : page === 'memory-intro' || isWish ? <section className="panel stack">
         <Guide motion="TALK" />
-        <h1>{isWish ? '크리스마스 소원을 카드에 담아 보세요.' : '함께했던 기억으로 다시 이야기하고 싶은 사람이 있는지 찾아볼게요.'}</h1>
-        <p>{isWish ? '기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.' :
-          '일곱 가지 답변을 봉인하면 서로의 기억을 비교해요. 두 사람이 모두 원할 때만 익명으로 대화할 수 있어요.'}</p>
-        <p className="muted">{isWish ? '공유할 문구에는 개인 정보를 적지 마세요.' :
-          '가상 인물만 사용해 주세요. 첫 질문에서 예시를 채울 수 있어요. 답변을 모두 적고 봉인할 때 Google 계정이 필요해요.'}</p>
-        <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> 성인입니다</label>
-        <div className="actions"><button onClick={home}>이전</button>
-          <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>시작하기</button>
+        <h1>{isWish ? t('크리스마스 소원을 카드에 담아 보세요.', 'Put your Christmas wish on a card.', 'クリスマスの願いをカードに込めましょう。') : t('함께했던 기억으로 다시 이야기하고 싶은 사람이 있는지 찾아볼게요.', 'Let’s see if someone who remembers the same moments wants to talk again.', '二人の思い出を手がかりに、もう一度話したいと思っている人を探しましょう。')}</h1>
+        <p>{isWish ? t('기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.', 'You can skip the memory letter. Your wish stays on the card.', '思い出の手紙は不要です。願い事はカードだけに残ります。') :
+          t('여섯 가지 답변을 봉인하면 서로의 기억을 비교해요. 두 사람이 모두 원할 때만 익명으로 대화할 수 있어요.', 'Seal six answers to compare memories. Anonymous chat opens if both people agree.', '6つの回答に封をすると、お互いの思い出を照らし合わせます。二人とも希望した場合だけ匿名でチャットできます。')}</p>
+        <p className="muted">{isWish ? t('공유할 문구에는 개인 정보를 적지 마세요.', 'Keep personal information off your card.', '共有するカードに個人情報を書かないでください。') :
+          t('가상 인물만 사용해 주세요. 첫 질문에서 예시를 채울 수 있어요. 답변을 모두 적고 봉인할 때 Google 계정이 필요해요.', 'Use fictional details only. You can fill in sample answers on the first question. You’ll need a Google account to seal your letter.', '架空の人物でお試しください。最初の質問で回答例を使えます。回答後に封をするには Google アカウントが必要です。')}</p>
+        <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> {t('성인입니다', 'I’m an adult', '成人です')}</label>
+        <div className="actions"><button onClick={home}>{t('이전', 'Back', '戻る')}</button>
+          <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>{t('시작하기', 'Start', 'はじめる')}</button>
         </div>
-      </section> : page === 'questions' ? <Questions actor={actor} signedIn={!!owner} busy={busy}
+      </section> : page === 'questions' ? <Questions paired={paired} expiresAt={season?.expires_at} actor={actor} signedIn={!!owner} busy={busy}
         onCancelLogin={operation === 'login' && !owner ? cancelGoogle : undefined}
         onBack={() => go('memory-intro')} onSeal={seal}/>
       : (page === 'sealed' || page === 'fresh') && letter && mailbox ? <section className="panel stack">
         <Guide motion={page === 'fresh' ? 'SEAL' : 'IDLE'}/>
-        <h1>{page === 'fresh' ? '기억 편지를 봉인했어요' : '내 기억 편지'}</h1>
+        <h1>{page === 'fresh' ? t('기억 편지를 봉인했어요', 'Your letter is sealed', '手紙に封をしました') : t('내 기억 편지', 'My memory letter', '私の思い出の手紙')}</h1>
         <div className="letter-summary">
           <h2>{letter.self} · {letter.partner}</h2>
-          <p>처음 만난 곳 · {places[letter.place]}</p>
-          <p className="muted">봉인일 · <time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
+          <p>{t('처음 만난 곳 · ', 'Where we met · ', '出会った場所 · ')}{places[letter.place]}</p>
+          <p className="muted">{t('봉인일 · ', 'Sealed · ', '封をした日時 · ')}<time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
         </div>
         {notice && <p role="status">{notice}</p>}
-        {!mailbox.released && <>
-          <p>12월 25일 0시 공개 · 한국 시간</p>
+        {!paired && !mailbox.released && <>
+          <p>{t('12월 25일 0시 공개 · 한국 시간', 'Opens at midnight on December 25 KST', '12月25日午前0時に公開 · 韓国時間')}</p>
           <Countdown />
         </>}
-        {!mailbox.letters[other] ? <>
-          <p className="muted">데모에서는 두 사람의 편지를 모두 봉인하면 바로 개봉할 수 있어요.</p>
-          <button className="primary" disabled={busy} onClick={() => switchTo(other)}>{other}로 전환하기</button>
+        {paired ? season?.state === 'open'
+          ? <button className="primary" disabled={busy} onClick={() => go('room')}>{t('결과 보기', 'View results', '結果を見る')}</button>
+          : <>
+            {season?.opens_at && <p>{dateFormat.format(new Date(season.opens_at))}{t(' KST 공개 예정', ' KST', ' KST 公開予定')}</p>}
+            <button disabled={busy} onClick={reset}>{t('공개 상태 확인', 'Check availability', '公開状況を確認')}</button>
+          </>
+        : !mailbox.letters[other] ? <>
+          <p className="muted">{t('데모에서는 두 사람의 편지를 모두 봉인하면 바로 개봉할 수 있어요.', 'In the demo, you can open both letters as soon as they’re sealed.', 'デモでは二人の手紙に封をすると、すぐに開封できます。')}</p>
+          <button className="primary" disabled={busy} onClick={() => switchTo(other)}>{t(other + '로 전환하기', 'Switch to ' + other, other + ' に切り替え')}</button>
         </> : <button className="primary" disabled={busy} onClick={() => mailbox.released ? go('room') : updateLetter('release')}>
-          {mailbox.released ? '결과 보기' : '데모 결과 공개하기'}
+          {mailbox.released ? t('결과 보기', 'View results', '結果を見る') : t('데모 결과 공개하기', 'Reveal demo results', 'デモ結果を公開')}
         </button>}
         <div className="actions">
-          {features.wish && <button disabled={busy} onClick={() => go('wish')}>소원 카드 만들기</button>}
-          <button disabled={busy} onClick={copyLink}><Copy size={16}/> 공용 링크 복사</button>
+          {features.wish && <button disabled={busy} onClick={() => go('wish')}>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</button>}
+          <button disabled={busy} onClick={copyLink}><Copy size={16}/> {t('공용 링크 복사', 'Copy public link', '共有用リンクをコピー')}</button>
         </div>
-        <button disabled={busy} onClick={() => remove.current?.showModal()}>편지 철회·삭제</button>
+        <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
         onBack={() => go(letter ? 'sealed' : 'home')}/>
-      : owner && <Room onHome={home} request={(action, preset, expected) => requestRoom(owner, actor, action, preset, expected)}/>}
+      : page === 'room' && owner && <Room paired={paired} onHome={home} request={(action, preset, expected) => paired
+        ? requestPaired(owner, action, preset, expected)
+        : requestRoom(owner, actor, action, preset, expected)}/>}
     </main>
     <footer>
-      가상 참여자 데모 <span>·</span> 편지 요약과 대화는 계정에 저장돼요
-      {owner && <button disabled={busy} onClick={logout}>로그아웃</button>}
+      {paired ? t('두 계정 시연 · 가상 인물 전용', 'Two-account demo · Fictional details only', '2アカウントのデモ · 架空の人物限定') : t('가상 참여자 데모', 'Fictional participant demo', '架空の参加者によるデモ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}
+      <Account owner={owner} busy={busy} logout={logout} reset={reset}/>
+      {page === 'home' && <select className="language" aria-label={t('언어 선택', 'Language', '言語を選択')}
+        value={locale} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
+        <option value="ko" lang="ko">한국어</option>
+        <option value="en" lang="en">English</option>
+        <option value="ja" lang="ja">日本語</option>
+      </select>}
     </footer>
     <dialog ref={help}>
-      <button className="help" aria-label="닫기" onClick={() => help.current?.close()}><X /></button>
-      <h2>두 사람으로 시연하기</h2>
-      <ol>
-        <li>A로 기억을 남기세요. 첫 질문에서 예시 입력을 누르면 일곱 답변을 채워 줘요.</li>
-        <li>Google로 로그인해 편지를 봉인하세요. 같은 계정으로 B로 전환해 한 번 더 봉인하세요.</li>
-        <li>데모 결과를 공개하고 두 사람 모두 편지를 열어 대화에 동의하면 대화가 시작돼요.</li>
-      </ol>
-      <p className="muted">같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.</p>
+      <button className="help" aria-label={t('닫기', 'Close', '閉じる')} onClick={() => help.current?.close()}><X /></button>
+      <h2>{t('두 사람으로 시연하기', 'Try the demo with two participants', '二人の参加者で試す')}</h2>
+      {paired ? <ol>
+        <li>{t('두 사람이 서로 다른 Google 계정으로 참여해요.', 'Sign in with two different Google accounts.', 'それぞれ別の Google アカウントでログインします。')}</li>
+        <li>{t('첫 질문에서 한 사람은 A, 다른 사람은 B의 가상 예시를 골라 각각 봉인하세요.', 'Choose opposite sample answers, A and B, on the first question and seal both letters.', '最初の質問で一人は A、もう一人は B の回答例を選び、それぞれ封をします。')}</li>
+        <li>{t('공개 후 두 사람 모두 대화에 동의하고 상태를 확인하세요.', 'Once results are out, both participants can agree to chat and check the status.', '結果の公開後、二人ともチャットに同意し、状況を確認します。')}</li>
+      </ol> : <ol>
+        <li>{t('A로 기억을 남기세요. 첫 질문에서 예시 입력을 누르면 여섯 답변을 채워 줘요.', 'Start as A. Use the sample on the first question to fill in all six answers.', 'A として思い出を残します。最初の質問で回答例を選ぶと6つの回答が入ります。')}</li>
+        <li>{t('Google로 로그인해 편지를 봉인하세요. 같은 계정으로 B로 전환해 한 번 더 봉인하세요.', 'Sign in with Google and seal the letter. Switch to B on the same account and seal the second letter.', 'Google でログインして手紙に封をします。同じアカウントで B に切り替え、もう一通封をします。')}</li>
+        <li>{t('데모 결과를 공개하고 두 사람 모두 편지를 열어 대화에 동의하면 대화가 시작돼요.', 'Reveal the demo results. Open the letter and agree to chat as each participant.', 'デモ結果を公開します。二人とも手紙を開いて同意すると、チャットが始まります。')}</li>
+      </ol>}
+      <p className="muted">{t('같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.', 'Sign in again with the same Google account to see letter summaries and chats. Never enter real personal information.', '同じ Google アカウントで再度ログインすると、手紙の概要とチャットを確認できます。実際の個人情報は入力しないでください。')}</p>
     </dialog>
     <dialog ref={remove}>
-      <h2>편지를 삭제할까요?</h2>
-      <p>후보에서 제외되고 연결된 대화도 지워져요.</p>
+      <h2>{t('편지를 삭제할까요?', 'Delete your letter?', '手紙を削除しますか？')}</h2>
+      <p>{t('후보에서 제외되고 연결된 대화도 지워져요.', 'Your letter will leave matching and its chat will be deleted.', 'マッチングの対象から外れ、関連するチャットも削除されます。')}</p>
       <div className="actions">
-        <button onClick={() => remove.current?.close()}>취소</button>
-        <button className="primary" onClick={() => updateLetter('delete')}>삭제하기</button>
+        <button onClick={() => remove.current?.close()}>{t('취소', 'Cancel', 'キャンセル')}</button>
+        <button className="primary" onClick={() => updateLetter('delete')}>{t('삭제하기', 'Delete', '削除する')}</button>
       </div>
     </dialog>
   </div>

@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, Share2 } from 'lucide-react'
 import { Guide } from './Guide'
+import { locale, t } from './locale'
 import './wish.css'
 
 const themes = [
-  { name: '겨울 숲', sky: '#174b40' },
-  { name: '산타 레드', sky: '#ae3038' },
-  { name: '눈 내린 밤', sky: '#29385f' },
+  { name: t('겨울 숲', 'Winter forest', '冬の森'), sky: '#174b40' },
+  { name: t('산타 레드', 'Santa red', 'サンタレッド'), sky: '#ae3038' },
+  { name: t('눈 내린 밤', 'Snowy night', '雪の夜'), sky: '#29385f' },
 ]
-const saved = '카드 다운로드를 시작했어요.'
-const example = '올겨울엔 더 자주 웃게 해 주세요.'
+const saved = t('카드 다운로드를 시작했어요.', 'Your card is downloading.', 'カードのダウンロードを開始しました。')
+const example = t('올겨울엔 더 자주 웃게 해 주세요.', 'I hope we laugh more this winter.', 'この冬はもっと笑えますように。')
 
 function paintCard(ctx: CanvasRenderingContext2D, text: string, sky: string) {
   ctx.setTransform(2, 0, 0, 2, 0, 0)
@@ -21,7 +22,7 @@ function paintCard(ctx: CanvasRenderingContext2D, text: string, sky: string) {
   ctx.textAlign = 'center'
   ctx.fillStyle = '#ffdfa1'
   ctx.font = 'italic bold 46px Georgia, serif'
-  ctx.fillText('Merry Christmas', 270, 142)
+  ctx.fillText(t('Merry Christmas', 'Merry Christmas', 'メリークリスマス'), 270, 142, 430)
   ctx.font = '54px serif'
   ctx.fillText('★', 270, 272)
   ctx.fillStyle = '#fff8eb'
@@ -41,10 +42,15 @@ function paintCard(ctx: CanvasRenderingContext2D, text: string, sky: string) {
   }
   ctx.font = 'bold 34px sans-serif'
   const lines = ['']
-  for (const { segment } of new Intl.Segmenter('ko').segment(text)) {
+  for (const { segment } of new Intl.Segmenter(locale).segment(text)) {
     const last = lines.length - 1
-    if (ctx.measureText(lines[last] + segment).width > 430) lines.push(segment)
-    else lines[last] += segment
+    const next = lines[last] + segment
+    const space = next.lastIndexOf(' ')
+    if (ctx.measureText(next).width <= 430) lines[last] = next
+    else if (locale === 'en' && space > 0) {
+      lines[last] = next.slice(0, space)
+      lines.push(next.slice(space + 1))
+    } else lines.push(segment)
   }
   lines.forEach((line, i) => ctx.fillText(line.trim(), 270, 780 + (i - (lines.length - 1) / 2) * 49, 430))
 }
@@ -65,7 +71,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
     setNotice('')
     const ctx = canvas.current?.getContext('2d')
     if (ctx) paintCard(ctx, text, sky)
-    else setNotice('미리보기를 만들 수 없어요. 다른 브라우저에서 열어 주세요.')
+    else setNotice(t('미리보기를 만들 수 없어요. 다른 브라우저에서 열어 주세요.', 'Preview unavailable. Try another browser.', 'プレビューを表示できません。別のブラウザで開いてください。'))
   }, [text, sky])
 
   async function exportCard(action: 'save' | 'share' | 'copy') {
@@ -74,7 +80,7 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
       if (action === 'copy') {
         const url = new URL(publicUrl, window.location.href)
         await navigator.clipboard.writeText(url.origin + url.pathname)
-        setNotice('서비스 링크를 복사했어요.')
+        setNotice(t('서비스 링크를 복사했어요.', 'Copied the Merry Post link.', 'サービスのリンクをコピーしました。'))
         return
       }
       const card = canvas.current
@@ -84,10 +90,10 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
       const file = new File([blob], 'wish.png', { type: 'image/png' })
       if (action === 'share') {
         if (!navigator.canShare?.({ files: [file] })) {
-          setNotice('이 브라우저에서는 이미지를 저장한 뒤 직접 공유해 주세요.')
+          setNotice(t('이 브라우저에서는 이미지를 저장한 뒤 직접 공유해 주세요.', 'Save the image first, then share it from your device.', 'このブラウザでは画像を保存してから共有してください。'))
           return
         }
-        await navigator.share({ files: [file], title: '크리스마스 소원 카드' })
+        await navigator.share({ files: [file], title: t('크리스마스 소원 카드', 'Christmas wish card', 'クリスマスの願い事カード') })
       } else {
         const link = document.createElement('a')
         link.href = URL.createObjectURL(file)
@@ -98,30 +104,30 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      setNotice('요청을 처리하지 못했어요. 브라우저 권한을 확인하고 다시 시도해 주세요.')
+      setNotice(t('요청을 처리하지 못했어요. 브라우저 권한을 확인하고 다시 시도해 주세요.', 'Check your browser permissions and try again.', 'ブラウザの権限を確認して、もう一度お試しください。'))
     }
   }
 
   return (
     <section className="panel wish">
-      <canvas ref={canvas} width={1080} height={1920} role="img" aria-label={`소원 카드 미리보기 · ${text}`} />
+      <canvas ref={canvas} width={1080} height={1920} role="img" aria-label={`${t('소원 카드 미리보기', 'Wish card preview', '願い事カードのプレビュー')} · ${text}`} />
       <div className="wish-tools">
         {paid ? (
           <>
-            <h1>프리미엄 개인 엽서</h1>
-            <p>예상 가격 2,900원 · 개인 소장용</p>
-            <p className="muted">미리보기만 가능해요. 결제는 준비 중이에요.</p>
-            <button className="primary" onClick={() => setPreview(false)}>무료 카드로 돌아가기</button>
+            <h1>{t('프리미엄 개인 엽서', 'Premium keepsake postcard', 'プレミアムポストカード')}</h1>
+            <p>{t('예상 가격 2,900원 · 개인 소장용', 'Estimated price KRW 2,900 · Personal use', '予定価格 2,900ウォン · 個人用')}</p>
+            <p className="muted">{t('미리보기만 가능해요. 결제는 준비 중이에요.', 'Preview only. Purchases are not available yet.', 'プレビューのみです。購入は準備中です。')}</p>
+            <button className="primary" onClick={() => setPreview(false)}>{t('무료 카드로 돌아가기', 'Back to free card', '無料カードに戻る')}</button>
           </>
         ) : (
           <>
-            <div className="actions"><Guide motion={notice === saved ? 'HAPPY' : 'IDLE'}/><h1>소원 카드 만들기</h1></div>
-            <label>소원 문구
+            <div className="actions"><Guide motion={notice === saved ? 'HAPPY' : 'IDLE'}/><h1>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</h1></div>
+            <label>{t('소원 문구', 'Your wish', '願い事')}
               <input maxLength={36} value={message} placeholder={example}
                 onChange={e => setMessage(e.target.value)} />
             </label>
-            <p className="muted">이곳에 적은 문구만 카드에 담겨요. 개인정보는 빼 주세요.</p>
-            <div className="actions" role="group" aria-label="카드 테마">
+            <p className="muted">{t('이곳에 적은 문구만 카드에 담겨요. 개인정보는 빼 주세요.', 'Only your wish appears on the card. Leave out personal details.', 'カードに載るのはここに書いた願い事だけです。個人情報は書かないでください。')}</p>
+            <div className="actions" role="group" aria-label={t('카드 테마', 'Card theme', 'カードのテーマ')}>
               {themes.map(item => (
                 <button key={item.name} aria-pressed={theme === item} onClick={() => setTheme(item)}>
                   {item.name}
@@ -129,15 +135,15 @@ export function Wish({ onBack, publicUrl, premium }: WishProps) {
               ))}
             </div>
             <div className="actions">
-              <button className="primary" onClick={() => exportCard('save')}><Download size={17} /> 이미지 저장</button>
-              <button onClick={() => exportCard('share')}><Share2 size={17} /> 카드 공유</button>
+              <button className="primary" onClick={() => exportCard('save')}><Download size={17} /> {t('이미지 저장', 'Save image', '画像を保存')}</button>
+              <button onClick={() => exportCard('share')}><Share2 size={17} /> {t('카드 공유', 'Share card', 'カードを共有')}</button>
             </div>
-            <button onClick={() => exportCard('copy')}><Copy size={17} /> 서비스 링크 복사</button>
-            {premium && <button onClick={() => setPreview(true)}>프리미엄 개인 엽서 보기</button>}
+            <button onClick={() => exportCard('copy')}><Copy size={17} /> {t('서비스 링크 복사', 'Copy Merry Post link', 'サービスのリンクをコピー')}</button>
+            {premium && <button onClick={() => setPreview(true)}>{t('프리미엄 개인 엽서 보기', 'Preview a premium postcard', 'プレミアムポストカードを見る')}</button>}
           </>
         )}
         {notice && <p role="status">{notice}</p>}
-        <button onClick={onBack}>돌아가기</button>
+        <button onClick={onBack}>{t('돌아가기', 'Back', '戻る')}</button>
       </div>
     </section>
   )
