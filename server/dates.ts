@@ -3,13 +3,14 @@ import type { IncomingMessage, Server } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import type { Duplex } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
-import { compatible, parseProfile, type DateProfile } from '../src/village/dateModel.js'
+import { compatible, parseGreeting, parseProfile, type DateProfile, type Greeting } from '../src/village/dateModel.js'
 import { clientIp, perMinute } from './request-limits.js'
 
 type Member = {
   socket: WebSocket
   id: string
   profile: DateProfile
+  greeting?: Greeting
   liked: Set<string>
   passed: Set<string>
   partner?: Member
@@ -57,7 +58,7 @@ export function attachDates(
   server: Server | Http2SecureServer,
   capacity = { perIp: 24, total: 96 },
 ) {
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: 512 })
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 })
   const active = new Map<string, number>()
   const retryUpgrade = perMinute(120)
   const members = new Map<string, Member>()
@@ -137,9 +138,10 @@ export function attachDates(
       if (!message || typeof message !== 'object') return reject()
       if (message.type === 'join') {
         const profile = parseProfile(message.profile)
-        if (joined || message.adult !== true || !profile) return reject()
+        const greeting = parseGreeting(message.greeting)
+        if (greeting === null || joined || message.adult !== true || !profile) return reject()
         joined = true
-        members.set(id, { socket, id, profile, liked: new Set(), passed: new Set() })
+        members.set(id, { socket, id, profile, greeting, liked: new Set(), passed: new Set() })
         refresh()
         return
       }
@@ -172,8 +174,8 @@ export function attachDates(
         }
         member.partner = other
         other.partner = member
-        send(member, JSON.stringify({ type: 'match', ...card(other) }))
-        send(other, JSON.stringify({ type: 'match', ...card(member) }))
+        send(member, JSON.stringify({ type: 'match', ...card(other), greeting: other.greeting }))
+        send(other, JSON.stringify({ type: 'match', ...card(member), greeting: member.greeting }))
         refresh()
       } else {
         member.liked.add(other.id)

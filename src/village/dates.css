@@ -238,3 +238,30 @@
   border-color: #9a2829;
   box-shadow: 0 2px #86252c;
 }
+
+.dates .date-note {
+  background: #fff9e9;
+  border: 1px dashed #c99870;
+  border-radius: 18px;
+  padding: 14px;
+  margin: 18px 0 12px;
+  color: #773b2a;
+  overflow-wrap: anywhere;
+}
+.dates .date-note svg { vertical-align: middle; color: #b63529; }
+.dates .date-note legend { padding: 0 6px; }
+.dates .date-note input {
+  box-sizing: border-box;
+  width: 100%;
+  background: #fffef9;
+  border-radius: 12px;
+  border: 1px solid #e6cfad;
+  margin: 14px 0 8px;
+  padding: 12px;
+  font: inherit;
+  font-size: 16px;
+  color: #51301e;
+}
+.dates .date-note small { display: block; line-height: 1.5; }
+.dates .date-note small span { float: right; margin-left: 10px; }
+.dates .date-note p { margin: 8px 0 0; font-size: 18px; }

@@ -85,3 +85,15 @@ function accepts(a: DateProfile, b: DateProfile) {
 export function compatible(a: DateProfile, b: DateProfile) {
   return accepts(a, b) && accepts(b, a)
 }
+
+export const greetingLimit = 80
+export type Greeting = { to: '그녀에게' | '그에게'; text: string }
+
+export function parseGreeting(value: unknown): Greeting | undefined | null {
+  if (value === undefined) return undefined
+  if (!value || typeof value !== 'object' || !('to' in value) || !('text' in value)) return null
+  const { to, text } = value
+  if (to !== '그녀에게' && to !== '그에게') return null
+  if (typeof text !== 'string' || text.length > greetingLimit || /[\p{Cc}\p{Cs}]/u.test(text)) return null
+  return text.trim() ? { to, text: text.trim() } : undefined
+}

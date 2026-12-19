@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Heart, Mail, Snowflake, ChevronRight } from 'lucide-react'
 import {
   fields,
+  greetingLimit,
+  type Greeting,
   type DateMode,
   type DateProfile,
   type PublicCard,
@@ -61,8 +63,10 @@ export function Dates({ hero }: { hero: Hero }) {
   const notX = mode === 'notX'
   const [me, setMe] = useState(blank)
   const [wants, setWants] = useState(any)
+  const [to, address] = useState<Greeting['to']>('그녀에게')
+  const [text, write] = useState('')
   const [consent, agree] = useState(false)
-  const [joined, join] = useState<DateProfile>()
+  const [joined, join] = useState<{ profile: DateProfile; greeting?: Greeting }>()
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
     top.current?.closest('dialog')?.scrollTo?.(0, 0)
@@ -85,7 +89,8 @@ export function Dates({ hero }: { hero: Hero }) {
     <div ref={top} className="dates">
       {joined ? (
         <LiveDates
-          profile={joined}
+          profile={joined.profile}
+          greeting={joined.greeting}
           edit={() => {
             join(undefined)
             go(2)
@@ -172,9 +177,32 @@ export function Dates({ hero }: { hero: Hero }) {
                   '어떤 사람이든 좋아요'}
               </p>
               {wants.wantMbti >= 0 && <p>MBTI를 모른다고 답한 사람은 소개하지 않아.</p>}
+              <fieldset className="date-note">
+                <legend><Mail size={18} /> 첫인사 남기기 · 선택</legend>
+                <div className="date-options">
+                  {(['그녀에게', '그에게'] as const).map(target => (
+                    <button key={target} aria-pressed={to === target} onClick={() => address(target)}>
+                      {target} 한마디
+                    </button>
+                  ))}
+                </div>
+                <input
+                  aria-label={to + ' 한마디'}
+                  aria-describedby="greeting-guide"
+                  maxLength={greetingLimit}
+                  autoComplete="off"
+                  value={text}
+                  onChange={event => write(event.target.value)}
+                  placeholder="첫눈 오는 날 같이 걷고 싶어요."
+                />
+                <small id="greeting-guide">
+                  <span>{text.length}/{greetingLimit}</span>
+                  서로 호감을 보내면 그 사람에게만 보여요. 실명이나 연락처는 적지 마세요.
+                </small>
+              </fieldset>
               <p className="date-disclosure">
-                가상 정보로 체험하는 실시간 소개팅이야. 카드와 매칭 방식, 선택한 조건을 서버에
-                보내고 상대에게는 내 카드만 보여 줘. 창을 닫으면 참여가 끝나.
+                가상 정보로 체험하는 실시간 소개팅이야. 카드, 매칭 방식, 조건과 첫인사를
+                서버에 보내고 창을 닫으면 참여가 끝나.
               </p>
               <label className="date-agree">
                 <input
@@ -182,7 +210,7 @@ export function Dates({ hero }: { hero: Hero }) {
                   checked={consent}
                   onChange={(e) => agree(e.target.checked)}
                 />
-                만 19세 이상이며 카드 공개와 매칭에 동의해요.
+                만 19세 이상이며 카드 공개와 매칭, 첫인사 전달에 동의해요.
               </label>
             </>
           )}
@@ -198,7 +226,7 @@ export function Dates({ hero }: { hero: Hero }) {
             <button
               className="v-primary"
               disabled={!ready}
-              onClick={() => (step === 3 ? join(profile) : go(step + 1))}
+              onClick={() => (step === 3 ? join({ profile, greeting: text.trim() ? { to, text: text.trim() } : undefined }) : go(step + 1))}
             >
               {step === 3
                 ? '소개팅 시작'
@@ -213,13 +241,13 @@ export function Dates({ hero }: { hero: Hero }) {
   )
 }
 
-function LiveDates({ profile, edit }: { profile: DateProfile; edit: () => void }) {
+function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting?: Greeting; edit: () => void }) {
   const [state, setState] = useState<'connecting' | 'ready' | 'match' | 'left' | 'error'>(
     'connecting',
   )
   const [cards, setCards] = useState<Card[]>([])
   const [liked, setLiked] = useState<string[]>([])
-  const [match, setMatch] = useState<Card>()
+  const [match, setMatch] = useState<Card & { greeting?: Greeting }>()
   const [lines, setLines] = useState<Line[]>([])
   const socket = useRef<WebSocket | null>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -235,7 +263,7 @@ function LiveDates({ profile, edit }: { profile: DateProfile; edit: () => void }
     )
     socket.current = ws
     const timeout = window.setTimeout(() => ws.close(), 12000)
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'join', adult: true, profile }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'join', adult: true, profile, greeting }))
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data)
       clearTimeout(timeout)
@@ -258,7 +286,7 @@ function LiveDates({ profile, edit }: { profile: DateProfile; edit: () => void }
       ws.close()
       socket.current = null
     }
-  }, [profile])
+  }, [profile, greeting])
   function send(msg: object) {
     if (socket.current?.readyState !== WebSocket.OPEN) return false
     socket.current.send(JSON.stringify(msg))
@@ -318,9 +346,15 @@ function LiveDates({ profile, edit }: { profile: DateProfile; edit: () => void }
       {state === 'match' && match && (
         <>
           <h3 className="date-alias">{alias(match.id)}</h3>
+          {match.greeting && (
+            <div className="date-note" role="status">
+              <strong><Mail size={18} /> {match.greeting.to} 한마디</strong>
+              <p>{match.greeting.text}</p>
+            </div>
+          )}
           <Portrait profile={match.profile} />
           <div role="log" ref={log} className="date-log">
-            {lines.length === 0 && <p>첫인사를 골라 봐.</p>}
+            {lines.length === 0 && <p>{match.greeting ? '답장을 골라 봐.' : '첫인사를 골라 봐.'}</p>}
             {lines.map((line, i) => (
               <div key={i} data-mine={line.mine}>
                 {line.mine ? '나' : '상대'} · {line.text}
