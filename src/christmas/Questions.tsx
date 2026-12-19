@@ -315,7 +315,7 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       {saved && !local && !beforeEdit && !listening && <button type="button" onClick={() => patch(saved)}>
         {t('이 기기의 X 기억 불러오기', 'Import local X memories', 'この端末の記憶を読み込む')}
       </button>}
-      {!fromPost && !beforeEdit && <div className="question-options">{examples.map(id =>
+      {!fromPost && !beforeEdit && !(paired && import.meta.env.PROD) && <div className="question-options">{examples.map(id =>
         <button key={id} className="question-example" type="button" onClick={() => patch(draft(exampleAnswers(id)))}>
           {t(`예시 입력 · ${id}의 답변 ${review}개`, `Use ${id}’s ${review} sample answers`, `${id}の回答例を${review}件入力`)}
         </button>)}</div>}

@@ -17,6 +17,10 @@ function setupCarol(middlewares: Connect.Server) {
 
 export default defineConfig({
   base: './',
+  // Use the same cross-account mode for letters and notifications on production.
+  define: process.env.VERCEL_ENV === 'production'
+    ? { 'import.meta.env.VITE_MEMORY_MODE': JSON.stringify('paired') }
+    : {},
   plugins: [
     react(),
     {
