@@ -156,8 +156,7 @@
   padding: 12px;
   text-align: left;
   font:
-    500 15px/1.4 system-ui,
-    sans-serif;
+    500 15px/1.4 var(--ds-font);
 }
 .stories .story-row + .story-row {
   border-top: 1px solid #eee1ca;
@@ -247,8 +246,7 @@
 .story-full p,
 .story-reply {
   font:
-    500 16px/1.75 system-ui,
-    sans-serif;
+    500 16px/1.75 var(--ds-font);
   white-space: pre-line;
   user-select: text;
 }
@@ -311,7 +309,7 @@
 }
 .stories form:not(.story-answer) textarea {
   height: clamp(170px, 32dvh, 360px);
-  font-family: system-ui, sans-serif;
+  font-family: var(--ds-font);
 }
 .stories .story-full p {
   line-height: 1.85;
@@ -333,8 +331,7 @@
 }
 .stories :is(textarea, input) {
   font:
-    16px/1.55 system-ui,
-    sans-serif;
+    16px/1.55 var(--ds-font);
   resize: vertical;
   min-width: 0;
 }

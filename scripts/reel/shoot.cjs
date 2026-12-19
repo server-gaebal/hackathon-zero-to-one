@@ -1,15 +1,15 @@
 const { chromium } = require('playwright'),
   fs = require('node:fs')
-const dir = process.env.TAKES || '../tmp/takes'
+const dir = process.env.TAKES || '../tmp/web-takes'
 fs.mkdirSync(dir, { recursive: true })
 const base = 'http://127.0.0.1:5472/'
 const wait = (ms) => new Promise((res) => setTimeout(res, ms))
 async function shoot(b, i, url, prepare, action, seconds) {
   const p = await b.newPage({
-    viewport: { width: 390, height: 690 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
+    viewport: { width: 1280, height: 640 },
+    deviceScaleFactor: 1.5,
+    isMobile: false,
+    hasTouch: false,
     locale: 'ko-KR',
   })
   p.setDefaultTimeout(2500)
@@ -52,6 +52,34 @@ async function shoot(b, i, url, prepare, action, seconds) {
     }
     await run(prepare)
     await wait(400)
+    await p.evaluate(() => document.fonts.ready)
+    const session = await p.context().newCDPSession(p)
+    await session.send('DOM.enable')
+    await session.send('CSS.enable')
+    await p.evaluate(() => {
+      for (const el of document.querySelectorAll('body *')) {
+        if (
+          el.getClientRects().length &&
+          [...el.childNodes].some((n) => n.nodeType === 3 && /[가-힣]/.test(n.textContent))
+        )
+          el.setAttribute('data-check-font', '')
+      }
+    })
+    const { root } = await session.send('DOM.getDocument')
+    const { nodeIds } = await session.send('DOM.querySelectorAll', {
+      nodeId: root.nodeId,
+      selector: '[data-check-font]',
+    })
+    const fonts = (
+      await Promise.all(
+        nodeIds.map(
+          async (nodeId) => (await session.send('CSS.getPlatformFontsForNode', { nodeId })).fonts,
+        ),
+      )
+    ).flat()
+    console.log('Fonts', i, [...new Set(fonts.map((f) => f.familyName))])
+    if (!fonts.some((f) => f.familyName.includes('Pretendard'))) throw Error('Pretendard missing')
+    await session.detach()
     const t = performance.now(),
       frames = []
     let error
@@ -104,8 +132,8 @@ const shots = [
   ['#garden', ['마음등 띄우기'], [650, '어디에 있든 잘 지내길 바라.'], 2.8],
   [
     '#station',
-    [],
-    [(p) => p.keyboard.down('ArrowRight'), 700, (p) => p.keyboard.up('ArrowRight'), '이동'],
+    common,
+    [(p) => p.keyboard.down('ArrowRight'), 950, (p) => p.keyboard.up('ArrowRight')],
     2,
   ],
   ['#station', [...common, '소개팅'], [1500, '가상 상대와 바로 매칭'], 2.25],
@@ -118,14 +146,13 @@ const shots = [
       250,
       (p) =>
         p
-          .getByText('같이 눈사람 만들까요?', { exact: true })
+          .getByText('따뜻한 코코아 한 잔 어때요?', { exact: true })
           .evaluate((e) => e.scrollIntoView({ block: 'center' })),
       520,
-      '같이 눈사람 만들까요?',
+      '따뜻한 코코아 한 잔 어때요?',
     ],
     3.1,
   ],
-  ['#camp', [], [200, '마시멜로 굽기', 3140, '꺼내기'], 4.4],
   [
     '#station',
     [
@@ -134,7 +161,7 @@ const shots = [
       420,
       '새로운 인연에게',
       400,
-      (p) => p.getByLabel('편지 내용').fill('첫눈 오면 같이 걸을래? ☃'),
+      (p) => p.getByLabel('편지 내용').fill('첫눈 오면 같이 걸을래?'),
       '마시멜로 선물 동봉하기',
     ],
     [
@@ -148,42 +175,11 @@ const shots = [
     3.6,
   ],
   [
-    '#gift=gold&kind=green&message=' + encodeURIComponent('첫눈 오면 같이 걸을래? ☃'),
+    '#gift=gold&kind=green&message=' + encodeURIComponent('첫눈 오면 같이 걸을래?'),
     [],
     [540, '동봉된 선물 열기'],
     1.9,
   ],
-  [
-    '#snow',
-    [],
-    [
-      350,
-      (p) => p.getByLabel('눈사람 꾸미기', { exact: true }).click(),
-      450,
-      async (p) => {
-        const r = await p.locator('dialog canvas').first().boundingBox()
-        await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2)
-        await p.mouse.down()
-        for (let j = 0; j < 2; j++)
-          for (const [x, y] of [
-            [90, 240],
-            [180, 120],
-            [320, 100],
-            [475, 125],
-            [540, 245],
-            [460, 340],
-            [300, 365],
-            [160, 340],
-          ]) {
-            await p.mouse.move(r.x + (r.width * x) / 620, r.y + (r.height * y) / 420)
-            await wait(55)
-          }
-        await p.mouse.up()
-      },
-    ],
-    3.7,
-  ],
-  ['carol/', [], [730, (p) => p.locator('#demo').click(), 600, '5명'], 2.4],
   [
     '#station',
     [

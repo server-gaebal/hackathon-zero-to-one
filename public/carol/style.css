@@ -1,12 +1,3 @@
-@font-face {
-  font-family: Jua;
-  src: url(/village/jua-latin-400-normal.woff2);
-}
-@font-face {
-  font-family: Jua;
-  src: url(/village/jua-korean-400-normal.woff2);
-  unicode-range: U+AC00-D7A3, U+3130-318F;
-}
 * {
   box-sizing: border-box;
 }
@@ -18,8 +9,7 @@ body {
   background: #102344;
   color: #fff6df;
   font:
-    18px Jua,
-    sans-serif;
+    600 18px var(--ds-font);
 }
 main {
   position: relative;
@@ -174,8 +164,7 @@ button:disabled {
 .detail,
 #message {
   font:
-    14px/1.45 system-ui,
-    sans-serif;
+    14px/1.45 var(--ds-font);
   word-break: keep-all;
   color: #6c4937;
   margin-top: 10px;
@@ -188,8 +177,7 @@ button:disabled {
 }
 #lyrics {
   font:
-    clamp(18px, 5.8vw, 25px) / 1.23 Jua,
-    sans-serif;
+    clamp(18px, 5.8vw, 25px) / 1.23 var(--ds-font);
   margin: 6px auto;
 }
 #lyrics .lit {

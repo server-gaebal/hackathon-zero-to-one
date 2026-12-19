@@ -221,7 +221,7 @@ export function campWalk(
           ctx.fill()
           ctx.fillStyle = '#663b22'
           ctx.scale(0.01, 0.01)
-          ctx.font = '26px Jua'
+          ctx.font = '600 26px "Pretendard Variable", sans-serif'
           ctx.textAlign = 'center'
           ctx.fillText(place === 'xpost' ? '← 크리스마스역' : '← 중앙 광장', 0, 9, 145)
           ctx.restore()
