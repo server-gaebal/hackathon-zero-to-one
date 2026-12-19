@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
-import { client, signOutGoogle } from './google'
+import { useEffect, useRef, useState } from 'react'
+import { verifyWithdrawal, signOutGoogle } from './google'
 import { locale, t } from './locale'
+
+type Status = 'idle' | 'verifying' | 'failed' | 'deleting' | { confirm: () => Promise<void> }
 
 export function Account({ owner, busy, logout, reset }: {
   owner: string | null
@@ -9,18 +11,48 @@ export function Account({ owner, busy, logout, reset }: {
   reset: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [status, setStatus] = useState<'idle' | 'deleting' | 'failed'>('idle')
+  const attempt = useRef<AbortController | null>(null)
+  const [status, setStatus] = useState<Status>('idle')
+  useEffect(() => () => attempt.current?.abort(), [owner])
+  useEffect(() => {
+    if (typeof status !== 'object') return
+    const timeout = window.setTimeout(() => {
+      attempt.current?.abort()
+      setStatus('failed')
+    }, 5 * 60_000)
+    return () => window.clearTimeout(timeout)
+  }, [status])
   const deleting = status === 'deleting'
   const lang = locale === 'ko' ? '' : '?lang=' + locale
+  function cancel() {
+    attempt.current?.abort()
+    setStatus('idle')
+    dialog.current?.close()
+  }
+
+  async function verify() {
+    if (!owner || busy) return
+    const controller = new AbortController()
+    attempt.current = controller
+    setStatus('verifying')
+    try {
+      const confirm = await verifyWithdrawal(owner, controller.signal)
+      if (!controller.signal.aborted) setStatus({ confirm })
+    } catch {
+      if (!controller.signal.aborted) setStatus('failed')
+    }
+  }
+
   async function withdraw() {
-    if (!owner || !client || busy || deleting) return
+    if (typeof status !== 'object' || busy) return
     setStatus('deleting')
     try {
-      const { error } = await client.rpc('delete_my_account', { expected_owner: owner })
-      if (error) throw error
+      await status.confirm()
     } catch {
       setStatus('failed')
       return
+    } finally {
+      attempt.current?.abort()
     }
     try {
       await signOutGoogle()
@@ -45,19 +77,24 @@ export function Account({ owner, busy, logout, reset }: {
       </>}
     </nav>
     <dialog aria-labelledby="withdraw-title" ref={dialog} onCancel={event => {
-      if (deleting) event.preventDefault()
+      event.preventDefault()
+      if (!deleting) cancel()
     }}>
       <h2 id="withdraw-title">{t('메리포스트에서 탈퇴할까요?', 'Delete your Merry Post account?', 'Merry Post を退会しますか？')}</h2>
       <p>{t('계정과 모든 편지, 비교값, 연결된 대화와 신고가 삭제돼요. 복구할 수 없어요. Google 계정은 유지돼요.',
         'Your account, letters, matching data, chats and related reports will be permanently deleted. Your Google account stays intact.',
         'アカウント、手紙、照合データ、関連する会話と通報をすべて削除します。元に戻せません。Google アカウントは残ります。')}</p>
-      {status === 'failed' && <p className="error" role="alert">{t('탈퇴를 확인하지 못했어요. 새로고침 후 다시 시도해 주세요.',
-        'Could not confirm deletion. Reload and try again.', '退会を確認できませんでした。再読み込みしてお試しください。')}</p>}
+      {status === 'failed' ? <p className="error" role="alert">{t('처리를 확인하지 못했어요. 팝업을 허용하고 같은 Google 계정으로 다시 확인해 주세요.',
+        'Could not confirm. Allow pop-ups and retry with the same Google account.', '確認できませんでした。ポップアップを許可し、同じ Google アカウントで再度お試しください。')}</p>
+        : !deleting && typeof status !== 'object' && <p>{t('같은 Google 계정을 선택해 주세요. 확인 후 마지막으로 탈퇴를 결정할 수 있어요.',
+          'Choose the same Google account, then confirm deletion here.', '同じ Google アカウントを選択し、この画面で退会を確定してください。')}</p>}
       <div className="actions">
-        <button disabled={deleting} onClick={() => dialog.current?.close()}>{t('취소', 'Cancel', 'キャンセル')}</button>
-        <button className="primary" disabled={busy || deleting} onClick={withdraw}>
+        <button disabled={deleting} onClick={cancel}>{t('취소', 'Cancel', 'キャンセル')}</button>
+        {typeof status === 'object' || deleting ? <button className="primary" disabled={busy || deleting} onClick={withdraw}>
           {deleting ? t('삭제 중…', 'Deleting…', '削除中…') : t('탈퇴하고 모두 삭제', 'Permanently delete', '退会してすべて削除')}
-        </button>
+        </button> : <button className="primary" disabled={busy || status === 'verifying'} onClick={verify}>
+          {status === 'verifying' ? t('Google 확인 중…', 'Verifying…', '確認中…') : t('Google로 본인 확인', 'Verify with Google', 'Google で本人確認')}
+        </button>}
       </div>
     </dialog>
   </>

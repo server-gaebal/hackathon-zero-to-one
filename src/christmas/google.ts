@@ -121,9 +121,92 @@ export async function requireGoogle(): Promise<string> {
   }
 }
 
+const withdrawalKey = 'merry-post-withdrawal'
+
+function withdrawalCode(popup: Window, url: string, signal: AbortSignal): Promise<string> {
+  const id = crypto.randomUUID()
+  popup.sessionStorage.setItem(withdrawalKey, id)
+  const channel = new BroadcastChannel(id)
+  return new Promise((resolve, reject) => {
+    function finish(code?: string) {
+      window.clearTimeout(timeout)
+      signal.removeEventListener('abort', cancel)
+      channel.close()
+      if (code) resolve(code)
+      else reject(new Error(failed))
+    }
+    function cancel() { finish() }
+    const timeout = window.setTimeout(cancel, 5 * 60_000)
+    channel.onmessage = ({ data }) => finish(typeof data === 'string' ? data : undefined)
+    signal.addEventListener('abort', cancel, { once: true })
+    try { popup.location.replace(url) } catch { cancel() }
+  })
+}
+
+// Keep the second PKCE exchange in memory. A wrong account must not replace the mailbox login.
+export async function verifyWithdrawal(owner: string, signal: AbortSignal) {
+  if (config.mode !== 'live' || !auth || !window.BroadcastChannel) throw new Error(failed)
+  const popup = window.open('', '_blank', 'popup,width=480,height=680')
+  if (!popup) throw new Error(failed)
+  const fresh = createClient<Database>(config.url, config.publishableKey, {
+    auth: { flowType: 'pkce', persistSession: false, detectSessionInUrl: false,
+      autoRefreshToken: false, storageKey: withdrawalKey },
+  })
+  async function release() {
+    try { await fresh.auth.signOut({ scope: 'local' }) }
+    catch { /* A failed logout must still discard this memory-only client. */ }
+    finally { await fresh.auth.dispose() }
+  }
+  const close = () => popup?.close()
+  signal.addEventListener('abort', close, { once: true })
+  try {
+    const previous = (await auth.getClaims()).data?.claims
+    if (!previous?.session_id || previous.sub !== owner) throw new Error(failed)
+    const { data, error } = await fresh.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: location.origin + '/?google=callback', skipBrowserRedirect: true,
+        queryParams: { prompt: 'select_account' } },
+    })
+    if (signal.aborted || error || !data.url) throw new Error(failed)
+    const code = await withdrawalCode(popup, data.url, signal)
+    signal.throwIfAborted()
+    const result = await fresh.auth.exchangeCodeForSession(code)
+    if (signal.aborted || result.error || !result.data.session) throw new Error(failed)
+    const { data: { user } } = await fresh.auth.getUser()
+    const claims = (await fresh.auth.getClaims()).data?.claims
+    if (signal.aborted || user?.id !== owner || user.app_metadata.provider !== 'google' || user.is_anonymous
+        || claims?.sub !== owner || !claims.session_id || claims.session_id === previous.session_id) {
+      throw new Error(failed)
+    }
+    signal.addEventListener('abort', () => { void release() }, { once: true })
+    return async () => {
+      if ((await auth.getClaims()).data?.claims.session_id !== previous.session_id) throw new Error(failed)
+      signal.throwIfAborted()
+      const { error } = await fresh.rpc('delete_my_account', { expected_owner: owner })
+      if (error) throw error
+    }
+  } catch (error) {
+    await release()
+    throw error
+  } finally {
+    signal.removeEventListener('abort', close)
+    close()
+  }
+}
+
 export function finishGooglePopup(): boolean {
   const query = new URLSearchParams(location.search)
   if (query.get('google') !== 'callback') return false
+  const withdrawal = sessionStorage.getItem(withdrawalKey)
+  if (withdrawal) {
+    sessionStorage.removeItem(withdrawalKey)
+    history.replaceState(null, '', '/')
+    const channel = new BroadcastChannel(withdrawal)
+    channel.postMessage(query.has('error') ? null : query.get('code'))
+    channel.close()
+    window.close()
+    return true
+  }
   const id = sessionStorage.getItem(replyKey)
   if (!id) return false
   sessionStorage.removeItem(replyKey)
