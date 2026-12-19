@@ -1,5 +1,6 @@
 import type { Json } from '../types/database.types'
 import { client } from './google'
+import { normalizeMeetingPlace } from './meetingPlace'
 import { mask, type Answers, type places } from './Questions'
 import { roomState, type Action, type RoomState } from './Room'
 
@@ -19,7 +20,8 @@ export type Mailbox = {
 
 // Use a stable per-account comparison, never a cross-account lookup.
 async function comparisonKey(owner: string, actor: Actor, input: Answers) {
-  const { self, partner, meetingPlace: place, relationship: dates } = input
+  const { self, partner, relationship: dates } = input
+  const place = normalizeMeetingPlace(input.meetingPlace)
   const person = (p: typeof self) => [p.name, p.occupation.type, p.occupation.name]
   const people = [person(self), person(partner)]
   const age = { older: 1, younger: -1, same: 0 }[partner.ageRelation]

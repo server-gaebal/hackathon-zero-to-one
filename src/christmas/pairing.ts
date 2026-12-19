@@ -1,6 +1,7 @@
 import { xMatchingEnabled } from '../config/x-matching'
 import type { Mailbox } from './demo'
 import { client } from './google'
+import { normalizeMeetingPlace } from './meetingPlace'
 import { places, type Answers } from './Questions'
 import { roomState, type Action } from './Room'
 
@@ -56,7 +57,10 @@ export async function readPaired(owner: string): Promise<Mailbox> {
 export async function sealPaired(owner: string, answers: Answers) {
   if (!client) throw new Error('Missing configuration')
   const token = await authorization(owner)
-  const { error } = await client.rpc('seal_memory', { answers, adult: true, processing: true, reconnect: true })
+  const { error } = await client.rpc('seal_memory', {
+    answers: { ...answers, meetingPlace: normalizeMeetingPlace(answers.meetingPlace) },
+    adult: true, processing: true, reconnect: true,
+  })
     .setHeader('Authorization', token)
   if (error && error.code !== '23505') throw error
   const box = await readPaired(owner)
