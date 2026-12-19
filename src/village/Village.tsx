@@ -597,11 +597,6 @@ function VillageGame({ nickname, chooseName, temporary }: {
       <button className="v-travel" onClick={() => open('travel')} aria-haspopup="dialog">
         <VillageMap /> 이동
       </button>
-      {place === 'common' && location.protocol !== 'file:' && (
-        <button className="v-travel dates-entry" onClick={() => open('dates')} aria-haspopup="dialog">
-          <Heart size={18} fill="currentColor" /> 소개팅
-        </button>
-      )}
       <nav aria-label="마을 메뉴">
         <button
           className="v-round portrait"
