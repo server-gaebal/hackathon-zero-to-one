@@ -526,7 +526,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
       aria-label="마을 광장. 방향키 또는 WASD로 이동하고 주민이나 분수를 누르거나 가까이서 E를 누르세요. 왼쪽은 크리스마스역, 오른쪽은 모닥불로 이어집니다."
     />
     <button className="story-board" ref={bulletin} aria-label="X를 찾습니다 사연 게시판" onClick={onStories}>
-      <img src={art('story-board')} alt=""/><span>X를 찾습니다</span>
+      <img src={art('story-board')} draggable={false} alt=""/><span>X를 찾습니다</span>
     </button>
     <Billboards place="common" boards={boards} onSelect={onAd} />
     <canvas ref={actors} className="v-actors" aria-hidden="true" />
