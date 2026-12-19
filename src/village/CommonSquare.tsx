@@ -1,3 +1,4 @@
+import { actorFrame } from './actors'
 import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
 import { useEffect, useRef } from 'react'
@@ -36,6 +37,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
   const boards = useBillboards()
   const bulletin = useRef<HTMLButtonElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const actors = useRef<HTMLCanvasElement>(null)
   const state = useRef({ hero, paused })
   useEffect(() => {
     state.current = { hero, paused }
@@ -43,6 +45,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
   }, [hero, paused])
   useEffect(() => {
     const node = canvas.current!
+    const actorCanvas = actors.current!
     const ctx = node.getContext('2d')!
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const loaded = new Map<string, HTMLImageElement>()
@@ -81,7 +84,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
       })),
     }))
     let layerCount = 55
-    function snowfall(clock: number, foreground: boolean) {
+    function snowfall(ctx: CanvasRenderingContext2D, clock: number, foreground: boolean) {
       for (const { depth, flakes } of snow) {
         if ((depth > 0.8) !== foreground) continue
         const radius = 1 + depth * depth * 2
@@ -300,7 +303,9 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
         [1, 0, 1, 2][Math.floor(stride) % 4]
       flip = dx < 0
     }
-    function drawActor(id: string, p: Point, frame: string, mirror: boolean, scale: number, hop = 0) {
+    function drawActor(
+      ctx: CanvasRenderingContext2D, id: string, p: Point, frame: string, mirror: boolean, scale: number, hop = 0,
+    ) {
       const x = X(p.x)
       if (x < -1.2 * unit * scale || x > width + 1.2 * unit * scale) return
       const img = image(id + '-' + frame)
@@ -316,7 +321,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
       ctx.drawImage(sprite, -1.2, -(human ? 2.7 : 2.56) - hop, 2.4, human ? 2.95 : 2.8)
       ctx.restore()
     }
-    function bubble(p: Point, s: string) {
+    function bubble(ctx: CanvasRenderingContext2D, p: Point, s: string) {
       ctx.save()
       const font = clamp(unit * 0.23, 15, 24)
       ctx.font = font + 'px Jua'
@@ -452,7 +457,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
         if (bulletin.current.style.transform !== transform) bulletin.current.style.transform = transform
       }
       water(clock)
-      snowfall(clock, false)
+      snowfall(ctx, clock, false)
       signs()
       while (prints.length && t - prints[0].time > 3) prints.shift()
       for (const p of prints) {
@@ -463,21 +468,22 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
         ctx.fill()
       }
       ctx.globalAlpha = 1
-      const drawResidents = () =>
-        residents.forEach((p, i) => {
-          const hi = greeting === i && t - greetedAt < 3.4
-          drawActor(
-            p.id,
-            p,
-            hi ? 'wave' : (clock + i * 1.97) % 5.2 < 0.14 ? 'blink' : 'front',
-            i === 1,
-            0.88,
-            hi && !reduced.matches ? 0.065 * Math.abs(Math.sin(clock * 6)) : 0,
-          )
-        })
-      if (player.v <= residents[0].v) drawResidents()
-      party.draw(ctx, X, Y, unit)
+      const front = actorFrame(ctx, actorCanvas)
+      residents.forEach((p, i) => {
+        const hi = greeting === i && t - greetedAt < 3.4
+        drawActor(
+          front,
+          p.id,
+          p,
+          hi ? 'wave' : (clock + i * 1.97) % 5.2 < 0.14 ? 'blink' : 'front',
+          i === 1,
+          0.88,
+          hi && !reduced.matches ? 0.065 * Math.abs(Math.sin(clock * 6)) : 0,
+        )
+      })
+      party.draw(front, X, Y, unit)
       drawActor(
+        front,
         state.current.hero,
         player,
         pose === 'front' && clock % 4.8 > 4.67 ? 'blink' : pose,
@@ -485,14 +491,13 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
         1.04,
         pose !== 'front' && !reduced.matches ? 0.064 * Math.abs(Math.sin((stride * Math.PI) / 2)) : 0,
       )
-      if (player.v > residents[0].v) drawResidents()
-      snowfall(clock, true)
+      snowfall(front, clock, true)
       if (greeting >= 0 && t - greetedAt < 3.4) {
         const p = residents[greeting]
-        bubble({ x: p.x, v: p.v + 2.18 }, p.lines[(count[greeting] - 1) % 2])
+        bubble(front, { x: p.x, v: p.v + 2.18 }, p.lines[(count[greeting] - 1) % 2])
       } else if (t - coinAt > 0.86 && t - coinAt < 3.9)
-        bubble({ x: 0, v: 3.24 }, width < 460 ? '이뤄져라!' : '소원이 꼭 이루어지길!')
-      else if (t < 4.8) bubble({ x: 0, v: 3.24 }, width < 460 ? '소원 빌기' : '분수를 눌러 소원 빌기')
+        bubble(front, { x: 0, v: 3.24 }, width < 460 ? '이뤄져라!' : '소원이 꼭 이루어지길!')
+      else if (t < 4.8) bubble(front, { x: 0, v: 3.24 }, width < 460 ? '소원 빌기' : '분수를 눌러 소원 빌기')
     }
     resize()
     raf = requestAnimationFrame(render)
@@ -524,6 +529,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
       <img src={art('story-board')} alt=""/><span>X를 찾습니다</span>
     </button>
     <Billboards place="common" boards={boards} onSelect={onAd} />
+    <canvas ref={actors} className="v-actors" aria-hidden="true" />
     </>
   )
 }

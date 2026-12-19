@@ -210,6 +210,21 @@ export function campWalk(
         draw(ctx: CanvasRenderingContext2D, hero: Hero, doorway = 0) {
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit
           const Y = (n: number) => canvas.height / 2 + (mid - n) * unit
+          ctx.save()
+          ctx.translate(X(scene ? -6.4 : -5.43), Y(1.18))
+          ctx.scale(unit, unit)
+          ctx.fillStyle = '#81472d'
+          ctx.fillRect(-0.055, 0, 0.11, 1.25)
+          ctx.fillStyle = '#fff0cc'
+          ctx.beginPath()
+          ctx.roundRect(-0.84, -0.27, 1.68, 0.54, 0.19)
+          ctx.fill()
+          ctx.fillStyle = '#663b22'
+          ctx.scale(0.01, 0.01)
+          ctx.font = '26px Jua'
+          ctx.textAlign = 'center'
+          ctx.fillText(place === 'xpost' ? '← 크리스마스역' : '← 중앙 광장', 0, 9, 145)
+          ctx.restore()
           party?.update(x, v, pose, flip, hero)
           party?.draw(ctx, X, Y, unit)
           if (entering) {
@@ -226,21 +241,6 @@ export function campWalk(
             )
             ctx.restore()
           } else avatar(ctx, hero, pose, flip, X(x), Y(v), unit * 1.1, lean, bob)
-          ctx.save()
-          ctx.translate(X(scene ? -6.4 : -5.43), Y(1.18))
-          ctx.scale(unit, unit)
-          ctx.fillStyle = '#81472d'
-          ctx.fillRect(-0.055, 0, 0.11, 1.25)
-          ctx.fillStyle = '#fff0cc'
-          ctx.beginPath()
-          ctx.roundRect(-0.84, -0.27, 1.68, 0.54, 0.19)
-          ctx.fill()
-          ctx.fillStyle = '#663b22'
-          ctx.scale(0.01, 0.01)
-          ctx.font = '26px Jua'
-          ctx.textAlign = 'center'
-          ctx.fillText(place === 'xpost' ? '← 크리스마스역' : '← 중앙 광장', 0, 9, 145)
-          ctx.restore()
         },
       }
     },

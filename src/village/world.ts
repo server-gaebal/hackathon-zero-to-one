@@ -550,39 +550,31 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       signpost(-1)
       signpost(1)
     }
-    const drawables: { v: number; draw: () => void }[] = people.map((p) => ({
-      v: p.v,
-      draw: () => {
-        const beat = (t + p.x + 12) % 6
-        const frame = beat < 0.146 ? 'blink' : beat > 5.18 ? 'wave' : 'front'
-        actor(
-          p.name,
-          p.x,
-          p.v,
-          p.k,
-          frame,
-          p.x > 0,
-          beat > 5.18 ? Math.sin((beat - 5.18) * 3.83) * 0.07 : 0,
-        )
-      },
-    }))
-    const idle = t % 4.82 > 4.67 ? 'blink' : t > 0.6 && t < 1.62 ? 'wave' : 'front'
-    drawables.push({
-      v,
-      draw: () =>
-        actor(
-          game.hero,
-          x,
-          v,
-          1.065,
-          moving ? pose : idle,
-          moving && flip,
-          moving && !motion.matches ? 0.072 * Math.abs(Math.sin((tick * Math.PI) / 2)) : 0,
-        ),
-    })
-    drawables.sort((a, b) => b.v - a.v).forEach((p) => p.draw())
     picture('near', 0, 0, 24, 10)
     for (const a of [-5.491, 5.491]) pool(a, 0.08, 1.06, '#ffb04a65')
+    for (const p of people) {
+      const beat = (t + p.x + 12) % 6
+      const frame = beat < 0.146 ? 'blink' : beat > 5.18 ? 'wave' : 'front'
+      actor(
+        p.name,
+        p.x,
+        p.v,
+        p.k,
+        frame,
+        p.x > 0,
+        beat > 5.18 ? Math.sin((beat - 5.18) * 3.83) * 0.07 : 0,
+      )
+    }
+    const idle = t % 4.82 > 4.67 ? 'blink' : t > 0.6 && t < 1.62 ? 'wave' : 'front'
+    actor(
+      game.hero,
+      x,
+      v,
+      1.065,
+      moving ? pose : idle,
+      moving && flip,
+      moving && !motion.matches ? 0.072 * Math.abs(Math.sin((tick * Math.PI) / 2)) : 0,
+    )
     if (!game.paused && Math.abs(x + 3.24) > 1) marker(-3.24, 2.066, t)
     sparkle(t)
     snow(t)

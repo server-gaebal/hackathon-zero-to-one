@@ -1,3 +1,4 @@
+import { scenePhoto } from './actors'
 import { Camera, Star, Trophy } from 'lucide-react'
 import type { RefObject } from 'react'
 import { SnowGame } from './snow'
@@ -55,19 +56,19 @@ export function controlSnow(game: SnowGame, active: () => boolean, update: (hint
   }
 }
 
-export function paintSnow(
-  ctx: CanvasRenderingContext2D, game: SnowGame, depth: number, reduced: boolean, behind: boolean,
-) {
-  const { piles } = game
-  const front = piles.findIndex(p => p.v < depth)
+export function paintSnow(ctx: CanvasRenderingContext2D, game: SnowGame, reduced: boolean) {
+  const { piles, ball } = game
+  const front = piles.findIndex(p => p.v < ball.v)
   const split = front === -1 ? piles.length : front
-  if (behind && !reduced) drawTrail(ctx, game)
-  drawPiles(ctx, piles, behind ? 0 : split, behind ? split : piles.length, reduced)
-  if ((game.ball.v > depth + 0.01) === behind) drawBall(ctx, game, reduced)
+  if (!reduced) drawTrail(ctx, game)
+  drawPiles(ctx, piles, 0, split, reduced)
+  drawBall(ctx, game, reduced)
+  drawPiles(ctx, piles, split, piles.length, reduced)
 }
 
-export function SnowControls({ canvas, hint, shortcut, action, photo, onRank, onWish, flying }: {
+export function SnowControls({ canvas, actors, hint, shortcut, action, photo, onRank, onWish, flying }: {
   canvas: RefObject<HTMLCanvasElement | null>
+  actors: RefObject<HTMLCanvasElement | null>
   hint: string
   shortcut?: string
   action: () => void
@@ -78,7 +79,7 @@ export function SnowControls({ canvas, hint, shortcut, action, photo, onRank, on
 }) {
   function save() {
     const link = document.createElement('a')
-    link.href = canvas.current!.toDataURL('image/jpeg', 0.96)
+    link.href = scenePhoto(canvas.current!, actors.current!).toDataURL('image/jpeg', 0.96)
     link.download = '눈사람-들판.jpg'
     link.click()
   }

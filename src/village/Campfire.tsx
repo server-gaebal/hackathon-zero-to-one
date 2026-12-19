@@ -1,3 +1,4 @@
+import { actorFrame, scenePhoto } from './actors'
 import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
 import { submit } from './Ranking'
@@ -43,6 +44,7 @@ export function Campfire({
   }, [hero])
   const photoGuests = useRef<((ctx: CanvasRenderingContext2D) => void) | null>(null)
   const view = useRef<HTMLCanvasElement>(null)
+  const actors = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
   const [message, setMessage] = useState('')
@@ -88,6 +90,7 @@ export function Campfire({
   }
   useEffect(() => {
     const canvas = view.current!
+    const actorCanvas = actors.current!
     const ctx = canvas.getContext('2d')!
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
     const roastingPair = new Image()
@@ -238,38 +241,39 @@ export function Campfire({
       ctx.globalAlpha = 1
       if (roasting) drawRoast(ctx, result.current?.seconds ?? timer.current, time, result.current?.id)
       ctx.restore()
-      if (!closeUp) player.draw(ctx, chosen.current)
-      ctx.fillStyle = 'white'
+      const front = actorFrame(ctx, actorCanvas)
+      if (!closeUp) player.draw(front, chosen.current)
+      front.fillStyle = 'white'
       for (const [layer, group] of flakes.entries()) {
-        ctx.globalAlpha = 0.36 + layer * 0.122
-        ctx.beginPath()
+        front.globalAlpha = 0.36 + layer * 0.122
+        front.beginPath()
         for (const flake of group) {
           const x = w * flake.x + Math.sin(26 * flake.y + time) * scale * 0.26
           const y = (h * flake.y + time * (0.18 + flake.depth * 0.393) * scale) % h
           const r = (0.009 + flake.depth * 0.021) * scale
-          ctx.moveTo(x + r, y)
-          ctx.arc(x, y, r, 0, Math.PI * 2)
+          front.moveTo(x + r, y)
+          front.arc(x, y, r, 0, Math.PI * 2)
         }
-        ctx.fill()
+        front.fill()
       }
-      ctx.globalAlpha = 1
+      front.globalAlpha = 1
       if (timer.current >= 0) {
         const u = Math.min(w * 0.72, h * 0.42)
-        ctx.save()
-        ctx.translate((w - u) / 2, h * 0.775)
-        ctx.fillStyle = '#583625'
-        ctx.beginPath()
-        ctx.roundRect(-4, -4, u + 8, u * 0.061 + 8, 10)
-        ctx.fill()
-        ctx.fillStyle = '#fff4d4'
-        ctx.fillRect(0, 0, u, u * 0.061)
-        ctx.fillStyle = '#2ba467'
-        ctx.fillRect((u * golden) / timeout, 0, (u * (burnt - golden)) / timeout, u * 0.061)
-        ctx.fillStyle = '#ffbd38'
-        ctx.fillRect((u * perfect) / timeout, 0, (u * (endPerfect - perfect)) / timeout, u * 0.061)
-        ctx.fillStyle = '#cb3418'
-        ctx.fillRect((u * timer.current) / timeout - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
-        ctx.restore()
+        front.save()
+        front.translate((w - u) / 2, h * 0.775)
+        front.fillStyle = '#583625'
+        front.beginPath()
+        front.roundRect(-4, -4, u + 8, u * 0.061 + 8, 10)
+        front.fill()
+        front.fillStyle = '#fff4d4'
+        front.fillRect(0, 0, u, u * 0.061)
+        front.fillStyle = '#2ba467'
+        front.fillRect((u * golden) / timeout, 0, (u * (burnt - golden)) / timeout, u * 0.061)
+        front.fillStyle = '#ffbd38'
+        front.fillRect((u * perfect) / timeout, 0, (u * (endPerfect - perfect)) / timeout, u * 0.061)
+        front.fillStyle = '#cb3418'
+        front.fillRect((u * timer.current) / timeout - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
+        front.restore()
       }
     }
     resize()
@@ -295,13 +299,8 @@ export function Campfire({
     }
   }, [])
   function save() {
-    const source = view.current!
-    const photo = document.createElement('canvas')
-    photo.width = source.width
-    photo.height = source.height
-    const ctx = photo.getContext('2d')!
-    ctx.drawImage(source, 0, 0)
-    if (result.current) photoGuests.current?.(ctx)
+    const photo = scenePhoto(view.current!, actors.current!)
+    if (result.current) photoGuests.current?.(photo.getContext('2d')!)
     photo.toBlob(blob => {
       if (!blob) return setMessage('사진을 저장하지 못했어요.')
       const a = document.createElement('a')
@@ -319,6 +318,7 @@ export function Campfire({
         aria-label="눈 내리는 광장에서 솔이와 준이가 모닥불에 마시멜로를 구워요."
       />
       {!playing && !finished && <Billboards place="camp" boards={boards} onSelect={onAd} />}
+      <canvas ref={actors} className="v-actors" aria-hidden="true" />
       <div className="camp-note" role="status">
         {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸은 초코, 금색 칸은 황금!' : message}
       </div>
