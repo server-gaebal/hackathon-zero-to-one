@@ -16,11 +16,13 @@ export function Journey({
   hero,
   music,
   onMusic,
+  onApproach,
   finish,
 }: {
   hero: Hero
   music: boolean
   onMusic: () => void
+  onApproach?: () => void
   finish: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -28,9 +30,12 @@ export function Journey({
   const [paused, setPaused] = useState(false)
   const pause = useRef(false)
   const end = useRef(finish)
+  const approach = useRef(onApproach)
+  const wake = useRef<(() => void) | null>(null)
   function toggle() {
     pause.current = !pause.current
     setPaused(pause.current)
+    wake.current?.()
   }
   useEffect(() => {
     const target = canvas.current!
@@ -43,7 +48,7 @@ export function Journey({
       const k = Math.min(2, devicePixelRatio, 2048 / innerWidth)
       target.width = Math.round(k * innerWidth)
       target.height = Math.round(k * innerHeight)
-      target.dataset.resized = '1'
+      wake.current?.()
     }
     resize()
     window.addEventListener('resize', resize)
@@ -52,21 +57,27 @@ export function Journey({
         if (cancelled) return
         let time = 0,
           last = performance.now()
-        let drawn = -1
+        const restart = () => {
+          cancelAnimationFrame(id)
+          last = performance.now()
+          if (!document.hidden) id = requestAnimationFrame(loop)
+        }
         const loop = (now: number) => {
-          if (cancelled) return
-          if (!pause.current && !document.hidden) time += Math.max(0, Math.min(0.1, (now - last) / 1000))
+          if (cancelled || document.hidden) return
+          if (!pause.current) time += Math.max(0, Math.min(0.1, (now - last) / 1000))
           last = now
-          if (drawn !== time || (pause.current && target.dataset.resized)) {
-            paint(time)
-            drawn = time
-            delete target.dataset.resized
+          paint(time)
+          if (time >= 12 && approach.current) {
+            approach.current()
+            approach.current = undefined
           }
           if (time >= duration - 0.72)
             overlay.style.opacity = String(Math.max(0, (duration - time) / 0.72))
-          if (time < duration) id = requestAnimationFrame(loop)
-          else end.current()
+          if (time >= duration) end.current()
+          else if (!pause.current) id = requestAnimationFrame(loop)
         }
+        wake.current = restart
+        document.addEventListener('visibilitychange', restart)
         loop(last)
       })
       .catch(() => {
@@ -74,6 +85,8 @@ export function Journey({
       })
     return () => {
       cancelled = true
+      if (wake.current) document.removeEventListener('visibilitychange', wake.current)
+      wake.current = null
       cancelAnimationFrame(id)
       window.removeEventListener('resize', resize)
       overlay.close()

@@ -37,21 +37,28 @@ export function decodeAvatar(text: string): Avatar | null {
 // Each instance owns ephemeral positions only. No identity or letter data is relayed.
 export function attachPlaza(server: Server | Http2SecureServer) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 512 })
-  const members = new Map<WebSocket, Avatar & { id: string }>()
+  type Member = { place: Avatar['place']; row: string }
+  const members = new Map<WebSocket, Member>()
   const dirty = new Set<Avatar['place']>()
   let timer: NodeJS.Timeout | undefined
 
   function broadcast(place: Avatar['place']) {
     dirty.delete(place)
     const room = Array.from(members).filter(([, p]) => p.place === place)
-    const positions = room.map(([, p]) => JSON.stringify(p))
-    room.forEach(([client], i) => {
+    // Join once, then omit the recipient's row without filtering the room per client.
+    const payload = room.map(([, member]) => member.row).join(',')
+    let offset = 0
+    room.forEach(([client, member]) => {
+      const start = offset
+      const end = start + member.row.length
+      offset = end + 1
       if (client.readyState !== WebSocket.OPEN) return
       if (client.bufferedAmount > 65536) {
         client.terminate()
         return
       }
-      client.send('[' + positions.filter((_, j) => i !== j).join(',') + ']')
+      const others = start === 0 ? payload.slice(end + 1) : payload.slice(0, start - 1) + payload.slice(end)
+      client.send('[' + others + ']')
     })
   }
   function connected(client: WebSocket) {
@@ -94,13 +101,16 @@ export function attachPlaza(server: Server | Http2SecureServer) {
         return
       }
       const old = members.get(client)
-      members.set(client, { id, ...player })
+      const row = JSON.stringify({ id, ...player })
+      if (old?.row === row) return
+      members.set(client, { place: player.place, row })
       if (old?.place !== player.place) {
         if (old) broadcast(old.place)
         broadcast(player.place)
         return
       }
       // Coalesce movement for a whole room, while membership changes bypass this wait.
+      if (members.size === 1) return
       dirty.add(player.place)
       timer ??= setTimeout(() => {
         timer = undefined

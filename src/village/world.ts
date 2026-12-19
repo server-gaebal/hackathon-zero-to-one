@@ -90,6 +90,9 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       if (!disposed) fail()
     })
 
+  let halfWidth = 0,
+    halfHeight = 0,
+    flakesPerLayer = 0
   function resize() {
     width = canvas.clientWidth
     height = canvas.clientHeight
@@ -97,16 +100,24 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     canvas.width = width * dpr
     canvas.height = height * dpr
     unit = Math.max(width / 23.6, height / (width < height ? 11.23 : 10.56))
+    halfWidth = width / (2 * unit)
+    halfHeight = height / (2 * unit)
+    flakesPerLayer = clamp(Math.round((width * height) / 27000), 14, 40)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
   const X = (a: number) => width / 2 + (a - camX) * unit
   const Y = (a: number) => height / 2 - (a - camV) * unit
+  function visible(u: number, w: number, rx: number, ry: number) {
+    return Math.abs(u - camX) <= halfWidth + rx && Math.abs(w - camV) <= halfHeight + ry
+  }
   function picture(name: string, u: number, w: number, sx: number, sy: number) {
+    if (!visible(u, w, sx / 2, sy / 2)) return
     const img = load(name)
     if (img.complete && img.naturalWidth)
       ctx.drawImage(img, X(u - sx / 2), Y(w + sy / 2), sx * unit, sy * unit)
   }
   function pool(u: number, w: number, r: number, rgba: string, stretch = 1) {
+    if (!visible(u, w, r, r * stretch)) return
     ctx.save()
     ctx.translate(X(u), Y(w))
     ctx.scale(1, stretch)
@@ -118,6 +129,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.restore()
   }
   function actor(who: string, u: number, w: number, k: number, frame: string, mirror = false, hop = 0) {
+    if (!visible(u, w + hop + 1.2 * k, 1.2 * k, 1.6 * k)) return
     const human = who === 'sol' || who === 'jun'
     pool(u, w, 0.75 * k, '#311b4590', 0.36)
     pool(u, w, 0.404 * k, '#42284694', 0.33)
@@ -307,7 +319,11 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
         b = p.v + ((b - p.v) * 0.842) / dist
       }
     }
-    if (Math.hypot(a - x, b - v) < 0.001) dest = null
+    if (a === x && b === v) {
+      dest = null
+      moving = false
+      return
+    }
     if (!motion.matches && Math.floor(tick / 2) !== Math.floor((tick + dt * 9) / 2)) {
       footprints.push({ x: x + (Math.floor(tick / 2) % 2 ? 0.11 : -0.11), v, at: elapsed })
     }
@@ -323,7 +339,25 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     pose = dir + [1, 2, 1, 0][Math.floor(tick) % 4]
   }
   const footprints: { x: number; v: number; at: number }[] = []
-  function trail() {
+  function trail(t: number) {
+    if (dest) {
+      const px = X(dest[0])
+      const py = Y(dest[1])
+      const radius = unit * (0.27 + 0.025 * Math.sin(t * 6))
+      ctx.save()
+      ctx.lineWidth = Math.max(1.5, unit * 0.026)
+      ctx.strokeStyle = '#fffbe6'
+      ctx.fillStyle = '#28695788'
+      ctx.beginPath()
+      ctx.ellipse(px, py, radius, radius / 1.86, 0, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
+      ctx.fillStyle = '#fffbe6'
+      ctx.beginPath()
+      ctx.arc(px, py, radius * 0.16, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
     while (footprints.length && elapsed - footprints[0].at > 3) footprints.shift()
     ctx.fillStyle = '#635580'
     for (const foot of footprints) {
@@ -356,15 +390,36 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
       ctx.fill()
     }
   }
-  const flakes = Array.from({ length: 230 }, () => [Math.random(), Math.random(), Math.random()])
+  // One path per depth layer. Nearby flakes drift further as the camera pans.
+  const layers = Array.from({ length: 6 }, (_, i) => ({
+    depth: (i + 0.5) / 6,
+    flakes: Array.from({ length: 40 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.85 + Math.random() * 0.3,
+    })),
+  }))
   function snow(t: number) {
+    const scale = clamp(unit / 85, 0.7, 1.5)
+    const spanX = width + 48
+    const spanY = height + 24
     ctx.fillStyle = '#fff'
-    for (const [a, b, c] of flakes) {
-      const u = ((a * width + Math.sin(t * 0.68 + 8 * b) * 19 + t * 9) % (width + 48)) - 24
-      const w = ((b * height + t * (15 + c * 43)) % (height + 24)) - 12
-      ctx.globalAlpha = 0.27 + 0.67 * c
+    for (const { depth, flakes } of layers) {
+      const radius = (0.8 + depth ** 2 * 2.7) * scale
+      const offsetX = t * (5 + depth * 8) - camX * unit * depth
+      const offsetY = (camV - 2.37) * unit * depth
+      ctx.globalAlpha = 0.27 + 0.67 * depth
       ctx.beginPath()
-      ctx.arc(u, w, (0.8 + c * c * 2.7) * clamp(unit / 85, 0.7, 1.5), 0, Math.PI * 2)
+      for (let i = 0; i < flakesPerLayer; i++) {
+        const f = flakes[i]
+        const px = f.x * spanX + Math.sin(t * 0.68 + f.phase) * 19 + offsetX
+        const py = f.y * spanY + t * (15 + depth * 43) * f.speed + offsetY
+        const u = px - Math.floor(px / spanX) * spanX - 24
+        const w = py - Math.floor(py / spanY) * spanY - 12
+        ctx.moveTo(u + radius, w)
+        ctx.arc(u, w, radius, 0, Math.PI * 2)
+      }
       ctx.fill()
     }
     ctx.globalAlpha = 1
@@ -372,6 +427,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
   function marker(u: number, w: number, t: number, mail: boolean) {
     const k = clamp(unit / 91, mail ? 0.84 : 0.73, 1.45)
     const anchor = X(u)
+    if (!mail && (anchor < -40 * k || anchor > width + 40 * k)) return
     const bottom = Y(w) - Math.sin(t * 2.7 + u) * 4
     const margin = 65 * k
     const center = mail ? clamp(anchor, margin, width - margin) : anchor
@@ -439,7 +495,8 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     id = requestAnimationFrame(render)
     if (!ready) return
     const dt = Math.min(0.055, (now - last) / 1000)
-    if (dt < 0.016 || (motion.matches && !down.size && !dest && !drag && dt < 0.05)) return
+    const quiet = game.paused || (motion.matches && !down.size && !dest && !drag)
+    if (dt < (quiet ? 0.049 : 0.016)) return
     last = now
     elapsed += dt
     update(dt)
@@ -480,7 +537,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     }
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
-    trail()
+    trail(t)
     directionTarget = null
     if (!game.paused) signpost()
     const drawables: { v: number; draw: () => void }[] = people.map((p) => ({

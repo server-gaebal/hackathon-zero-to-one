@@ -75,8 +75,20 @@ function storedLetter(): Letter | null {
 function Clock() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 10000)
-    return () => clearInterval(timer)
+    let timer: number
+    function sync() {
+      clearTimeout(timer)
+      if (document.hidden) return
+      const current = new Date()
+      setNow(current)
+      timer = window.setTimeout(sync, 60000 - (current.getTime() % 60000))
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', sync)
+    }
   }, [])
   return (
     <div className="v-clock">
@@ -251,6 +263,9 @@ export function Village() {
   }, [])
   const [place, go] = useState(currentPlaza)
   const [riding, ride] = useState(() => !location.hash && firstRide())
+  // Warm the first plaza during the arrival shot. Replays keep the current walk intact.
+  const [approaching, approach] = useState(false)
+  const loadPost = place === 'post' && (!riding || approaching)
   useEffect(() => {
     function change() {
       go(currentPlaza())
@@ -284,8 +299,8 @@ export function Village() {
     },
   })
   useEffect(() => {
-    if (place === 'post') return createWorld(canvas.current!, game.current, () => setFailed(true))
-  }, [place])
+    if (loadPost) return createWorld(canvas.current!, game.current, () => setFailed(true))
+  }, [loadPost])
   useEffect(() => {
     game.current.hero = hero
     game.current.paused = riding || panel !== null
@@ -341,7 +356,15 @@ export function Village() {
           aria-label="눈 내리는 마을 광장. 방향키 또는 WASD로 걷고 E로 가까운 곳과 상호작용하세요."
         />
       )}
-      {riding && <Journey hero={hero} finish={finish} music={music} onMusic={toggleMusic} />}
+      {riding && (
+        <Journey
+          hero={hero}
+          finish={finish}
+          music={music}
+          onMusic={toggleMusic}
+          onApproach={() => approach(true)}
+        />
+      )}
       <h1>
         <i aria-hidden="true">
           <b />
@@ -363,7 +386,10 @@ export function Village() {
           className="v-round"
           title="열차 여행 다시 보기"
           aria-label="열차 여행 다시 보기"
-          onClick={() => ride(true)}
+          onClick={() => {
+            approach(true)
+            ride(true)
+          }}
         >
           <TrainFront />
         </button>

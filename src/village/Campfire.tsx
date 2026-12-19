@@ -17,9 +17,11 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState(false)
   const timer = useRef(-1)
+  const syncPlayback = useRef<(() => void) | null>(null)
   const frozen = useRef(paused)
   useEffect(() => {
     frozen.current = paused
+    syncPlayback.current?.()
   }, [paused])
   function stop() {
     const elapsed = timer.current
@@ -45,22 +47,77 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
     let frame = 0,
       disposed = false,
       last = 0,
-      time = 0
+      time = 0,
+      painted = false
     function resize() {
       const k = Math.min(2, devicePixelRatio, 2400 / canvas.clientWidth)
       canvas.width = Math.round(canvas.clientWidth * k)
       canvas.height = Math.round(canvas.clientHeight * k)
     }
-    const flakes = Array.from({ length: 163 }, () => [Math.random(), Math.random(), Math.random()])
+    const flakes = Array.from({ length: 5 }, (_, layer) =>
+      Array.from({ length: 33 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        depth: (layer + Math.random()) / 5,
+      })),
+    )
+    const embers = Array.from({ length: 25 }, (_, i) => ({
+      phase: i * 0.379,
+      speed: 0.42 + (i % 7) * 0.042,
+      rise: 1.65 + (i % 5) * 0.29,
+      origin: Math.sin(i * 18) * 0.43,
+    }))
+    // Rasterize the soft falloff once. Only its size and brightness change.
+    const halo = document.createElement('canvas')
+    halo.width = halo.height = 256
+    const light = halo.getContext('2d')!
+    const glow = light.createRadialGradient(128, 128, 0, 128, 128, 128)
+    glow.addColorStop(0, '#ffc449')
+    glow.addColorStop(0.32, '#fa702e91')
+    glow.addColorStop(1, '#ff541100')
+    light.fillStyle = glow
+    light.fillRect(0, 0, 256, 256)
+
+    function flameGradient(base: string, middle: string, tip: string) {
+      const g = ctx.createLinearGradient(0, 0, 0, -1)
+      g.addColorStop(0, base)
+      g.addColorStop(0.49, middle)
+      g.addColorStop(1, tip)
+      return g
+    }
+    const outer = flameGradient('#fff760', '#ff9f1a', '#ff4410')
+    const inner = flameGradient('#fff7b4', '#ffea61', '#ffb51f')
+    function flame(x: number, y: number, r: number, height: number, phase: number, core = false) {
+      const lean = 0.14 * Math.sin(time * 4.7 + phase) + 0.07 * Math.sin(time * 2.3)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.scale(1, height)
+      ctx.fillStyle = core ? inner : outer
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.bezierCurveTo(-r, 0.03, -r, -0.4, -r * 0.38, -0.59)
+      ctx.quadraticCurveTo(lean, -0.77, lean * 0.78, -1)
+      ctx.bezierCurveTo(r + lean, -0.62, r * 0.37, -0.57, r * 0.79, -0.36)
+      ctx.quadraticCurveTo(r, -0.04, 0, 0)
+      ctx.fill()
+      ctx.restore()
+    }
+    function sync() {
+      cancelAnimationFrame(frame)
+      if (frozen.current || document.hidden) {
+        walk.clear()
+        return
+      }
+      last = performance.now()
+      frame = requestAnimationFrame(draw)
+    }
     function draw(now: number) {
       frame = requestAnimationFrame(draw)
-      const delta = Math.min(0.08, (now - last) / 1000)
-      if (delta < 0.025 || frozen.current || document.hidden) {
-        if (frozen.current || document.hidden) {
-          last = now
-          walk.clear()
-        }
-        return
+      const delta = Math.max(0, Math.min(0.08, (now - last) / 1000))
+      if (delta < 0.025 && painted) return
+      if (!painted) {
+        painted = true
+        setReady(true)
       }
       last = now
       if (!reduce.matches) time += delta
@@ -80,34 +137,12 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
       ctx.scale(scale, scale)
       ctx.drawImage(closeUp ? roastingPair : camp, -12, -10, 24, 16)
       const pulse = 0.079 * Math.sin(time * 6) + 0.042 * Math.sin(13 * time)
-      const glow = ctx.createRadialGradient(0, -0.88, 0, 0, -0.88, 3.15 + pulse)
-      glow.addColorStop(0, '#ffc449')
-      glow.addColorStop(0.32, '#fa702e91')
-      glow.addColorStop(1, '#ff541100')
+      const radius = 3.15 + pulse
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
       ctx.globalAlpha = 0.51 + pulse
-      ctx.fillStyle = glow
-      ctx.fillRect(-4, -5, 8, 8)
+      ctx.drawImage(halo, -radius, -0.88 - radius, radius * 2, radius * 2)
       ctx.restore()
-      function flame(x: number, y: number, r: number, height: number, phase: number, core = false) {
-        const lean = 0.167 * Math.sin(time * 4.7 + phase)
-        ctx.save()
-        ctx.translate(x, y)
-        const g = ctx.createLinearGradient(0, 0, 0, -height)
-        g.addColorStop(0, core ? '#fff7b4' : '#fff760')
-        g.addColorStop(0.49, core ? '#ffea61' : '#ff9f1a')
-        g.addColorStop(1, core ? '#ffb51f' : '#ff4410')
-        ctx.fillStyle = g
-        ctx.beginPath()
-        ctx.moveTo(0, 0)
-        ctx.bezierCurveTo(-r, 0.04, -r, -height * 0.4, -r * 0.38, -height * 0.59)
-        ctx.quadraticCurveTo(lean, -height * 0.77, lean * 0.78, -height)
-        ctx.bezierCurveTo(r + lean, -height * 0.62, r * 0.37, -height * 0.57, r * 0.79, -height * 0.36)
-        ctx.quadraticCurveTo(r, -0.04, 0, 0)
-        ctx.fill()
-        ctx.restore()
-      }
       for (let i = -2; i <= 2; i++)
         flame(
           i * 0.196,
@@ -118,12 +153,15 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
         )
       for (let i = -1; i <= 1; i++)
         flame(i * 0.241, -0.463, 0.241, 0.95 - Math.abs(i) * 0.38 + pulse, i * 5, true)
-      for (let i = 0; i < 25; i++) {
-        const a = (time * 0.56 + i * 0.379) % 1
-        ctx.globalAlpha = 1 - a
-        ctx.fillStyle = '#ffcf50'
+      const breeze = Math.sin(time * 2.3) * 0.22
+      for (const { phase, speed, rise, origin } of embers) {
+        const age = (time * speed + phase) % 1
+        const x = origin + age * (breeze + 0.46 * Math.sin(phase * 12 + age * 6))
+        const size = (0.019 + speed * 0.02) * (1 - age * 0.65)
+        ctx.globalAlpha = Math.min(1, age * 10) * (1 - age)
+        ctx.fillStyle = age < 0.42 ? '#fff3a0' : '#ffad42'
         ctx.beginPath()
-        ctx.arc(Math.sin(i * 18 + a * 4) * (0.45 + a * 0.56), -1 - a * 2.428, 0.026, 0, 7)
+        ctx.ellipse(x, -1 - age * rise, size, size * 1.6, x * 0.5, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.globalAlpha = 1
@@ -147,17 +185,17 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
       }
       ctx.restore()
       if (!closeUp) player.draw(ctx, chosen.current)
-      for (const [a, b, c] of flakes) {
-        ctx.fillStyle = 'white'
-        ctx.globalAlpha = 0.3 + c * 0.61
+      ctx.fillStyle = 'white'
+      for (const [layer, group] of flakes.entries()) {
+        ctx.globalAlpha = 0.36 + layer * 0.122
         ctx.beginPath()
-        ctx.arc(
-          w * a + Math.sin(26 * b + time) * scale * 0.26,
-          (h * b + time * (0.18 + c * 0.393) * scale) % h,
-          (0.009 + c * 0.021) * scale,
-          0,
-          7,
-        )
+        for (const flake of group) {
+          const x = w * flake.x + Math.sin(26 * flake.y + time) * scale * 0.26
+          const y = (h * flake.y + time * (0.18 + flake.depth * 0.393) * scale) % h
+          const r = (0.009 + flake.depth * 0.021) * scale
+          ctx.moveTo(x + r, y)
+          ctx.arc(x, y, r, 0, Math.PI * 2)
+        }
         ctx.fill()
       }
       ctx.globalAlpha = 1
@@ -184,12 +222,15 @@ export function Campfire({ paused, hero }: { paused: boolean; hero: Hero }) {
       .decode()
       .then(() => {
         if (!disposed) {
-          draw(performance.now())
-          setReady(true)
+          syncPlayback.current = sync
+          document.addEventListener('visibilitychange', sync)
+          sync()
         }
       })
       .catch(() => setError(true))
     return () => {
+      syncPlayback.current = null
+      document.removeEventListener('visibilitychange', sync)
       walk.close()
       disposed = true
       cancelAnimationFrame(frame)

@@ -9,33 +9,26 @@ const shots = [
   'express',
   'leaf',
   ...Array.from({ length: 13 }, (_, i) => 'hug' + i),
-  ...['sol', 'jun'].flatMap((id) =>
-    [
-      'front',
-      'wave',
-      'side0',
-      'side1',
-      'side2',
-      'back0',
-      'back1',
-      'back2',
-      'walk0',
-      'walk1',
-      'walk2',
-    ].map((p) => id + '-' + p),
-  ),
 ]
+const poses = ['wave', 'side0', 'side1', 'side2']
+const travel = ['front', 'back0', 'back1', 'back2', 'walk0', 'walk1', 'walk2']
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const ramp = (t: number, start: number, end: number) =>
   Math.max(0, Math.min(1, (t - start) / (end - start)))
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
 export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
-  const ctx = canvas.getContext('2d')!
+  const ctx = canvas.getContext('2d', { alpha: false })!
+  const other = hero === 'sol' ? 'jun' : 'sol'
+  const frames = [
+    ...shots,
+    ...poses.map((pose) => other + '-' + pose),
+    ...[...poses, ...travel].map((pose) => hero + '-' + pose),
+  ]
   const images = new Map<string, HTMLImageElement>()
   await Promise.all([
     document.fonts.load('30px Jua', '첫눈 환승역'),
-    ...shots.map(async (name) => {
+    ...frames.map(async (name) => {
       const image = new Image()
       image.src = art(name)
       await image.decode()
@@ -44,13 +37,21 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
   ])
   const softened = document.createElement('canvas')
   const blur = softened.getContext('2d')!
-  const other = hero === 'sol' ? 'jun' : 'sol'
   const tau = Math.PI * 2
-  const snow = Array.from({ length: 210 }, (_, j) => [
-    (j * 0.618034) % 1,
-    (j * j * 0.2743) % 1,
-    (j * 3.423) % 1,
-  ])
+  // Group snow by depth so each layer takes one fill, even at high DPI.
+  const layers = Array.from({ length: 7 }, (_, i) => {
+    const depth = (i + 0.5) / 7
+    const flakes = Array.from({ length: 30 }, (_, n) => {
+      const j = n * 7 + i
+      return {
+        x: (j * 0.618034) % 1,
+        y: (j * j * 0.2743) % 1,
+        speed: 0.211 + depth * 0.6 + ((j * 3.423) % 1) * 0.09,
+      }
+    })
+    return { depth, flakes }
+  })
+  const spokes = new Map<number, Path2D>()
   const image = (name: string) => images.get(name)!
   return function paint(t: number) {
     const w = canvas.width,
@@ -164,13 +165,17 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
       ctx.rotate(trainX / radius)
       ctx.strokeStyle = '#edaa58'
       ctx.lineWidth = 0.036
-      ctx.beginPath()
-      for (let i = 0; i < 8; i++) {
-        const a = (i * tau) / 8
-        ctx.moveTo(0.145 * Math.cos(a), 0.145 * Math.sin(a))
-        ctx.lineTo(radius * 0.716 * Math.cos(a), radius * 0.716 * Math.sin(a))
+      let wheel = spokes.get(radius)
+      if (!wheel) {
+        wheel = new Path2D()
+        for (let i = 0; i < 8; i++) {
+          const a = (i * tau) / 8
+          wheel.moveTo(0.145 * Math.cos(a), 0.145 * Math.sin(a))
+          wheel.lineTo(radius * 0.716 * Math.cos(a), radius * 0.716 * Math.sin(a))
+        }
+        spokes.set(radius, wheel)
       }
-      ctx.stroke()
+      ctx.stroke(wheel)
       ctx.restore()
     }
     function train() {
@@ -209,6 +214,12 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
     draw('platform', 0, 1.4, 26, 12, arriving)
     train()
     draw('station-edge', 0, 1.4, 26, 12, arriving)
+    if (opening > 0) {
+      // Cabin light falls across the platform as the sliding doors part.
+      ctx.globalAlpha = opening
+      glow(trainX, -0.65, 0.75 + opening * 1.1, '#ffcf78bc', 0.42)
+      ctx.globalAlpha = 1
+    }
     // Pull focus off the departing train and onto the two figures.
     if (closeUp > 0.01) {
       const size = Math.round(w / 4)
@@ -266,6 +277,19 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
         ctx.save()
         ctx.translate(X(0), Y(1.026 + heart * 0.212))
         ctx.scale(heart * unit * (1 + 0.046 * Math.sin(8 * t)), heart * unit)
+        ctx.fillStyle = '#ffe4a4'
+        for (let i = 0; i < 6; i++) {
+          const a = (i * tau) / 6 + 0.3
+          const size = 0.04 + 0.028 * Math.cos(5 * t + i * 2)
+          const x = Math.cos(a) * 0.49
+          const y = Math.sin(a) * 0.34 - 0.054
+          ctx.beginPath()
+          ctx.moveTo(x, y - size)
+          ctx.lineTo(x + size * 0.53, y)
+          ctx.lineTo(x, y + size)
+          ctx.lineTo(x - size * 0.53, y)
+          ctx.fill()
+        }
         ctx.fillStyle = '#ec3f3f'
         ctx.strokeStyle = '#ffebc9'
         ctx.lineWidth = 0.028
@@ -291,13 +315,17 @@ export async function prepareJourney(canvas: HTMLCanvasElement, hero: Hero) {
     ctx.fillStyle = vignette
     ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = '#fff'
-    for (const [a, b, c] of snow) {
-      const x =
-        ((a * w + Math.sin(1.26 * t + 19 * b) * unit * 0.258 + unit * t * 0.21) % (w + unit)) - unit / 2
-      const y = ((b * h + unit * t * (0.211 + c * 0.69)) % (h + 12)) - 6
-      ctx.globalAlpha = 0.31 + c * 0.592
+    for (const { depth, flakes } of layers) {
+      const radius = h * (0.00093 + depth * depth * 0.003)
+      ctx.globalAlpha = 0.31 + depth * 0.592
       ctx.beginPath()
-      ctx.arc(x, y, h * (0.00093 + c * c * 0.003), 0, tau)
+      for (const flake of flakes) {
+        const drift = Math.sin(1.26 * t + 19 * flake.y) * 0.258 + t * 0.21
+        const x = (flake.x * (w + unit) + drift * unit) % (w + unit) - unit / 2
+        const y = (flake.y * h + unit * t * flake.speed) % (h + 12) - 6
+        ctx.moveTo(x + radius, y)
+        ctx.arc(x, y, radius, 0, tau)
+      }
       ctx.fill()
     }
     ctx.globalAlpha = 1
