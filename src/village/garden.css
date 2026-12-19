@@ -6,7 +6,7 @@
 }
 .garden-flight span {
   position: absolute;
-  top: 28%;
+  top: 22%;
   left: 50%;
   translate: -50%;
   background: #fff6e7f5;
@@ -21,20 +21,12 @@
 }
 .garden-lantern {
   position: absolute;
-  top: 44%;
+  top: 42%;
   left: 50%;
   translate: -50%;
-  width: 58px;
-  height: 79px;
-  display: grid;
-  place-items: center;
-  color: #fffde6;
-  background: radial-gradient(ellipse at 50% 65%, #fffce0, #ffb352 45%, #e44f29);
-  border-radius: 42% 42% 38% 38%;
-  border-block: 6px solid #ae4717;
-  box-shadow:
-    0 0 26px 13px #ffb3509c,
-    0 0 65px 24px #ffe1967c;
+  width: clamp(60px, 10dvh, 84px);
+  height: auto;
+  filter: drop-shadow(0 0 12px #ffb350) drop-shadow(0 0 28px #ffdf82bb);
 }
 @media (prefers-reduced-motion: no-preference) {
   .garden-lantern {
@@ -43,16 +35,16 @@
 }
 @keyframes float-lantern {
   0% {
-    transform: translate(-12px, 14vh) scale(0.74);
+    transform: translate(min(26vw, 120px), 13vh) scale(0.74);
   }
   40% {
-    transform: translate(17px, -5vh) rotate(6deg);
+    transform: translate(min(27vw, 128px), -6vh) rotate(6deg);
   }
   78% {
-    transform: translate(-14px, -33vh) scale(0.6) rotate(-6deg);
+    transform: translate(min(26vw, 120px), -33vh) scale(0.6) rotate(-6deg);
   }
   to {
-    transform: translate(22px, -55vh) scale(0.24);
+    transform: translate(16vw, -55vh) scale(0.24);
   }
 }
 @keyframes garden-fade {

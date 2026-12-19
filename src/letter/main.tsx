@@ -1,3 +1,4 @@
+import { xMatchingEnabled } from '../config/x-matching'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ChevronRight, RotateCcw, ShieldCheck } from 'lucide-react'
@@ -658,4 +659,5 @@ function Letter() {
     </main>
   )
 }
-createRoot(document.getElementById('root')!).render(<Letter />)
+createRoot(document.getElementById('root')!).render(xMatchingEnabled ? <Letter /> :
+  <main><section><h1>X 매칭 · 추후 예정</h1><a href="/#xpost">X우체국으로 돌아가기</a></section></main>)

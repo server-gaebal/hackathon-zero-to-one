@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-type Game = 'camp' | 'snow'
+type Game = 'camp' | 'snow' | 'snow3'
 type Row = { name: string; score: number; mine: boolean }
 let player = ''
 function key(game: Game) {

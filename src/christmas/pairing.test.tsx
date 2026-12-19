@@ -10,6 +10,7 @@ const { rpc, from, user, session } = vi.hoisted(() => {
   vi.stubEnv('VITE_MEMORY_MODE', 'paired')
   return { rpc: vi.fn(), from: vi.fn(), user: vi.fn(), session: vi.fn() }
 })
+vi.mock('../config/x-matching', () => ({ xMatchingEnabled: true }))
 vi.mock('./Guide', () => ({ Guide: () => null }))
 vi.mock('./google', () => ({
   client: { rpc, from, auth: { getSession: session } },
@@ -47,6 +48,7 @@ it('rechecks during collection and requires a confirmed match and both choices b
   const state = 'collecting'
   const rooms = [null, { state: 'unavailable' }, { state: 'candidate' }, { state: 'waiting' }, { state: 'connected', messages: [] }]
   rpc.mockImplementation(name => name === 'memory_config' ? { data: { ...schedule, state } }
+    : name === 'memory_inbox_feed' ? { setHeader: () => ({data:{state:'unavailable'}}) }
     : { setHeader: () => ({ data: { room: 'room', ...rooms.shift() } }) })
   render(<Christmas />)
   await screen.findByText('김** · 이**')
@@ -56,8 +58,9 @@ it('rechecks during collection and requires a confirmed match and both choices b
   expect(screen.queryByText(/990원/)).toBeNull()
   fireEvent.click(screen.getByText('매칭 다시 확인'))
   expect(await screen.findByText('현재 매칭된 편지가 없어요.')).toBeVisible()
-  expect(screen.queryByText('대화를 원해요')).toBeNull()
-  for (const text of ['매칭 다시 확인', '연결 의사 선택하기', '대화를 원해요', '상태 확인하기']) {
+  expect(screen.queryByText('대화 수락')).toBeNull()
+  fireEvent(window, new Event('online'))
+  for (const text of ['연결 의사 선택하기', '대화 수락', '상태 확인하기']) {
     expect(screen.queryByText('익명 대화')).toBeNull()
     fireEvent.click(await screen.findByText(text))
   }

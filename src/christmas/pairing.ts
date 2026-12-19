@@ -1,3 +1,4 @@
+import { xMatchingEnabled } from '../config/x-matching'
 import type { Mailbox } from './demo'
 import { client } from './google'
 import { places, type Answers } from './Questions'
@@ -48,7 +49,7 @@ export async function readPaired(owner: string): Promise<Mailbox> {
     self: summary.self.name, partner: summary.partner.name, place,
   }
   // A failed status lookup must not be presented as a failed seal or an empty match.
-  box.room = await requestPaired(owner).catch(() => null)
+  if (xMatchingEnabled) box.room = await requestPaired(owner).catch(() => null)
   return box
 }
 

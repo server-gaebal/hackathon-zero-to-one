@@ -1,3 +1,4 @@
+import { xMatchingEnabled } from '../src/config/x-matching.js'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp, perMinute } from '../server/request-limits.js'
 
@@ -50,6 +51,7 @@ export async function processPayment(token: string, body: Record<string, unknown
   const rpc = url + '/rest/v1/rpc/memory_alert_'
   const user = { apikey: key, Authorization: token }
   if (body.action === 'order') {
+    if (!xMatchingEnabled) throw new Error('X matching unavailable')
     if (
       typeof sealedAt !== 'string' ||
       !Number.isFinite(Date.parse(sealedAt)) ||

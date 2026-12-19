@@ -80,9 +80,25 @@ begin
   exception when invalid_parameter_value then null;
   end;
   assert public.demo_mailbox(b || room || '{"action":"accept"}') #>> '{room,state}' = 'connected';
-  perform public.demo_mailbox(a || room || '{"action":"send","preset":"hello"}');
+  assert public.demo_mailbox(a) #>> '{room,state}' = 'connected';
+  begin
+    perform public.demo_mailbox(a || room || jsonb_build_object('action','send','preset','text:' || repeat('가',301)));
+    raise exception 'Oversized chat message accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  assert public.demo_mailbox(a || room || '{"action":"send","preset":"hello"}') #> '{room,messages}'
+    = '[{"mine":true,"code":"hello"}]';
   assert public.demo_mailbox(b) #> '{room,messages}' = '[{"mine":false,"code":"hello"}]';
-  perform public.demo_mailbox(b || room || '{"action":"block"}');
+  assert public.demo_mailbox(b || room || '{"action":"send","preset":"text:잘 지냈어? 🎄"}') #> '{room,messages}'
+    = '[{"mine":false,"code":"hello"},{"mine":true,"code":"text:잘 지냈어? 🎄"}]';
+  assert public.demo_mailbox(a) #> '{room,messages}'
+    = '[{"mine":true,"code":"hello"},{"mine":false,"code":"text:잘 지냈어? 🎄"}]';
+  assert public.demo_mailbox(b || room || '{"action":"block"}')->'room' = '{"state":"unavailable"}';
+  assert public.demo_mailbox(b)->'room' = '{"state":"unavailable"}';
+  assert public.demo_mailbox(a || room || '{"action":"send","preset":"hello"}')->'room' = '{"state":"unavailable"}';
+  reset role;
+  assert (select messages = '[]' and room_id is null from memory_private.demo_mailboxes where owner_id = account);
+  set local role authenticated;
   assert public.demo_mailbox(release_pair)->'room' = '{"state":"unavailable"}';
   assert public.demo_mailbox(a)->'room' = '{"state":"unavailable"}';
   begin
@@ -98,6 +114,21 @@ begin
   perform public.demo_mailbox(b || jsonb_build_object('action','delete','expected',state #>> '{letters,B,id}'));
   reset role;
   assert not exists (select from memory_private.demo_mailboxes where owner_id = account);
+  -- A fresh account can decline after the other role accepts.
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub',outsider::text,true);
+  perform set_config('request.jwt.claims',(claims || jsonb_build_object('sub',outsider,'session_id',outsider))::text,true);
+  a := a || jsonb_build_object('owner',outsider);
+  b := b || jsonb_build_object('owner',outsider);
+  perform public.demo_mailbox(a || seal);
+  state := public.demo_mailbox(b || seal);
+  assert state #>> '{room,state}' = 'candidate';
+  room := jsonb_build_object('expected',state #>> '{room,room}');
+  assert public.demo_mailbox(a || room || '{"action":"accept"}') #>> '{room,state}' = 'waiting';
+  assert public.demo_mailbox(b || room || '{"action":"reject"}')->'room' = '{"state":"unavailable"}';
+  assert public.demo_mailbox(a)->'room' = '{"state":"unavailable"}';
+  assert public.demo_mailbox(b || room || '{"action":"accept"}')->'room' = '{"state":"unavailable"}';
+  reset role;
 end;
 $test$;
 

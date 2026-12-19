@@ -144,7 +144,7 @@ export function Dates({ hero }: { hero: Hero }) {
           </button>
           <DemoButton start={startDemo} />
           <p className="date-disclosure">
-            둘의 조건이 모두 맞으면 카드를 교환해. 서로 호감을 보내야 대화가 열려.
+            둘의 조건이 모두 맞으면 카드를 교환해. 서로 호감을 보내면 매칭되고, 둘 다 승인하면 채팅이 열려.
           </p>
         </>
       ) : (
@@ -231,7 +231,7 @@ export function Dates({ hero }: { hero: Hero }) {
                 />
                 <small id="greeting-guide">
                   <span>{textCount}/{greetingLimit}</span>
-                  매칭된 상대에게만 첫 10자가 보여요. 나머지는 전문 열람 체험으로 읽을 수 있어요. 실명이나 연락처는 적지 마세요.
+                  매칭된 상대에게만 첫 {previewLimit}자가 보여요. 나머지는 전문 열람 체험으로 읽을 수 있어요. 실명이나 연락처는 적지 마세요.
                 </small>
               </fieldset>
               <p className="date-disclosure">
@@ -276,6 +276,8 @@ export function Dates({ hero }: { hero: Hero }) {
   )
 }
 
+type ChatStage = 'review' | 'waiting' | 'chat'
+
 function LiveDates({ profile, greeting, edit, startDemo }: {
   profile: DateProfile
   greeting?: Greeting
@@ -285,6 +287,7 @@ function LiveDates({ profile, greeting, edit, startDemo }: {
   const [state, setState] = useState<'connecting' | 'ready' | 'match' | 'left' | 'error'>(
     'connecting',
   )
+  const [stage, setStage] = useState<ChatStage>('review')
   const [alertOn, setAlertOn] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
   const [liked, setLiked] = useState<string[]>([])
@@ -310,7 +313,10 @@ function LiveDates({ profile, greeting, edit, startDemo }: {
         setState('ready')
       } else if (data.type === 'match') {
         setMatch(data)
+        setStage('review')
         setState('match')
+      } else if (data.type === 'waiting' || data.type === 'chat') {
+        setStage(data.type)
       } else if (data.type === 'fullGreeting') {
         setMatch(previous => previous && { ...previous, greeting: data.greeting })
       } else if (data.type === 'left') {
@@ -356,7 +362,7 @@ function LiveDates({ profile, greeting, edit, startDemo }: {
             <Portrait profile={card.profile} />
             <p>
               {liked.includes(card.id)
-                ? '호감을 보냈어. 상대도 마음을 보내면 대화가 열려.'
+                ? '호감을 보냈어. 상대도 마음을 보내면 매칭돼.'
                 : '서로의 조건에 맞는 사람이야. 호감을 보낼까?'}
             </p>
             <div className="date-actions">
@@ -390,19 +396,23 @@ function LiveDates({ profile, greeting, edit, startDemo }: {
         <MatchView
           match={match}
           alertOn={alertOn}
+          stage={stage}
+          approve={() => send({ type: 'approve' })}
           lines={lines}
           unlock={() => send({ type: 'previewFullGreeting' })}
           reply={phrase => { if (send({ type: 'say', phrase })) add(true, phrase) }}
         />
       )}
       <button className="v-back" onClick={edit}>
-        {state === 'match' ? '대화 끝내기' : '조건 다시 고르기'}
+        {state === 'match' ? (stage === 'chat' ? '대화 끝내기' : '매칭 종료하기') : '조건 다시 고르기'}
       </button>
     </>
   )
 }
 
-function MatchView({ match, alertOn, lines, unlock, reply, demo = false }: {
+function MatchView({ match, alertOn, lines, stage, approve, unlock, reply, demo = false }: {
+  stage: ChatStage
+  approve: () => void
   match: Match
   alertOn: boolean
   lines: Line[]
@@ -410,50 +420,61 @@ function MatchView({ match, alertOn, lines, unlock, reply, demo = false }: {
   reply: (phrase: number) => void
   demo?: boolean
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
   const log = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
   }, [lines])
   useEffect(() => {
-    log.current?.closest('dialog')?.scrollTo?.(0, 0)
-  }, [])
+    heading.current?.closest('dialog')?.scrollTo?.(0, 0)
+    if (stage === 'chat') log.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [stage])
   return (
     <>
       {alertOn && <div role="status" className="date-note">
         <strong><BellRing size={17} aria-hidden /> 매칭 이메일 미리보기</strong>
-        <p>{demo ? '겨울별과 매칭됐어요. 도착한 한마디를 열어 보세요.' : '서로 호감을 보냈어요. 이제 첫인사를 확인하고 답장할 수 있어요.'}</p>
+        <p>{demo ? '겨울별과 매칭됐어요. 도착한 한마디를 열어 보세요.' : '서로 호감을 보냈어요. 두 분 모두 승인하면 채팅이 열려요.'}</p>
         <small>체험용 알림으로 실제 이메일은 발송되지 않았어요.</small>
       </div>}
-      <h3 className="date-alias">{demo ? '겨울별 · 가상 상대' : alias(match.id)}</h3>
+      <h3 ref={heading} className="date-alias">{demo ? '겨울별 · 가상 상대' : alias(match.id)}</h3>
       {match.greeting && (
         <div className="date-note" role="status">
           <strong><Mail size={18} /> {match.greeting.to} 한마디</strong>
           <p>{match.greeting.text}{match.greeting.locked && <span className="date-frost" aria-hidden />}</p>
           {match.greeting.locked && <>
-            <small>첫 10자는 무료예요. 답장은 그대로 보낼 수 있어요.</small>
+            <small>첫 {previewLimit}자까지 무료예요.{stage === 'review' && ' 전문을 열지 않아도 채팅을 승인할 수 있어요.'}</small>
             <MatchOffer product="greeting" onConfirm={unlock} />
           </>}
         </div>
       )}
-      <Portrait profile={match.profile} />
-      <div role="log" ref={log} className="date-log">
-        {lines.length === 0 && <p>{match.greeting ? '답장을 골라 봐.' : '첫인사를 골라 봐.'}</p>}
-        {lines.map((line, i) => (
-          <div key={i} data-mine={line.mine}>
-            {line.mine ? '나' : demo ? '겨울별' : '상대'} · {line.text}
-          </div>
-        ))}
-      </div>
-      <div className="date-phrases">
-        {phrases.map((text, phrase) => (
-          <button
-            key={text}
-            onClick={() => reply(phrase)}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
+      {stage !== 'chat' && <Portrait profile={match.profile} />}
+      {stage === 'review' && <>
+        <p>{demo ? '겨울별이 채팅을 승인했어요.' : '두 분 모두 승인하면 채팅이 열려요.'}</p>
+        <div className="date-actions">
+          <button className="v-primary" onClick={approve}><Heart size={18} /> 채팅 승인하기</button>
+        </div>
+      </>}
+      {stage === 'waiting' && <p role="status">상대의 채팅 승인을 기다리고 있어요.</p>}
+      {stage === 'chat' && <>
+        <div role="log" ref={log} className="date-log">
+          {lines.length === 0 && <p>{match.greeting ? '답장을 골라 봐.' : '첫인사를 골라 봐.'}</p>}
+          {lines.map((line, i) => (
+            <div key={i} data-mine={line.mine}>
+              {line.mine ? '나' : demo ? '겨울별' : '상대'} · {line.text}
+            </div>
+          ))}
+        </div>
+        <div className="date-phrases">
+          {phrases.map((text, phrase) => (
+            <button
+              key={text}
+              onClick={() => reply(phrase)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      </>}
     </>
   )
 }
@@ -467,6 +488,7 @@ const replies = [
 ]
 
 export function DemoMatch({ hero, exit }: { hero: Hero; exit: () => void }) {
+  const [approved, approve] = useState(false)
   const [open, reveal] = useState(false)
   const [mail, showMail] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -496,6 +518,8 @@ export function DemoMatch({ hero, exit }: { hero: Hero; exit: () => void }) {
         demo
         match={match}
         alertOn={mail}
+        stage={approved ? 'chat' : 'review'}
+        approve={() => approve(true)}
         lines={lines}
         unlock={() => reveal(true)}
         reply={phrase => setLines(previous => [

@@ -18,7 +18,7 @@ export function chime() {
   }
 }
 
-export function drawRoast(ctx: CanvasRenderingContext2D, seconds: number, time: number, result?: Treat) {
+export function drawRoast(ctx: CanvasRenderingContext2D, seconds: number, time: number, result?: Treat, sprite?: HTMLImageElement) {
   const heat = Math.min(1, seconds / burnt)
   const char = Math.min(1, Math.max(0, (seconds - burnt + 0.35) * 2))
   ctx.save()
@@ -55,6 +55,12 @@ export function drawRoast(ctx: CanvasRenderingContext2D, seconds: number, time: 
   ctx.fillRect(0, -0.04, 6, 0.08)
   const puff = 1 + heat * 0.28 - char * 0.12
   ctx.scale(puff, puff)
+  if (sprite?.naturalWidth) {
+    ctx.rotate(-0.788)
+    ctx.drawImage(sprite, -0.4, -0.4, 0.8, 0.8)
+    ctx.restore()
+    return
+  }
   const g = ctx.createLinearGradient(0, -0.24, 0, 0.24)
   g.addColorStop(0, 'white')
   g.addColorStop(0.35, 'hsl(43 100% ' + (97 - 21 * heat) + '%)')
@@ -102,7 +108,7 @@ export function drawRoast(ctx: CanvasRenderingContext2D, seconds: number, time: 
   ctx.restore()
   if (result === 'coal') {
     ctx.fillStyle = '#653223'
-    ctx.font = '.38px Jua'
+    ctx.font = '700 .38px "Pretendard Variable", sans-serif'
     ctx.fillText('!?', 1.16, -2.35)
   }
 }

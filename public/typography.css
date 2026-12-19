@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-display: swap;
+  src: url('./fonts/PretendardVariable.woff2') format('woff2');
+}
+
+:root {
+  --ds-font: 'Pretendard Variable', Pretendard, sans-serif;
+  font-family: var(--ds-font);
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+}

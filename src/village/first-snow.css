@@ -37,8 +37,7 @@
   text-align: center;
   white-space: nowrap;
   font:
-    400 clamp(22px, min(6.5vw, 3.65vh), 40px) / 1.28 Jua,
-    sans-serif;
+    700 clamp(22px, min(6.5vw, 3.65vh), 40px) / 1.28 var(--ds-font);
   text-shadow:
     0 2px 12px #1f0b0d,
     0 1px 4px #2f1427;

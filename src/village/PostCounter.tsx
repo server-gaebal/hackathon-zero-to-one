@@ -68,7 +68,7 @@ export function PostCounter() {
         <rect x="492" y="450" width="216" height="61" rx="18" fill="#602b1e" />
         <rect x="492" y="446" width="216" height="60" rx="18" fill="url(#pc-green)" stroke="#ffca6b" strokeWidth="4" />
         <rect x="498" y="452" width="204" height="48" rx="13" fill="none" stroke="#eab972" />
-        <text x="601" y="489" textAnchor="middle" fontFamily="Jua, sans-serif" fontSize="34" letterSpacing="3" fill="#fff2be">X우체국</text>
+        <text x="601" y="489" textAnchor="middle" fontFamily="Pretendard Variable, sans-serif" fontWeight="700" fontSize="34" letterSpacing="3" fill="#fff2be">X우체국</text>
         {[513, 687].map((x) => <circle key={x} cx={x} cy="476" r="4" fill="url(#pc-brass)" />)}
         <use href="#pc-holly" transform="translate(416 485)" />
         <use href="#pc-holly" transform="translate(784 485) scale(-1 1)" />

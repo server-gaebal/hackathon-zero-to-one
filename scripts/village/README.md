@@ -4,7 +4,7 @@
 
 ## 열차와 광장
 
-- 브라우저 탭에서 처음 방문하면 열차가 출발한다. 동작 줄이기를 설정한 경우 바로 광장으로 들어간다. 오른쪽 위 기차 버튼으로 선택한 캐릭터의 여정을 다시 볼 수 있다.
+- 첫 방문 시 닉네임 입력 전에 첫눈 영상을 재생한다. 동작 줄이기 설정이나 광장 바로가기에서는 자동 재생을 건너뛴다. 마을 안내에서 소개를 다시 보고, 크리스마스역에서는 성탄 특급도 탈 수 있다. 미리보기 주소는 `?intro=snowfall`이다.
 - `src/village/railway.ts`는 초 단위 재생 위치를 받아 입구, 승강장, 열차, 승하차, 포옹을 그린다. `RailwayIntro.tsx`가 재생, 정지, 건너뛰기와 광장 전환을 맡는다.
 - `src/village/world.ts`는 광장과 캐릭터의 월드 좌표를 화면에 투영한다. `Village.tsx`는 캐릭터 선택, 주민 대화, 편지 보관과 카드 저장을 맡는다.
 - 개발용 빨간 편지 시연은 `npm run letter`로 포트 5197에서 실행한다. 정적 배포와 단일 파일에서는 한 통만 브라우저에 저장한다. 편지를 실제로 발송하지 않는다.
@@ -52,7 +52,7 @@ done
 for image in xpost postroom postroom-smile snowfield popo ad-stand ad-yapp ad-goorm ad-zerocho ad-hyangro; do
   cwebp -q 91 "../tmp/art/$image.png" -o "public/village/$image.webp"
 done
-for place in square xpost snowfield common camp-empty; do
+for place in xpost snowfield common camp-empty; do
   cwebp -resize 576 0 -q 84 "public/village/$place.webp" -o "public/village/map-$place.webp"
 done
 ```
@@ -72,3 +72,37 @@ done
 마을 이동 메뉴, 게시판 사연 하단 또는 X우체국의 봉인한 편지에서 재회의 정원(`/#garden`)을 연다. 꽃 아치나 마음등 버튼을 누르면 짧은 문구를 선택할 수 있다. 정원은 혼자 걷는 장면으로 선택한 문구는 저장하거나 상대에게 보내지 않는다.
 
 설문에는 유효한 답변 수에 따라 `memory-tree-0.webp`부터 `memory-tree-6.webp`까지 표시한다. 정원과 장식별 트리의 Blender 렌더 명령은 각각 garden.py와 memory-tree.py 상단에 있다. 지도에 쓰이는 map-garden.webp는 정원 배경을 가로 576px로 축소한다.
+
+## 포포 꾸미기
+
+눈사람 만들기에서 2단은 눈 16개, 3단은 24개를 모은다. 마지막 눈을 모을 때 각각 `snow`, `snow3`에 기록을 제출한다. 꾸미기 시간은 포함하지 않는다. 기본 2단은 기존 `popo.webp`를 사용한다. 아래 명령으로 나머지 71가지 모자·목도리·표정 조합을 다시 만들 수 있다.
+
+```sh
+mkdir -p ../tmp/popo
+for mode in wardrobe wardrobe3; do
+  blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/village/popo.py -- "$mode" final ../tmp/popo
+done
+for file in ../tmp/popo/popo-*.png ../tmp/popo/popo3-*.png; do
+  cwebp -q 89 "$file" -o "public/village/$(basename "$file" .png).webp"
+done
+```
+
+
+## 역 지도와 소품 렌더링
+
+역 바닥은 전경과 옛 우체통을 렌더 대상에서 제외한다. 이동 지도에는 전경을 포함한 별도 카메라 출력이 필요하므로 square.webp를 축소해 덮어쓰지 않는다. 아래 명령은 저장소 루트에서 실행한다.
+
+```sh
+mkdir -p dist/art
+blender -b --factory-startup -t 6 --python-exit-code 1 -P scripts/village/render.py -- world final dist/art
+cwebp -q 91 dist/art/square.png -o public/village/square.webp
+cwebp -resize 576 0 -q 89 dist/art/map-square.png -o public/village/map-square.webp
+blender -b --factory-startup -t 5 --python-exit-code 1 -P scripts/village/keepsakes.py -- keepsakes final dist/art
+blender -b --factory-startup -t 4 --python-exit-code 1 -P scripts/village/memory-tree.py -- wish-tree final dist/art
+cwebp -q 94 dist/art/wish-tree.png -o public/village/wish-tree.webp
+for name in treat-soft treat-cocoa treat-gold treat-coal match-letter match-heart wish-lantern wish-coin post-desk robin; do
+  cwebp -q 93 "dist/art/$name.png" -o "public/village/$name.webp"
+done
+```
+
+소품 일부만 렌더링할 때는 keepsakes 대신 gifts(마시멜로, 매칭 소품, 동전) 또는 post(안내새, 우체통, 마음등)를 지정한다.

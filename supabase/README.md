@@ -2,17 +2,19 @@
 
 가상 데이터로 두 사용자 흐름을 검증하는 Supabase 백엔드입니다. 일정이 없으면 `memory_config()`는 `disabled`를 반환하고 편지 접수가 닫힙니다. 기존 공개 게시판 `demo_entries`는 사용하지 않습니다.
 
-Google 편지함은 `migrations/`의 20261219160000_profile_gender.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+Google 편지함은 `migrations/`의 20261219170000_chat_text.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+
+## X우체국 앱 내 알림
+
+[알림 마이그레이션](migrations/20261219163000_memory_notifications.sql)을 UI 배포 전에 적용합니다. 빈 테스트 DB에서 [알림 검증](checks/memory_notifications.sql)을 실행하면 두 계정과 한 계정 데모의 읽음 처리, 종료, 만료를 확인할 수 있습니다.
+
+`memory_inbox_feed(mode, actor, expected, seen)`는 로그인한 사용자의 현재 매칭과 대화 상태, 메시지 수 및 미확인 건수를 반환합니다. 두 계정 모드는 `paired`와 `A`, 데모는 `demo`와 현재 역할을 보냅니다. 조회할 때는 마지막 두 인수를 생략합니다. 읽음 처리 시에는 표시된 방 ID와 [읽은 위치](SCHEMA.md)를 함께 보냅니다. 이 기능은 이메일 신청이나 결제를 발생시키지 않습니다.
 
 ## 접근 제한
 
 편지 접근 시 JWT의 Google 제공자, 회원 ID와 세션 ID를 현재 유효한 `auth.sessions` 행과 대조합니다. `delete_my_account`는 해당 세션이 생성된 지 5분 이내일 때만 실행합니다. 토큰 갱신으로 이 시간은 연장되지 않습니다.
 
-계정별로 `demo_mailbox`, `memory_room`의 read와 알림 설정 조회·주문 생성·확인를 합쳐 분당 120회까지 허용합니다. 만료된 집계는 매시간 정리됩니다. 이 한도는 차단·신고·철회, 테이블 직접 조회와 공개 학교 검색에는 적용하지 않습니다. 직접 편지 조회에는 소유자와 세션을 확인하는 RLS 정책이 적용됩니다.
-
-## 성별 설정
-
-활성 Google 세션에서 `memory_profile_gender(expected_owner)`로 본인 설정을 읽고 `set_memory_profile_gender(expected_owner, selected_gender)`로 변경합니다. `male` 또는 `female`만 저장합니다. 명시적인 `null`은 설정을 삭제합니다. 미설정 시에는 행이 없으며, 탈퇴하면 계정과 함께 삭제됩니다. [검증 SQL](checks/profile_gender.sql)은 타 계정 접근, 세션 만료와 삭제 동작을 확인합니다.
+계정별로 `demo_mailbox`, `memory_room`의 read와 `memory_inbox_feed` 호출, 이메일 알림 설정 조회·주문 생성·확인을 합쳐 분당 120회까지 허용합니다. 만료된 집계는 매시간 정리됩니다. 이 한도는 차단·신고·철회, 테이블 직접 조회와 공개 학교 검색에는 적용하지 않습니다. 직접 편지 조회에는 소유자와 세션을 확인하는 RLS 정책이 적용됩니다.
 
 ## 재방문용 데모 편지함
 
@@ -114,7 +116,7 @@ Google 편지함은 `migrations/`의 20261219160000_profile_gender.sql까지 순
 | action | preset | 효과 |
 | --- | --- | --- |
 | accept | 생략 | 양쪽이 독립적으로 동의하면 대화를 엽니다. |
-| send | hello, thanks, winter 중 하나 | 방당 최대 100개까지 정해진 문장을 전송합니다. |
+| send | `text:` + 본문(1~300자) | 방당 최대 100개까지 전송합니다. 기존 hello, thanks, winter 코드도 지원합니다. |
 | reject, block | 생략 | 방을 닫고 대화를 지웁니다. |
 | report | wrong_match, unwanted, other 중 하나 | 사유를 비공개로 기록하고 방을 닫고 대화를 지웁니다. |
 
@@ -144,3 +146,7 @@ values (now() + interval '10 minutes', now() + interval '11 minutes', now() + in
 ## 실제 사용자 접수 전
 
 가상 데이터로만 시연합니다. 정보 일치만으로 실제 관계를 확인할 수 없습니다. 이름, 학교 등 상대방 정보 수집과 보관의 필요성 및 동의 절차를 검토하세요. 실제 접수 전 오매칭 평가, 인증·복구, 요청 폭주 방어, 신고 처리와 보존 정책, 예약 작업 실패 알림을 준비하세요. `memory_private`는 Data API에 노출하지 않습니다. 현재 신고는 해당 방이 삭제되면 함께 지워집니다.
+
+## 성별 설정
+
+활성 Google 세션에서 `memory_profile_gender(expected_owner)`로 본인 설정을 읽고 `set_memory_profile_gender(expected_owner, selected_gender)`로 변경합니다. `male` 또는 `female`만 저장합니다. 명시적인 `null`은 설정을 삭제합니다. 미설정 시에는 행이 없으며, 탈퇴하면 계정과 함께 삭제됩니다. [검증 SQL](checks/profile_gender.sql)은 타 계정 접근, 세션 만료와 삭제 동작을 확인합니다.

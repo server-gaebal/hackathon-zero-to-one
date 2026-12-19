@@ -5,7 +5,7 @@
   --green: var(--color-sub);
   --red: var(--color-primary);
   --line: #d4dfe2;
-  font-family: 'IBM Plex Sans KR', sans-serif;
+  font-family: var(--ds-font);
   color: var(--ink);
   background: #edf7fb;
   word-break: keep-all;
@@ -63,7 +63,7 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
 .mast, .landing { width: min(1120px, 88%); margin: auto }
 .mast { justify-content: space-between; min-height: 94px }
 .mast button, .help { background: transparent; border: 0; padding: 0; color: var(--green-700) }
-.mast .brand { font: bold 29px Georgia, serif; letter-spacing: -.05em }
+.mast .brand { font: bold 29px var(--ds-font); letter-spacing: -.05em }
 .mast .brand:enabled:hover { background: transparent }
 .tools { gap: 16px }
 .help { width: 38px; min-height: 38px; border-radius: 50% }
@@ -86,7 +86,6 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
 .scene > img { width: 100%; display: block }
 .guide { display: block; width: 68px }
 .guide > * { display: block; width: 100% }
-.scene .guide { position: absolute; width: 19%; left: 41%; top: .1% }
 .guide[data-motion="WAVE"] { animation: nod 600ms ease-in-out 2; transform-origin: 50% 95% }
 .guide[data-motion="THINK"] { transform: rotate(-8deg) }
 .guide[data-motion="SEAL"] { animation: nod .6s }
@@ -139,7 +138,9 @@ footer span { margin: 0 5px }
 
 /* Replace each scene with a cover image when the final art arrives. */
 .backdrop { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: center / cover no-repeat }
-.world:has([data-scene="BG04"]) .backdrop { background-color: #fff2e5 }
+.world:has(.room-log) { background: #fffaf1 }
+.world:has(.room-log)::before, .world:has(.room-log)::after,
+.world:has(.room-log) > :is(.backdrop, .counter-room) { display: none }
 [data-scene="BG05"] .backdrop { background-color: #e5f4ea }
 
 footer button {

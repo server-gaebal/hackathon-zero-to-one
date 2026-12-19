@@ -1,6 +1,7 @@
+import { xMatchingEnabled } from '../config/x-matching'
 import { useEffect, useRef, useState } from 'react'
 import { Flame, Mail, X } from 'lucide-react'
-import type { Hero } from './world'
+import { art, type Hero } from './world'
 import { WinterMap } from './WinterMap'
 import './garden.css'
 
@@ -30,9 +31,7 @@ export function Garden({ hero, paused, find }: { hero: Hero; paused: boolean; fi
       <WinterMap hero={hero} paused={paused || choosing} onLantern={light} />
       {wish && (
         <div role="status" className="garden-flight">
-          <div className="garden-lantern">
-            <Flame fill="#fff5b6" />
-          </div>
+          <img className="garden-lantern" src={art('wish-lantern')} alt="" />
           <span>{wish}</span>
         </div>
       )}
@@ -42,7 +41,7 @@ export function Garden({ hero, paused, find }: { hero: Hero; paused: boolean; fi
           마음등 띄우기
         </button>
         <button onClick={find}>
-          <Mail />X 찾기
+          <Mail />{xMatchingEnabled ? 'X 찾기' : 'X 매칭 · 추후 예정'}
         </button>
       </div>
       <dialog
