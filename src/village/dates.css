@@ -264,9 +264,9 @@
   padding: 40px clamp(18px, 4vw, 40px) 28px;
   font: 500 15px/1.5 var(--ds-font);
 }
-.village .dates { font: inherit; letter-spacing: -.015em; }
+.village .dates { font: inherit; }
 .village .dates :is(h2,h3,legend) { font-weight: 750; color: #191f28; }
-.village .dates h2 { letter-spacing: -.04em; margin: 0 0 16px; font-size: 24px; }
+.village .dates h2 { margin: 0 0 16px; font-size: 24px; }
 .village .dates p, .village .dates small:not(.date-portrait small) { color: #596270; font-size: 14px; }
 .village .dates button { font-family: inherit; font-weight: 650; }
 .village .dates .date-route { min-height: 88px; border: 1px solid #e5e8eb; color: #191f28; }

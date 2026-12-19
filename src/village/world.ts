@@ -182,7 +182,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.fill()
     ctx.stroke()
     ctx.fillStyle = '#fff5d4'
-    ctx.font = '700 24px "Pretendard Variable", sans-serif, sans-serif'
+    ctx.font = '700 22px "Pretendard Variable", sans-serif'
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'center'
     ctx.fillText('크리스마스역', 0, 2, 131)
@@ -228,7 +228,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.fill()
     ctx.stroke()
     ctx.fillStyle = '#fff8de'
-    ctx.font = '700 22px "Pretendard Variable", sans-serif, sans-serif'
+    ctx.font = '700 21px "Pretendard Variable", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.save()

@@ -229,7 +229,7 @@ export function WinterMap({
       if (!state.current.paused) elapsed += dt
       if (post) {
         ctx.fillStyle = '#fff3c2'
-        ctx.font = unit * 0.56 + 'px "Pretendard Variable", sans-serif'
+        ctx.font = '600 ' + unit * 0.56 + 'px "Pretendard Variable", sans-serif'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText('X우체국', origin, view.height / 2 - 2.68 * unit, 2.65 * unit)

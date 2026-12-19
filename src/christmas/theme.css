@@ -13,7 +13,7 @@
 }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
-h1, h2 { font-size: 23px; line-height: 1.4; letter-spacing: -.035em }
+h1, h2 { font-size: 23px; line-height: 1.4 }
 button, input, select { font: inherit; color: inherit; border: 1px solid var(--line); background: white }
 button, .actions, .brand, .tools, .mast, .date { display: flex; align-items: center; gap: 9px }
 button {
@@ -75,7 +75,7 @@ input[type="checkbox"] { margin: 0; width: 20px; height: 20px; flex: none; accen
 .date { color: var(--green); font-weight: 700; font-size: 17px }
 .intro h1 {
   color: #163f38; font-size: clamp(42px, 4.7vw, 68px); line-height: 1.21;
-  margin: 22px 0 40px; letter-spacing: -.055em;
+  margin: 22px 0 40px;
 }
 .intro em { color: var(--red); font-style: normal }
 .intro .actions { gap: 12px }

@@ -8,8 +8,13 @@
 :root {
   --ds-font: 'Pretendard Variable', Pretendard, sans-serif;
   font-family: var(--ds-font);
+  letter-spacing: 0.012em;
+  word-spacing: 0.04em;
+  font-kerning: normal;
 }
 
 button, input, textarea, select {
   font-family: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
 }

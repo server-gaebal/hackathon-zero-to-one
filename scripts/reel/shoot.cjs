@@ -79,6 +79,21 @@ async function shoot(b, i, url, prepare, action, seconds) {
     ).flat()
     console.log('Fonts', i, [...new Set(fonts.map((f) => f.familyName))])
     if (!fonts.some((f) => f.familyName.includes('Pretendard'))) throw Error('Pretendard missing')
+    const layout = await p.evaluate(() =>
+      [...document.querySelectorAll('[data-check-font]')].flatMap((el) => {
+        const style = getComputedStyle(el)
+        if (
+          parseFloat(style.letterSpacing) < 0 ||
+          (style.overflowX !== 'visible' &&
+            el.clientWidth &&
+            el.scrollWidth > el.clientWidth + 2 &&
+            style.textOverflow !== 'ellipsis')
+        )
+          return [el.textContent.trim().slice(0, 40)]
+        return []
+      }),
+    )
+    if (layout.length) console.warn('Check text layout', i, layout)
     await session.detach()
     const t = performance.now(),
       frames = []
