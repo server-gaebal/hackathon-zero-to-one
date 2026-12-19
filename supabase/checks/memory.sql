@@ -12,20 +12,23 @@ declare
   f uuid := gen_random_uuid();
   g uuid := gen_random_uuid();
   h uuid := gen_random_uuid();
+  different_date uuid := gen_random_uuid();
+  different_duration uuid := gen_random_uuid();
   person uuid;
   payload jsonb;
   summary jsonb;
   answers_a jsonb := '{
     "type":"A",
     "self":{"name":"김가람","occupation":{"type":"student","name":"가상학교"}},
-    "partner":{"name":"이봄날","occupation":{"type":"job","name":"작가"},"ageRelation":"older","birthday":"02-29"},
+    "partner":{"name":"이봄날","occupation":{"type":"job","name":"작가"},"ageRelation":"older"},
     "meetingPlace":{"type":"cafe","detail":"가상점"},
     "relationship":{"startedAt":"2023-04-12","durationYears":1,"durationMonths":2}
   }';
   answers_b jsonb := answers_a || jsonb_build_object(
-    'self', (answers_a->'partner') - 'ageRelation' - 'birthday',
-    'partner', (answers_a->'self') || '{"ageRelation":"younger","birthday":"12-25"}'::jsonb
+    'self', (answers_a->'partner') - 'ageRelation',
+    'partner', (answers_a->'self') || '{"ageRelation":"younger"}'::jsonb
   );
+  google jsonb := '{"app_metadata":{"provider":"google"}}';
   pair_id uuid;
 begin
   if exists (select from public.memory_schedule) or exists (select from public.memory_letters) then
@@ -36,14 +39,17 @@ begin
   assert not has_function_privilege('anon','public.memory_room(text,uuid,text)','EXECUTE');
   assert not has_function_privilege('authenticated','memory_private.assign_pairs()','EXECUTE');
   assert not has_table_privilege('authenticated','memory_private.rooms','SELECT');
+  assert not has_table_privilege('authenticated','memory_private.reports','SELECT');
+  assert not has_table_privilege('authenticated','memory_private.action_limits','SELECT');
   assert not has_table_privilege('authenticated','memory_private.match_key','SELECT');
   assert not has_table_privilege('authenticated','memory_private.a_facts','SELECT');
   assert not has_any_column_privilege('authenticated','public.memory_letters','INSERT');
   assert not has_function_privilege('anon','public.seal_memory(jsonb,boolean,boolean,boolean)','EXECUTE');
 
-  insert into auth.users(id) values (a),(b),(c),(d),(e),(f),(outsider),(g),(h);
+  insert into auth.users(id) values (a),(b),(c),(d),(e),(f),(outsider),(g),(h),(different_date),(different_duration);
+  perform set_config('request.jwt.claim.sub','',true);
   set local role authenticated;
-  perform set_config('request.jwt.claim.sub',a::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a))::text,true);
   begin
     perform public.seal_memory(answers_a,true,true,true);
     raise exception 'Registration allowed without schedule';
@@ -57,7 +63,13 @@ begin
   assert public.memory_config() #>> '{questions,type}' = 'A';
   assert public.memory_config() #> '{questions,placeTypes}' ? 'cafe';
   set local role authenticated;
-  perform set_config('request.jwt.claim.sub',a::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',a)::text,true);
+  begin
+    perform public.seal_memory(answers_a,true,true,true);
+    raise exception 'Missing Google provider accepted';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a))::text,true);
   begin
     perform public.seal_memory(answers_a,true,false,true);
     raise exception 'Missing consent allowed';
@@ -71,7 +83,7 @@ begin
     jsonb_set(answers_a,'{partner,ageRelation}','"unknown"'),
     jsonb_set(answers_a,'{relationship,startedAt}','"2023-02-29"'),
     jsonb_set(answers_a,'{relationship,durationMonths}','12'),
-    jsonb_set(answers_a,'{partner,birthday}','"02-30"'),
+    jsonb_set(answers_a,'{partner,birthday}','"02-29"'),
     answers_a || '{"extra":"not allowed"}',
     jsonb_set(answers_a,'{self,extra}','true')
   ] loop
@@ -81,8 +93,25 @@ begin
     exception when invalid_parameter_value then null;
     end;
   end loop;
+  for i in 1..3 loop
+    perform public.seal_memory(answers_a,true,true,true);
+    delete from public.memory_letters;
+  end loop;
+  begin
+    perform public.seal_memory(answers_a,true,true,true);
+    raise exception 'Repeated seals allowed';
+  exception when raise_exception then
+    if sqlerrm <> 'Rate limit exceeded' then raise; end if;
+  end;
+  reset role;
+  update memory_private.action_limits set started_at = now() - interval '2 minutes' where owner_id = a;
+  perform memory_private.purge_expired();
+  assert not exists (select from memory_private.action_limits where owner_id = a);
+  set local role authenticated;
   for person, payload in values
     (a, answers_a), (b, answers_b),
+    (different_date, jsonb_set(answers_a,'{relationship,startedAt}','"2023-04-13"')),
+    (different_duration, jsonb_set(answers_a,'{relationship,durationMonths}','3')),
     (c, jsonb_set(answers_a,'{partner,ageRelation}','"same"')),
     (d, jsonb_set(answers_b,'{partner,ageRelation}','"same"')),
     (e, jsonb_set(answers_a,'{meetingPlace,type}','"park"')),
@@ -91,20 +120,23 @@ begin
     (g, jsonb_set(answers_a,'{meetingPlace,detail}','"다른점"')),
     (h, jsonb_set(jsonb_set(answers_b,'{meetingPlace,detail}','"다른점"'),'{partner,ageRelation}','"older"'))
   loop
-    perform set_config('request.jwt.claim.sub',person::text,true);
+    perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',person))::text,true);
     perform public.seal_memory(payload,true,true,true);
     select answers into strict summary from public.memory_letters;
     assert summary::text !~ '김가람|이봄날|작가|가상학교|가상점|다른점';
     if person = a then
       assert summary #>> '{self,name}' = '김**';
       assert summary #>> '{partner,name}' = '이**';
+      assert summary #>> '{meetingPlace,type}' = 'cafe';
+      assert (select consent_version = '2026-12-19' and adult and processing and reconnect
+              from public.memory_letters);
     end if;
   end loop;
   reset role;
   perform memory_private.purge_expired();
-  assert (select count(*) = 9 from public.memory_letters);
-  assert (select duration_months = 14 and partner_birthday = '02-29' and started_at = date '2023-04-12'
-          from memory_private.a_facts where owner_id = a);
+  assert (select count(*) = 11 from public.memory_letters);
+  assert (select bool_and(to_jsonb(fact) - array['owner_id','self_token','partner_token','place_token'] = '{}')
+          from memory_private.a_facts fact);
   assert memory_private.assign_pairs() = 0;
   update public.memory_schedule set closes_at = now() - interval '2 hours';
   assert memory_private.assign_pairs() = 2;
@@ -115,7 +147,7 @@ begin
   assert (select count(*) = 2 from memory_private.rooms);
 
   set local role authenticated;
-  perform set_config('request.jwt.claim.sub',a::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a))::text,true);
   begin
     perform public.seal_memory(answers_a,true,true,true);
     raise exception 'Late registration allowed';
@@ -138,7 +170,7 @@ begin
     if sqlerrm <> 'Message unavailable' then raise; end if;
   end;
 
-  perform set_config('request.jwt.claim.sub',b::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',b))::text,true);
   assert public.memory_room()->>'state' = 'candidate';
   assert public.memory_room('accept',pair_id)->>'state' = 'connected';
   begin
@@ -148,12 +180,12 @@ begin
     if sqlerrm <> 'Message unavailable' then raise; end if;
   end;
   assert public.memory_room('send',pair_id,'hello')->'messages' = '[{"mine":true,"code":"hello"}]'::jsonb;
-  perform set_config('request.jwt.claim.sub',outsider::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',outsider))::text,true);
   assert public.memory_room('send',pair_id,'hello')->>'state' = 'unavailable';
   delete from public.memory_letters where owner_id = a;
   assert not found;
 
-  perform set_config('request.jwt.claim.sub',a::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a))::text,true);
   assert public.memory_room()->'messages' = '[{"mine":false,"code":"hello"}]'::jsonb;
   reset role;
   update public.memory_schedule set expires_at = now() - interval '1 minute';
@@ -165,11 +197,20 @@ begin
   update public.memory_schedule set expires_at = now() + interval '1 day';
   set local role authenticated;
   assert public.memory_room()->>'state' = 'connected';
+  for i in 1..10 loop
+    assert public.memory_room('send',pair_id,'thanks')->>'state' = 'connected';
+  end loop;
+  begin
+    perform public.memory_room('send',pair_id,'thanks');
+    raise exception 'Excessive messages allowed';
+  exception when raise_exception then
+    if sqlerrm <> 'Rate limit exceeded' then raise; end if;
+  end;
   assert public.memory_room('block',pair_id)->>'state' = 'unavailable';
   reset role;
   assert (select messages = '[]'::jsonb and closed from memory_private.rooms where id = pair_id);
   set local role authenticated;
-  perform set_config('request.jwt.claim.sub',b::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',b))::text,true);
   assert public.memory_room('accept',pair_id)->>'state' = 'unavailable';
   delete from public.memory_letters where owner_id = b;
   reset role;
@@ -177,14 +218,18 @@ begin
   assert not exists (select from memory_private.a_facts where owner_id = b);
 
   set local role authenticated;
-  perform set_config('request.jwt.claim.sub',c::text,true);
-  assert public.memory_room('report',(public.memory_room()->>'room')::uuid,'wrong_match')->>'state' = 'unavailable';
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',c))::text,true);
+  assert public.memory_room('report',(public.memory_room()->>'room')::uuid,'wrong_match')
+      = '{"state":"unavailable","reported":true}'::jsonb;
+  assert public.memory_room()->>'state' = 'unavailable';
   reset role;
-  assert (select count(*) = 1 from memory_private.reports);
+  assert (select count(*) = 1 from memory_private.reports where status = 'pending' and reason = 'wrong_match');
+  update memory_private.reports set status = 'reviewed';
+  assert found;
   assert memory_private.assign_pairs() = 0;
   update public.memory_schedule set expires_at = now() - interval '1 minute';
   set local role authenticated;
-  perform set_config('request.jwt.claim.sub',a::text,true);
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a))::text,true);
   assert public.memory_room()->>'state' = 'unavailable';
   assert not exists (select from public.memory_letters);
   reset role;
