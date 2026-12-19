@@ -2,6 +2,8 @@
 
 Build one convincing, hosted demo in a single hackathon session. The project is a Vite + React app with an optional Supabase-backed demo flow and a GitHub Pages release path.
 
+[팀 작업 시작하기 · 브랜치와 PR 안내](CONTRIBUTING.md)
+
 ## Bootstrap
 
 Install the required Node version, then run the one-command bootstrap:
