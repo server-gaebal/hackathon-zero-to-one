@@ -146,3 +146,12 @@ footer span { margin: 0 5px }
 .backdrop { position: absolute; inset: 0; z-index: -2; pointer-events: none; background: center / cover no-repeat }
 .world:has([data-scene="BG04"]) .backdrop { background-color: #fff2e5 }
 [data-scene="BG05"] .backdrop { background-color: #e5f4ea }
+
+footer button {
+  margin: 6px auto 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  min-height: 36px;
+  text-decoration: underline;
+}

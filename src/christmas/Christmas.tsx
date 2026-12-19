@@ -5,6 +5,7 @@ import { Questions, type Answers } from './Questions'
 import { Room } from './Room'
 import { Wish } from './Wish'
 import { comparisonKey, request } from './demo'
+import { cancelGoogle, hasGoogleSession, requireGoogle, signOutGoogle } from './google'
 import type { Actor } from './session'
 import postbox from './postbox.svg'
 
@@ -36,7 +37,9 @@ export function Christmas() {
   const [letters, setLetters] = useState({ A: false, B: false })
   const [released, setReleased] = useState(false)
   const [adult, setAdult] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [operation, setOperation] = useState<'login' | 'seal' | 'logout' | 'change' | null>(null)
+  const busy = operation !== null
+  const [signedIn, setSignedIn] = useState(false)
   const [notice, setNotice] = useState('')
   const [expired, setExpired] = useState(false)
   const help = useRef<HTMLDialogElement>(null)
@@ -45,6 +48,21 @@ export function Christmas() {
   const other = actor === 'A' ? 'B' : 'A'
   const isWish = page === 'wish-intro'
   const home = () => go('home')
+
+  useEffect(() => {
+    let active = true
+    void hasGoogleSession().then(ok => {
+      if (active && ok) setSignedIn(true)
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (operation !== 'login' && operation !== 'seal') return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [operation])
 
   useEffect(() => {
     const expire = () => setExpired(true)
@@ -66,18 +84,42 @@ export function Christmas() {
     go(letters[next] ? (released ? 'room' : 'sealed') : 'home')
   }
 
+  async function logout() {
+    if (!window.confirm('로그아웃하면 작성 중인 답변과 데모 기록이 사라져요. 로그아웃할까요?')) return
+    setOperation('logout')
+    try {
+      await signOutGoogle()
+      location.reload()
+    } catch {
+      window.alert('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.')
+      setOperation(null)
+    }
+  }
+
   async function seal(answers: Answers) {
-    setBusy(true)
+    setOperation('login')
+    try {
+      await requireGoogle()
+    } catch (error) {
+      setOperation(null)
+      setSignedIn(false)
+      return error instanceof Error ? error.message : 'Google 로그인에 실패했어요. 다시 시도해 주세요.'
+    }
+
+    setSignedIn(true)
+    setOperation('seal')
     try {
       await request({ actor, action: 'seal', fingerprint: await comparisonKey(actor, answers) })
       setLetters({ ...letters, [actor]: true })
       go('sealed')
-    } finally { setBusy(false) }
+    } catch {
+      return '봉인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+    } finally { setOperation(null) }
   }
 
   async function changeLetter(action: 'release' | 'delete') {
     remove.current?.close()
-    setBusy(true)
+    setOperation('change')
     try {
       await request({ actor, action })
       setReleased(action === 'release')
@@ -88,7 +130,7 @@ export function Christmas() {
       } else go('room')
     } catch {
       setNotice('요청을 처리하지 못했어요. 다시 시도해 주세요.')
-    } finally { setBusy(false) }
+    } finally { setOperation(null) }
   }
 
   async function copyLink() {
@@ -115,7 +157,7 @@ export function Christmas() {
         <button className="help" aria-label="시연 방법" onClick={() => help.current?.showModal()}><CircleHelp /></button>
       </div>
     </header>
-    <main key={actor} className={page === 'home' ? 'landing' : 'stage'}>
+    <main key={actor} inert={operation === 'logout'} className={page === 'home' ? 'landing' : 'stage'}>
       {expired ? <section className="panel stack">
         <h1>데모 시간이 끝났어요</h1>
         <p>이전 편지는 복구할 수 없어요. 새로고침하고 다시 시작해 주세요.</p>
@@ -139,12 +181,14 @@ export function Christmas() {
         <p>{isWish ? '기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.' :
           '일곱 가지 답변을 봉인하면 서로의 기억을 비교해요. 두 사람이 모두 원할 때만 익명으로 대화할 수 있어요.'}</p>
         <p className="muted">{isWish ? '공유할 문구에는 개인 정보를 적지 마세요.' :
-          '가상 인물만 사용해 주세요. 첫 질문에서 예시를 채울 수 있어요. 봉인 전에는 답변이 전송되지 않아요.'}</p>
+          '가상 인물만 사용해 주세요. 첫 질문에서 예시를 채울 수 있어요. 답변을 모두 적고 봉인할 때 Google 계정이 필요해요.'}</p>
         <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> 성인입니다</label>
         <div className="actions"><button onClick={home}>이전</button>
           <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>시작하기</button>
         </div>
-      </section> : page === 'questions' ? <Questions actor={actor} onBack={() => go('memory-intro')} onSeal={seal}/>
+      </section> : page === 'questions' ? <Questions actor={actor} signedIn={signedIn} busy={busy}
+        onCancelLogin={operation === 'login' && !signedIn ? cancelGoogle : undefined}
+        onBack={() => go('memory-intro')} onSeal={seal}/>
       : page === 'sealed' ? <section className="panel stack">
         <Guide motion="SEAL"/>
         <h1>기억 편지를 봉인했어요</h1>
@@ -166,13 +210,16 @@ export function Christmas() {
         onBack={() => go(letters[actor] ? 'sealed' : 'home')}/>
       : <Room onHome={home} request={(action, preset, expected) => request({ actor, action, preset, expected })}/>}
     </main>
-    <footer>가상 참여자 데모 <span>·</span> 새로고침하면 처음부터 시작해요</footer>
+    <footer>
+      가상 참여자 데모 <span>·</span> 새로고침하면 처음부터 시작해요
+      {signedIn && <button disabled={busy} onClick={logout}>로그아웃</button>}
+    </footer>
     <dialog ref={help}>
       <button className="help" aria-label="닫기" onClick={() => help.current?.close()}><X /></button>
       <h2>두 사람으로 시연하기</h2>
       <ol>
         <li>A로 기억을 남기세요. 첫 질문에서 예시 입력을 누르면 일곱 답변을 채워 줘요.</li>
-        <li>편지를 봉인하고 B로 전환해 같은 순서로 진행하세요.</li>
+        <li>Google로 로그인해 편지를 봉인하세요. 같은 계정으로 B로 전환해 한 번 더 봉인하세요.</li>
         <li>데모 결과를 공개하고 두 사람 모두 편지를 열어 대화에 동의하면 대화가 시작돼요.</li>
       </ol>
       <p className="muted">{import.meta.env.DEV ? '개발 서버에서 비교값만 최대 30분 동안 보관해요.' : '이 탭 안에서만 동작하는 모의 시연이에요.'} 실제 개인정보는 입력하지 마세요.</p>

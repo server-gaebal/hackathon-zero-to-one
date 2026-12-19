@@ -5,7 +5,10 @@ import '@fontsource/ibm-plex-sans-kr/korean-700.css'
 import '../hackathon-design-system.css'
 import './christmas/theme.css'
 import { Christmas } from './christmas/Christmas'
+import { finishGooglePopup } from './christmas/google'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode><Christmas /></StrictMode>,
-)
+if (!finishGooglePopup()) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode><Christmas /></StrictMode>,
+  )
+}

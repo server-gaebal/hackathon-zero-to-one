@@ -19,8 +19,11 @@ export type Answers = {
 
 type Props = {
   actor: 'A' | 'B'
+  signedIn: boolean
+  busy: boolean
+  onCancelLogin?: () => void
   onBack: () => void
-  onSeal: (answers: Answers) => Promise<void>
+  onSeal: (answers: Answers) => Promise<string | undefined>
 }
 
 export function exampleAnswers(actor: Props['actor']): Answers {
@@ -98,16 +101,18 @@ function draft(sample?: Answers) {
   }
 }
 
-export function Questions({ actor, onBack, onSeal }: Props) {
+export function Questions({ actor, signedIn, busy, onCancelLogin, onBack, onSeal }: Props) {
   const [data, setData] = useState(() => draft())
   const [step, setStep] = useState(0)
   const [beforeEdit, setBeforeEdit] = useState<typeof data>()
   const [listening, setListening] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [matching, setMatching] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { self, partner, place, location, age, start, unknown, month, day } = data
+  const join = step === review && !signedIn
+  const nextLabel = beforeEdit || step === review - 1 ? '답변 확인' : '다음'
+  const sealLabel = join ? 'Google로 가입하고 봉인하기' : '기억 봉인하기'
   const total = Number(data.years) * 12 + Number(data.months)
   const durationYears = Math.floor(total / 12)
   const durationMonths = total % 12
@@ -163,26 +168,20 @@ export function Questions({ actor, onBack, onSeal }: Props) {
     if (invalid) return setError(invalid)
     if (step !== review) return go(beforeEdit ? review : step + 1)
     if (!matching || !processing || !place || !age || !self.role || !partner.role) return
-    setBusy(true)
     setError('')
-    try {
-      await onSeal({
-        type: 'A',
-        self: { name: clean(self.name), occupation: { type: self.role, name: clean(self.detail) } },
-        partner: {
-          name: clean(partner.name), occupation: { type: partner.role, name: clean(partner.detail) },
-          ageRelation: age, birthday: unknown ? null : month + '-' + day,
-        },
-        meetingPlace: place === 'introduction'
-          ? { type: 'other', detail: '지인 소개 · ' + clean(location) }
-          : { type: place, detail: clean(location) },
-        relationship: { startedAt: start, durationYears, durationMonths },
-      })
-    } catch {
-      setError('봉인하지 못했어요. 잠시 후 다시 시도해 주세요.')
-    } finally {
-      setBusy(false)
-    }
+    const failure = await onSeal({
+      type: 'A',
+      self: { name: clean(self.name), occupation: { type: self.role, name: clean(self.detail) } },
+      partner: {
+        name: clean(partner.name), occupation: { type: partner.role, name: clean(partner.detail) },
+        ageRelation: age, birthday: unknown ? null : month + '-' + day,
+      },
+      meetingPlace: place === 'introduction'
+        ? { type: 'other', detail: '지인 소개 · ' + clean(location) }
+        : { type: place, detail: clean(location) },
+      relationship: { startedAt: start, durationYears, durationMonths },
+    })
+    if (failure) setError(failure)
   }
 
   return <form className="questions panel" onSubmit={submit} autoComplete="off" noValidate>
@@ -241,17 +240,21 @@ export function Questions({ actor, onBack, onSeal }: Props) {
           <span>{['이름', '첫 만남', '학교·직업', '나이 관계', '시작일', '기간', '생일'][i]}</span>
           <strong>{value}</strong>수정
         </button>)}</div>
-      <p className="muted">대화 여부는 결과를 확인한 뒤 따로 결정해요.</p>
+      <p className="muted">답변은 데모에만 사용해요. 대화 여부는 결과를 확인한 뒤 따로 결정해요.</p>
       <label><input type="checkbox" checked={processing} disabled={busy}
         onChange={e => setProcessing(e.target.checked)} /> 매칭을 위한 답변 처리에 동의해요.</label>
       <label><input type="checkbox" checked={matching} disabled={busy}
         onChange={e => setMatching(e.target.checked)} /> 기억 매칭에 참여할게요.</label>
+      {join && <p className="muted">처음이라면 Google 계정으로 메리포스트에 실제 가입해요. 기존 회원은 로그인해요.</p>}
     </>}
     {error && <p role="alert" className="error">{error}</p>}
     <div className="actions">
-      <button type="button" disabled={busy} onClick={back}>{beforeEdit ? '수정 취소' : '이전'}</button>
-      <button className="primary" type="submit" disabled={busy || (step === review && (!processing || !matching))}>
-        {step === review ? busy ? '봉인 중…' : '기억 봉인하기' : beforeEdit || step === review - 1 ? '답변 확인' : '다음'}
+      {onCancelLogin
+        ? <button type="button" onClick={onCancelLogin}>로그인 취소</button>
+        : <button type="button" disabled={busy} onClick={back}>{beforeEdit ? '수정 취소' : '이전'}</button>}
+      <button className={join ? 'google-join' : 'primary'} type="submit"
+        disabled={busy || (step === review && (!processing || !matching))}>
+        {onCancelLogin ? 'Google 로그인 중…' : busy ? '봉인 중…' : step === review ? sealLabel : nextLabel}
       </button>
     </div>
   </form>
