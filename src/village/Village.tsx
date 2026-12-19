@@ -8,7 +8,6 @@ import {
   Check,
   Map as VillageMap,
   ChevronRight,
-  Download,
   Heart,
   Mail,
   MailOpen,
@@ -31,7 +30,6 @@ import { Garden } from './Garden'
 import { Stories } from './Stories'
 import { Dates, DemoMatch } from './Dates'
 import type { SnowPile } from './snow'
-import { useWishSky } from '../WishSky'
 import { SnowGame } from './SnowGame'
 import { Memories, PostOffice } from './PostOffice'
 import { WinterMap } from './WinterMap'
@@ -81,15 +79,15 @@ const neighbours = {
   ],
   deer: [
     '아기 사슴 루루',
-    '트리 꼭대기에 별이 떴어! 눈이 그치기 전에 우리 소원을 하나씩 적어 보자.',
-    'wish',
-    '소원 카드 만들기',
+    '트리 꼭대기에 별이 떴어! 저기 반짝이는 거 보여?',
+    'close',
+    '응, 보여!',
   ],
   snowman: [
     '눈사람 포포',
     '오늘 밤은 눈이 펑펑 내릴 거래. 나랑 내일도 놀 수 있겠다!',
-    'wish',
-    '소원 빌기',
+    'close',
+    '내일 또 보자!',
   ],
   stall: [
     '코코아 가게',
@@ -159,35 +157,20 @@ function Clock() {
     </div>
   )
 }
-function Stamp({ star = false }: { star?: boolean }) {
+function Stamp() {
   return (
     <svg width="48" height="44" viewBox="0 0 52 46" aria-hidden="true">
-      {star ? (
-        <g transform="rotate(10 26 23)">
-          <rect x="8" y="3" width="36" height="40" rx="6" fill="#ffa840" />
-          <rect x="8" y="1" width="36" height="39" rx="6" fill="#fff8de" />
-          <path
-            d="M26 5l5 9 10 2-7.5 7 1.5 10-9-5-9 5 1.5-10-7.5-7 10-2z"
-            fill="#ffbd38"
-            stroke="#e49124"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <path d="M22 19v2m8-2v2" stroke="#7b432c" strokeWidth="2.7" strokeLinecap="round" />
-        </g>
-      ) : (
-        <g transform="rotate(-10 26 23)">
-          <rect x="3" y="8" width="46" height="33" rx="5" fill="#f3c788" />
-          <rect x="3" y="6" width="46" height="32" rx="5" fill="#fff7d8" />
-          <path
-            d="M5 35l17-14m25 14L30 21M4 9l22 16L48 9"
-            stroke="#e0a667"
-            strokeWidth="2"
-            fill="none"
-          />
-          <path d="M26 32C8 21 21 15 26 21C31 15 44 21 26 32" fill="#d93633" />
-        </g>
-      )}
+      <g transform="rotate(-10 26 23)">
+        <rect x="3" y="8" width="46" height="33" rx="5" fill="#f3c788" />
+        <rect x="3" y="6" width="46" height="32" rx="5" fill="#fff7d8" />
+        <path
+          d="M5 35l17-14m25 14L30 21M4 9l22 16L48 9"
+          stroke="#e0a667"
+          strokeWidth="2"
+          fill="none"
+        />
+        <path d="M26 32C8 21 21 15 26 21C31 15 44 21 26 32" fill="#d93633" />
+      </g>
     </svg>
   )
 }
@@ -215,86 +198,6 @@ function Sheet({ children, close }: { children: ReactNode; close: () => void }) 
         {children}
       </article>
     </dialog>
-  )
-}
-function Wish({ hero, fly, flying }: { hero: Hero; fly: (card: HTMLCanvasElement) => void; flying: boolean }) {
-  const [message, setMessage] = useState('')
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    let active = true
-    const img = new Image()
-    img.src = art(hero + '-wave')
-    setReady(false)
-    Promise.all([img.decode(), document.fonts.ready]).then(() => {
-      if (!active) return
-      const ctx = canvas.current!.getContext('2d')!
-      ctx.fillStyle = '#205946'
-      ctx.fillRect(0, 0, 960, 600)
-      ctx.strokeStyle = '#f9cf85'
-      ctx.lineWidth = 4
-      ctx.setLineDash([12, 9])
-      ctx.strokeRect(23, 23, 914, 554)
-      ctx.fillStyle = '#fff4d9'
-      ctx.font = '700 54px "Pretendard Variable", sans-serif'
-      ctx.fillText('Merry Christmas!', 66, 136)
-      ctx.drawImage(img, 532, 34, 437, 537)
-      ctx.font = '700 40px "Pretendard Variable", sans-serif'
-      const lines = ['']
-      const text = message.trim() || '올겨울, 내 소원은…'
-      for (const word of text.split(/( +)/)) {
-        let index = lines.length - 1
-        if (ctx.measureText(lines[index] + word).width > 463 && word.length <= 11 && lines[index]) {
-          lines.push('')
-          index++
-        }
-        for (const letter of word) {
-          if (ctx.measureText(lines[index] + letter).width > 463) {
-            lines.push('')
-            index++
-          }
-          if (letter !== ' ' || lines[index]) lines[index] += letter
-        }
-      }
-      const rows = lines.filter(Boolean)
-      const spacing = Math.min(60, 236 / rows.length)
-      rows.forEach((line, i) =>
-        ctx.fillText(line, 66, 326 + spacing * (i - (rows.length - 1) / 2), 463),
-      )
-      ctx.fillStyle = '#f9cf85'
-      ctx.font = '700 32px "Pretendard Variable", sans-serif'
-      ctx.fillText('★  x-mas', 66, 526)
-      setReady(true)
-    })
-    return () => {
-      active = false
-    }
-  }, [hero, message])
-  return (
-    <>
-      <h2 id="panel-title">소원 카드 만들기</h2>
-      <canvas ref={canvas} width="960" height="600" aria-label="소원 카드 미리보기" />
-      <input
-        aria-label="소원"
-        maxLength={44}
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        placeholder="올겨울 이루고 싶은 소원은?"
-      />
-      <button
-        className="v-primary"
-        disabled={!ready || !message.trim()}
-        onClick={() => {
-          const link = document.createElement('a')
-          link.download = '크리스마스-소원.png'
-          link.href = canvas.current!.toDataURL()
-          link.click()
-        }}
-      >
-        <Download size={20} /> 이미지 저장
-      </button>
-      <button className="v-back" disabled={flying || !ready || !message.trim()} onClick={() => fly(canvas.current!)}>소원카드 날리기</button>
-    </>
   )
 }
 function UpcomingMatch({ visit }: { visit: () => void }) {
@@ -363,7 +266,6 @@ function VillageGame({ nickname, chooseName, temporary }: {
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [snowPiles] = useState<SnowPile[]>([])
-  const {launch, sky, flying} = useWishSky('소원이 하늘의 별이 되었어요.')
   const [hero, setHero] = useState<Hero>(() => (read('hero') === 'jun' ? 'jun' : 'sol'))
   const [promotion, showPromotion] = useState<Promotion>()
   function inspectPromotion(ad: Promotion) {
@@ -566,7 +468,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
           key="snow"
           hero={hero}
           paused={!!panel}
-          piles={snowPiles} onBuild={() => open('buildSnow')} onRank={() => open('ranking')} onWish={() => open('wish')} flying={flying}
+          piles={snowPiles} onBuild={() => open('buildSnow')} onRank={() => open('ranking')}
         />
       ) : place === 'common' ? (
         <CommonSquare onCampClosed={() => notify(pendingNotice('camp'))} onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
@@ -593,7 +495,6 @@ function VillageGame({ nickname, chooseName, temporary }: {
         </i>
         {plazas[place]}
       </h1>
-      {sky}
       <button className="v-travel" onClick={() => open('travel')} aria-haspopup="dialog">
         <VillageMap /> 이동
       </button>
@@ -634,9 +535,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
               <Stamp />
               {isOffice ? 'X 정보 입력' : place === 'post' ? (xMatchingEnabled ? 'X 찾기' : 'X 매칭 · 추후 예정') : '편지 쓰기'}
             </button>
-            {place === 'common' ? (
-              <button onClick={() => open('wish')}><Stamp star />소원 카드</button>
-            ) : (
+            {place !== 'common' && (
               <button onClick={() => open('stories')}><MailOpen />사연 게시판</button>
             )}
           </div>}
@@ -808,18 +707,18 @@ function VillageGame({ nickname, chooseName, temporary }: {
               <button
                 className="v-primary"
                 onClick={() => {
-                  if (neighbour[2] === 'warm') {
-                    notify('따끈한 코코아를 마셨어요!')
-                    close()
-                  } else if (neighbour[2] === 'letters') location.hash = 'xpost'
-                  else open(neighbour[2])
+                  if (neighbour[2] === 'letters') {
+                    location.hash = 'xpost'
+                    return
+                  }
+                  if (neighbour[2] === 'warm') notify('따끈한 코코아를 마셨어요!')
+                  close()
                 }}
               >
                 {neighbour[3]}
               </button>
             </>
           )}
-          {panel === 'wish' && <Wish hero={hero} flying={flying} fly={card => { launch(card); close() }} />}
           {panel === 'letters' && (
             <>
               <h2 id="panel-title">누구에게 쓸까?</h2>
