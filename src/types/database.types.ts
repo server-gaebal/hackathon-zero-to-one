@@ -34,6 +34,10 @@ export type Database = {
     Views: Record<string, never>
     Functions: {
       demo_mailbox: { Args: { command: Json }; Returns: Json }
+      search_schools: {
+        Args: { query: string; school_level?: string; area?: string; max_results?: number }
+        Returns: { name: string; level: string; region: string; match_name: string }[]
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
