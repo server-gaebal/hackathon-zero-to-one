@@ -221,8 +221,8 @@ function Sheet({ children, close }: { children: ReactNode; close: () => void }) 
     </dialog>
   )
 }
-function Wish({ hero, fly, flying }: { hero: Hero; fly: (card: HTMLCanvasElement) => void; flying: boolean }) {
-  const [message, setMessage] = useState('')
+export function Wish({ hero, fly, flying, initialMessage = '' }: { initialMessage?: string; hero: Hero; fly: (card: HTMLCanvasElement) => void; flying: boolean }) {
+  const [message, setMessage] = useState(initialMessage)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {

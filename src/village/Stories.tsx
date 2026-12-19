@@ -76,7 +76,7 @@ const stamp = (story: Story) =>
     ? '예시 사연'
     : new Date(story.created).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })
 
-export function Stories({ find, garden }: { find: () => void; garden?: () => void }) {
+export function Stories({ find, garden, sampleOnly = false }: { sampleOnly?: boolean; find: () => void; garden?: () => void }) {
   const [stories, setStories] = useState(examples)
   const [popular, sortPopular] = useState(false)
   const [firstAd] = useState(() => Math.floor(Math.random() * sponsors.length))
@@ -156,9 +156,9 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
     }
   }
   useEffect(() => {
-    if (location.protocol !== 'file:') void update()
+    if (!sampleOnly && location.protocol !== 'file:') void update()
     return () => request.current?.abort()
-  }, [])
+  }, [sampleOnly])
   function moderation(item: Reply, comment = false) {
     if (!live) return null
     return (
@@ -201,7 +201,7 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
           </button>
         )}
         <h2 id="panel-title">{page === 'write' ? '사연 남기기' : 'X를 찾습니다'}</h2>
-        {location.protocol !== 'file:' && page !== 'write' && (
+        {!sampleOnly && location.protocol !== 'file:' && page !== 'write' && (
           <button aria-label="새로고침" disabled={busy} onClick={() => update()}>
             <RefreshCw size={18} />
           </button>

@@ -1,0 +1,246 @@
+body {
+  overflow: hidden;
+  background: #142e34;
+}
+.tour-home,
+.tour-bar {
+  display: flex;
+  align-items: center;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  gap: 10px;
+  padding: 0 clamp(14px, 3vw, 44px);
+  color: #fff9e8;
+}
+.tour-home {
+  top: max(20px, env(safe-area-inset-top));
+  justify-content: space-between;
+  pointer-events: none;
+}
+.tour-home strong,
+.tour-bar strong,
+.tour-candy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.tour-home strong {
+  font-size: 24px;
+  background: #153c36e8;
+  border: 1px solid #fff9;
+  border-radius: 32px;
+  padding: 6px 20px 6px 9px;
+  box-shadow: 0 3px 12px #1e142322;
+}
+.tour-home button,
+.tour-home button:enabled:hover {
+  background: #bd3025;
+  color: #fff9e8;
+  border: 2px solid #fff3d2;
+  min-height: 50px;
+  font-size: 20px;
+  padding: 0 26px;
+  border-radius: 34px;
+  box-shadow:
+    0 4px 0 #702820,
+    0 6px 20px #20131c45;
+  pointer-events: auto;
+}
+.tour-home button:hover {
+  transform: translateY(-2px);
+}
+.tour-hint {
+  position: fixed;
+  left: 50%;
+  translate: -50%;
+  bottom: 12px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+  background: #132d32df;
+  padding: 8px 18px;
+  text-align: center;
+  width: max-content;
+  max-width: 94vw;
+  pointer-events: none;
+}
+body:has(.tour-home) .v-actions {
+  bottom: 85px;
+}
+.tour {
+  --bar: 64px;
+}
+.tour-bar {
+  height: var(--bar);
+  background: #123936;
+}
+.tour-bar strong {
+  font-size: 21px;
+  color: #ffdf9c;
+  margin-right: 12px;
+}
+.tour-bar span {
+  font-size: 14px;
+  color: #e2eade;
+  margin-right: auto;
+}
+.tour-bar button,
+.tour-bar select {
+  font-weight: 650;
+  font-size: 16px;
+  padding: 0 10px;
+  min-height: 40px;
+  border: 0;
+  background: #ffffff17;
+  color: #fff;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.tour-bar select {
+  max-width: 42vw;
+}
+.tour-bar option {
+  color: #132d32;
+  background: white;
+}
+.tour-bar button:enabled:hover {
+  background: #ffffff30;
+}
+.tour-bar button:disabled {
+  opacity: 0.35;
+}
+.tour-bar progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+  background: #ffffff18;
+}
+.tour-bar progress::-webkit-progress-bar {
+  background: transparent;
+}
+.tour-bar progress::-webkit-progress-value {
+  background: #f9ce87;
+}
+.tour-body,
+.tour-body .village,
+.tour-night {
+  position: fixed;
+  inset: var(--bar) 0 0;
+  overflow: auto;
+}
+.tour-body .village {
+  overflow: hidden;
+}
+.tour-body .world {
+  min-height: 100%;
+}
+.tour-film {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #221522;
+}
+.tour-panel,
+.tour-night {
+  background:
+    linear-gradient(#21193244, #190a2159),
+    url('/village/common.webp') center/cover;
+}
+.tour-body .tour-panel .v-sheet[open] {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  overflow: auto;
+  max-height: 92%;
+  height: max-content;
+}
+.tour-body .tour-panel .v-sheet article {
+  overflow-wrap: anywhere;
+}
+.tour-candy {
+  justify-content: center;
+}
+.tour-candy img {
+  width: 64px;
+}
+.tour-body .questions {
+  margin: auto;
+}
+.tour-body .stage {
+  padding-block: 16px;
+}
+.tour-body .memory-room {
+  margin: auto;
+}
+.tour-body .room-links {
+  display: flex;
+  justify-content: center;
+}
+.tour-body .question-notice,
+.tour-body .questions .question-options:has(.question-example) {
+  display: none;
+}
+.tour-body .questions:has(.question-notice) > .actions {
+  display: none;
+}
+.tour-body .tour-panel .date-note .match-offer {
+  display: none;
+}
+@media (max-width: 700px) {
+  .tour {
+    --bar: 58px;
+  }
+  .tour-bar {
+    gap: 5px;
+    padding-inline: 8px;
+    justify-content: space-between;
+  }
+  .tour-bar strong,
+  .tour-bar span {
+    display: none;
+  }
+  .tour-bar button {
+    padding: 0 6px;
+    min-width: 33px;
+  }
+  .tour-bar select {
+    font-size: 14px;
+    padding-inline: 4px;
+    margin-right: auto;
+  }
+  .tour-hint {
+    font-size: 12px;
+  }
+  .tour-home strong {
+    font-size: 19px;
+  }
+  .tour-home button {
+    font-size: 17px;
+    min-height: 44px;
+  }
+  .tour-body .tour-panel .v-sheet article {
+    padding: 20px 14px;
+  }
+  .tour-body .tour-panel .v-sheet h2 {
+    font-size: 21px;
+  }
+}
+.tour-body .fs-progress {
+  display: none;
+}
+.tour-body .fs-copy {
+  font-family: var(--ds-font);
+}
+.tour-body .tour-panel .v-options img {
+  max-width: 120px;
+}
+.tour-body .village[data-place] .v-actions {
+  bottom: 85px;
+}

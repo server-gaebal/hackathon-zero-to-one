@@ -80,7 +80,7 @@ export function createParty(place: Place) {
     dirty = false
   }
   function connect() {
-    if (ended || !location.protocol.startsWith('http')) return
+    if (import.meta.env.MODE === 'showcase' || ended || !location.protocol.startsWith('http')) return
     socket = new WebSocket(
       (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/plaza',
     )

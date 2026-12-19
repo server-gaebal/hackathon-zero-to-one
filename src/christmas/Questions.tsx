@@ -39,6 +39,7 @@ export type Answers = {
 }
 
 type Props = {
+  sampleStep?: number
   actor: 'A' | 'B'
   fromPost?: boolean
   paired?: boolean
@@ -169,7 +170,7 @@ function readDraft(): ReturnType<typeof draft> | undefined {
   } catch { return }
 }
 
-export function Questions({ actor, fromPost, paired = false, canMatch = true, matchGap = true, expiresAt, signedIn, busy, onCancelLogin, onBack, onSeal }: Props) {
+export function Questions({ sampleStep, actor, fromPost, paired = false, canMatch = true, matchGap = true, expiresAt, signedIn, busy, onCancelLogin, onBack, onSeal }: Props) {
   const [saved] = useState(() => fromPost ? localMemory() : undefined)
   const [local, setLocal] = useState(readDraft)
   const [stored, setStored] = useState(false)
@@ -190,8 +191,8 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       setStored(false)
     } catch { setError(t('삭제하지 못했어요.', 'Could not delete.', '削除できません。')) }
   }
-  const [data, setData] = useState(() => draft())
-  const [step, setStep] = useState(0)
+  const [data, setData] = useState(() => sampleStep === undefined ? draft() : draft(exampleAnswers(actor)))
+  const [step, setStep] = useState(sampleStep ?? 0)
   const [beforeEdit, setBeforeEdit] = useState<typeof data>()
   const [listening, setListening] = useState(false)
   const [processing, setProcessing] = useState(false)

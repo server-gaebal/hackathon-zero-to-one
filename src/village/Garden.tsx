@@ -12,10 +12,10 @@ const wishes = [
   '어디에 있든 잘 지내길 바라.',
 ]
 
-export function Garden({ hero, paused, find }: { hero: Hero; paused: boolean; find: () => void }) {
+export function Garden({ hero, paused, find, sample = false }: { sample?: boolean; hero: Hero; paused: boolean; find: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [choosing, choose] = useState(false)
-  const [wish, release] = useState('')
+  const [wish, release] = useState(sample ? wishes[3] : '')
   useEffect(() => {
     if (!wish) return
     const timer = setTimeout(() => release(''), 6200)

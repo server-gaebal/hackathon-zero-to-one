@@ -487,11 +487,11 @@ const replies = [
   '그럼 트리 앞에서 만나요. 손 흔들고 있을게요!',
 ]
 
-export function DemoMatch({ hero, exit }: { hero: Hero; exit: () => void }) {
-  const [approved, approve] = useState(false)
+export function DemoMatch({ hero, exit, sampleChat = false }: { sampleChat?: boolean; hero: Hero; exit: () => void }) {
+  const [approved, approve] = useState(sampleChat)
   const [open, reveal] = useState(false)
   const [mail, showMail] = useState(false)
-  const [lines, setLines] = useState<Line[]>([])
+  const [lines, setLines] = useState<Line[]>(sampleChat ? [{mine:true,text:phrases[1]}, {mine:false,text:replies[1]}] : [])
   const match: Match = {
     id: 'demo',
     profile: {
