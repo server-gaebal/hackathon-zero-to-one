@@ -3,7 +3,7 @@ import type { IncomingMessage, Server } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import type { Duplex } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
-import { compatible, parseGreeting, parseProfile, type DateProfile, type Greeting } from '../src/village/dateModel.js'
+import { characters, previewLimit, compatible, parseGreeting, parseProfile, type DateProfile, type Greeting } from '../src/village/dateModel.js'
 import { clientIp, perMinute } from './request-limits.js'
 
 type Member = {
@@ -33,6 +33,16 @@ function card({ id, profile }: Member) {
   }
 }
 
+function introduction(member: Member) {
+  const greeting = member.greeting
+  const parts = greeting && characters(greeting.text)
+  if (!greeting || !parts || parts.length <= previewLimit) return { ...card(member), greeting }
+  return {
+    ...card(member),
+    greeting: { to: greeting.to, text: parts.slice(0, previewLimit).join(''), locked: true },
+  }
+}
+
 function available(a: Member, b: Member) {
   return (
     a !== b &&
@@ -58,7 +68,7 @@ export function attachDates(
   server: Server | Http2SecureServer,
   capacity = { perIp: 24, total: 96 },
 ) {
-  const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 })
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: 24576 })
   const active = new Map<string, number>()
   const retryUpgrade = perMinute(120)
   const members = new Map<string, Member>()
@@ -148,6 +158,14 @@ export function attachDates(
 
       const member = members.get(id)
       if (!member) return reject()
+      // Demo only. Never treat a client action as proof of a payment.
+      if (message.type === 'previewFullGreeting') {
+        const partner = member.partner
+        if (!partner || partner.partner !== member || !partner.greeting ||
+          partner.socket.readyState !== WebSocket.OPEN) return reject()
+        send(member, JSON.stringify({ type: 'fullGreeting', greeting: partner.greeting }))
+        return
+      }
       if (message.type === 'say') {
         const phrase = message.phrase
         if (!member.partner || !Number.isInteger(phrase) || phrase < 0 || phrase > 3)
@@ -174,8 +192,8 @@ export function attachDates(
         }
         member.partner = other
         other.partner = member
-        send(member, JSON.stringify({ type: 'match', ...card(other), greeting: other.greeting }))
-        send(other, JSON.stringify({ type: 'match', ...card(member), greeting: member.greeting }))
+        send(member, JSON.stringify({ type: 'match', ...introduction(other) }))
+        send(other, JSON.stringify({ type: 'match', ...introduction(member) }))
         refresh()
       } else {
         member.liked.add(other.id)

@@ -1,7 +1,9 @@
+import { MatchOffer } from '../MatchOffer'
 import { useEffect, useRef, useState } from 'react'
 import { Heart, Mail, Snowflake, ChevronRight } from 'lucide-react'
 import {
   fields,
+  characters,
   greetingLimit,
   type Greeting,
   type DateMode,
@@ -65,6 +67,7 @@ export function Dates({ hero }: { hero: Hero }) {
   const [wants, setWants] = useState(any)
   const [to, address] = useState<Greeting['to']>('그녀에게')
   const [text, write] = useState('')
+  const textCount = characters(text).length
   const [consent, agree] = useState(false)
   const [joined, join] = useState<{ profile: DateProfile; greeting?: Greeting }>()
   const top = useRef<HTMLDivElement>(null)
@@ -79,7 +82,7 @@ export function Dates({ hero }: { hero: Hero }) {
       ? fields.every((f) => f.key === 'mbti' || me[f.key] >= 0)
       : step === 2
         ? !notX || selected.length > 0
-        : consent
+        : consent && textCount <= greetingLimit
   function choose(next: DateMode) {
     if (next !== mode) setWants(any)
     setMode(next)
@@ -123,6 +126,7 @@ export function Dates({ hero }: { hero: Hero }) {
         </>
       ) : (
         <>
+          <header>
           <div className="date-label">
             <Heart size={16} fill="currentColor" /> {notX ? 'NOT X' : '이상형'} 매칭 · {step} / 3
           </div>
@@ -143,6 +147,8 @@ export function Dates({ hero }: { hero: Hero }) {
                 : '꼭 맞았으면 하는 조건만 골라 줘. 선택한 조건을 모두 만족하는 사람을 소개할게.'}
             </p>
           )}
+          </header>
+          <div className="date-fields">
           {step < 3 ? (
             fields.map(({ key, want, title, options }) => {
               const value = prefs ? wants[want] : me[key]
@@ -186,18 +192,23 @@ export function Dates({ hero }: { hero: Hero }) {
                     </button>
                   ))}
                 </div>
-                <input
+                <textarea
+                  rows={4}
                   aria-label={to + ' 한마디'}
                   aria-describedby="greeting-guide"
-                  maxLength={greetingLimit}
+                  maxLength={4096}
                   autoComplete="off"
                   value={text}
-                  onChange={event => write(event.target.value)}
+                  onChange={event => {
+                    const value = event.target.value
+                    write((event.nativeEvent as InputEvent).isComposing ? value : characters(value).slice(0, greetingLimit).join(''))
+                  }}
+                  onCompositionEnd={event => write(characters(event.currentTarget.value).slice(0, greetingLimit).join(''))}
                   placeholder="첫눈 오는 날 같이 걷고 싶어요."
                 />
                 <small id="greeting-guide">
-                  <span>{text.length}/{greetingLimit}</span>
-                  서로 호감을 보내면 그 사람에게만 보여요. 실명이나 연락처는 적지 마세요.
+                  <span>{textCount}/{greetingLimit}</span>
+                  매칭된 상대에게만 첫 10자가 보여요. 나머지는 전문 열람 체험으로 읽을 수 있어요. 실명이나 연락처는 적지 마세요.
                 </small>
               </fieldset>
               <p className="date-disclosure">
@@ -235,6 +246,7 @@ export function Dates({ hero }: { hero: Hero }) {
                   : '다음'}
             </button>
           </div>
+          </div>
         </>
       )}
     </div>
@@ -245,9 +257,10 @@ function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting
   const [state, setState] = useState<'connecting' | 'ready' | 'match' | 'left' | 'error'>(
     'connecting',
   )
+  const [alertOn, setAlertOn] = useState(false)
   const [cards, setCards] = useState<Card[]>([])
   const [liked, setLiked] = useState<string[]>([])
-  const [match, setMatch] = useState<Card & { greeting?: Greeting }>()
+  const [match, setMatch] = useState<Card & { greeting?: Greeting & { locked?: boolean } }>()
   const [lines, setLines] = useState<Line[]>([])
   const socket = useRef<WebSocket | null>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -274,6 +287,8 @@ function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting
       } else if (data.type === 'match') {
         setMatch(data)
         setState('match')
+      } else if (data.type === 'fullGreeting') {
+        setMatch(previous => previous && { ...previous, greeting: data.greeting })
       } else if (data.type === 'left') {
         setState('left')
         ws.close()
@@ -343,13 +358,28 @@ function LiveDates({ profile, greeting, edit }: { profile: DateProfile; greeting
             <p role="status">아직 조건에 맞는 사람이 없어. 이 창을 열어 두면 새 카드가 도착해.</p>
           </>
         ))}
+      {state === 'ready' && (alertOn ? (
+        <div className="alert-demo">
+          <p role="status">매칭되면 이 창에 이메일 미리보기가 떠요. 실제 메일은 보내지 않아요.</p>
+          <button className="v-back" onClick={() => setAlertOn(false)}>알림 체험 끄기</button>
+        </div>
+      ) : <MatchOffer product="alert" live onConfirm={() => setAlertOn(true)} />)}
       {state === 'match' && match && (
         <>
+          {alertOn && <div role="status" className="date-note">
+            <strong>매칭 이메일 미리보기</strong>
+            <p>서로 호감을 보냈어요. 이제 첫인사를 확인하고 답장할 수 있어요.</p>
+            <small>체험용 알림으로 실제 이메일은 발송되지 않았어요.</small>
+          </div>}
           <h3 className="date-alias">{alias(match.id)}</h3>
           {match.greeting && (
             <div className="date-note" role="status">
               <strong><Mail size={18} /> {match.greeting.to} 한마디</strong>
-              <p>{match.greeting.text}</p>
+              <p>{match.greeting.text}{match.greeting.locked && <span className="date-frost" aria-hidden />}</p>
+              {match.greeting.locked && <>
+                <small>첫 10자는 무료예요. 답장은 그대로 보낼 수 있어요.</small>
+                <MatchOffer product="greeting" onConfirm={() => send({ type: 'previewFullGreeting' })} />
+              </>}
             </div>
           )}
           <Portrait profile={match.profile} />

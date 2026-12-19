@@ -158,7 +158,7 @@ it('shows the sealed account letter directly from the inbox', async () => {
   render(<Christmas />)
   expect(await screen.findByText('가** · 나**')).toBeVisible()
   expect(screen.getByText('현재 매칭된 편지가 없어요.')).toBeVisible()
-  expect(screen.getByText(/990원/)).toBeVisible()
+  expect(screen.getByRole('button', { name: /매칭 이메일 알림 · 1,100원 체험/ })).toBeVisible()
   expect(screen.getByText(/결제와 이메일 발송을/)).toBeVisible()
   expect(screen.queryByRole('timer')).toBeNull()
   expect(screen.queryByRole('button', { name: /결제/ })).toBeNull()
