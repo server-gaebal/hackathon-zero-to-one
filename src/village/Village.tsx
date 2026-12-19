@@ -845,7 +845,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
                 <>
                   <p>X의 별명과 기억나는 것만 적어 줘.</p>
                   <p className="v-note">
-                    이 기기에만 저장돼. X 매칭은 추후 예정이야.
+                    오프라인에서는 이 기기에만 저장돼. X 매칭은 온라인 우체국에서 이용해 줘.
                   </p>
                   <Memories values={memories} change={editMemories} />
                 </>

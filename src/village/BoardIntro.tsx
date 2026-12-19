@@ -80,7 +80,7 @@ export function BoardIntro() {
       <div className="bi-summary">
         X와 각자 기억 여섯 가지를 적어 보세요.
         <br />
-        X 매칭과 익명 대화는 추후 예정이에요.
+        둘 다 동의하면 익명 대화가 열려요.
         <br />
         사연 게시판에서 재회 후기도 읽어 보세요.
       </div>
@@ -97,7 +97,7 @@ export function BoardIntro() {
           <small>각자 우체국에 보낸 편지</small>우리의 기억 여섯 가지를 적었어.
         </div>
         <div>
-          <small>X 매칭과 익명 대화 · 추후 예정</small>둘 다 동의해야
+          <small>X 매칭과 익명 대화</small>둘 다 동의해야
           <br />
           익명 대화가 열려요.
         </div>
