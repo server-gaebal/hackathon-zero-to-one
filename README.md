@@ -161,6 +161,12 @@ For the timed demo sequence, see [the two-hour runbook](docs/TWO-HOUR-RUNBOOK.md
 
 ## 광장 광고판
 
-[광장별 광고 설정](src/village/promotions.ts)의 `placements`에서 중앙 광장(`common`), 모닥불 광장(`camp`), 눈사람 들판(`snow`)의 `left`와 `right`를 따로 지정합니다. 게시할 이름·짧은 부제·소개·HTTPS 주소·배경색·아이콘을 입력하고 다시 빌드하세요. 해당 위치를 비우면 광고판이 사라집니다. 크리스마스역과 X우체국에는 표시되지 않습니다.
+[광장별 광고 설정](src/village/promotions.ts)의 `placements`에서 중앙 광장(`common`), 모닥불 광장(`camp`), 눈사람 들판(`snow`)의 광고를 관리합니다. 중앙 광장의 `left`와 `right` 배열에 광고를 위에서 아래로 표시할 순서대로 넣으세요. 모닥불 광장과 눈사람 들판은 한쪽에 포스터 하나를 지정합니다. 한쪽 광고판을 숨기려면 해당 키를 생략하세요. 크리스마스역과 X우체국에는 광고판이 없습니다.
+
+중앙 광장(`#common`)에는 왼쪽에 인프런과 YAPP, 오른쪽에 구름과 제로초TV가 보입니다. 각 칸을 누르면 해당 광고의 상세 창에 같은 썸네일이 크게 보입니다.
+
+썸네일을 바꾸려면 [thumbnails](src/village/thumbnails)에 정사각형 이미지를 저장하고 `promotions.ts`에서 가져와 `thumbnail`에 지정하세요. 모닥불 광장과 눈사람 들판은 `poster`를 생략하면 `icon`을 표시합니다. 설정을 바꾼 뒤 다시 빌드하세요.
+
+중앙 광장 시안에는 [인프런 앱 아이콘](https://cdn.inflearn.com/dist/icon-192x192.png), [YAPP GitHub 프로필](https://github.com/YAPP-Github), [구름 아이콘](https://www.goorm.io/goorm-avatar.png), [제로초TV 채널 프로필](https://www.youtube.com/channel/UCp-vBtwvBmDiGqjvLjChaJw)을 사용했습니다.
 
 `inquiries`에 광장별 HTTPS 신청 폼 주소를 등록하면 광고 상세 창에 해당 광장 문의 링크가 생깁니다. 주소를 비워 두면 문의 링크를 숨깁니다. 광고판은 외부 이미지를 불러오지 않으며 사용자가 상세 창에서 링크를 선택할 때만 외부 사이트가 열립니다.
