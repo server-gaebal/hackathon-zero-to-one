@@ -6,6 +6,9 @@ import './billboards.css'
 
 const icons = { spark: Sparkles, cloud: Cloud, code: CodeXml, book: BookOpen }
 function Poster({ ad }: { ad: Promotion }) {
+  if ('thumbnail' in ad) {
+    return <img className="ad-thumbnail" src={ad.thumbnail} alt="" />
+  }
   const Icon = icons[ad.icon]
   return (
     <span className="board-face">
@@ -48,6 +51,26 @@ export function Billboards({ place, boards, onSelect }: BoardProps) {
       {sides.map((side) => {
         const ad = placements[place][side]
         if (!ad) return null
+        if (Array.isArray(ad)) {
+          if (!ad.length) return null
+          return (
+            <div className={`v-board ad-list ${side}`} key={side}>
+              {ad.map((item) => (
+                <button
+                  className="ad-row"
+                  key={item.url}
+                  aria-label={`광고 · ${item.name} ${item.caption}`}
+                  style={{ '--paint': item.color } as CSSProperties}
+                  onClick={() => onSelect(item)}
+                >
+                  <Poster ad={item} />
+                  <span>{item.name}</span>
+                </button>
+              ))}
+              <span className="board-tag">광고</span>
+            </div>
+          )
+        }
         return (
           <button
             className={'v-board ' + side}
@@ -78,9 +101,10 @@ export function PromotionCard({
   const inquiry = inquiries[place]
   return (
     <div className="v-promotion" style={{ '--paint': ad.color } as CSSProperties}>
-      <small>{title} · 광고</small>
+      <small>{title} · {place === 'common' ? '광고 시안' : '광고'}</small>
       <h2 id="panel-title">
         <Poster ad={ad} />
+        {'thumbnail' in ad && `${ad.name} · ${ad.caption}`}
       </h2>
       <p>{ad.description}</p>
       <a href={ad.url} target="_blank" rel="noopener noreferrer sponsored">
