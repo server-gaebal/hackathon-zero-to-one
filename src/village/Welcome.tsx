@@ -1,3 +1,4 @@
+import { LetterIntro } from './LetterIntro'
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronsRight, Mail, Pause, Play, RotateCcw } from 'lucide-react'
 import { FirstSnow } from './FirstSnow'
@@ -15,7 +16,7 @@ export function Welcome({ finish }: { finish: () => void }) {
   const [paused, pause] = useState(false)
   const [hidden, hide] = useState(document.hidden)
   const [reduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const still = reduced || unavailable
+  const still = reduced
   useEffect(() => {
     const visibility = () => hide(document.hidden)
     document.addEventListener('visibilitychange', visibility)
@@ -60,6 +61,11 @@ export function Welcome({ finish }: { finish: () => void }) {
               다시 만난 사람들의 후기도 읽어 보세요.
             </p>
           </div>
+        ) : unavailable ? (
+          <>
+            <LetterIntro />
+            <div className="welcome-clock" aria-hidden><i onAnimationEnd={finish} /></div>
+          </>
         ) : (
           <FirstSnow paused={hidden || paused} finish={finish} fallback={fallback} />
         )}

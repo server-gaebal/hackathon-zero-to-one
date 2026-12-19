@@ -103,11 +103,8 @@ function read(key: string) {
     return null
   }
 }
-const welcomeKey = 'welcome.first-snow'
 function shouldShowWelcome() {
-  if (location.hash) return false
-  if (previewFilm()) return true
-  return !matchMedia('(prefers-reduced-motion: reduce)').matches && read(welcomeKey) !== 'yes'
+  return previewFilm() || !location.hash || location.hash === '#post' || location.hash === '#common'
 }
 
 function firstArrival() {
@@ -338,11 +335,6 @@ function VillageEntry() {
       const url = new URL(location.href)
       url.searchParams.delete('intro')
       history.replaceState(null, '', url)
-    }
-    try {
-      localStorage.setItem('post.' + welcomeKey, 'yes')
-    } catch {
-      // Storage may be disabled in private browsing.
     }
     showIntro(false)
   }
