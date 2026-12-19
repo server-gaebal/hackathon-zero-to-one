@@ -3,11 +3,23 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 
 afterEach(() => {
+  vi.doUnmock('../../src/config/x-matching')
   vi.unstubAllGlobals()
   document.body.replaceChildren()
 })
 
+it('shows the upcoming notice without starting the letter demo while matching is paused', async () => {
+  document.body.innerHTML = '<div id="root"></div>'
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  await import('../../src/letter/main')
+  await screen.findByText('X 매칭 · 추후 예정')
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 it('uses the reviewed Q2 place fields when sealing the letter', async () => {
+  vi.resetModules()
+  vi.doMock('../../src/config/x-matching', () => ({ xMatchingEnabled: true }))
   vi.stubGlobal('scrollTo', () => {})
   document.body.innerHTML = '<div id="root"></div>'
   let sent: unknown

@@ -325,7 +325,7 @@
   border-top: 1px dashed #d9b88a;
 }
 .story-meta {
-  font-family: Jua, sans-serif;
+  font-family: var(--ds-font);
 }
 .stories label {
   display: block;
@@ -381,4 +381,67 @@
 }
 .story-bottom .story-find {
   margin: 12px 0;
+}
+
+.stories .story-ad {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(9px, 2vw, 16px);
+  padding: 12px clamp(10px, 2vw, 18px);
+  background: #fffaf0;
+  color: #614933;
+  border: 1px dashed #c6a270;
+  border-radius: 14px;
+  text-decoration: none;
+  line-height: 1.4;
+}
+.stories .story-ad:is(:hover, :focus-visible) {
+  border-color: #195844;
+  background: #fffef8;
+}
+.story-ad img {
+  border-radius: 12px;
+  background: white;
+  object-fit: contain;
+}
+.story-ad strong {
+  font-weight: 400;
+  font-size: 18px;
+}
+.stories .story-ad small {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid #d0b695;
+  border-radius: 6px;
+  font-size: 13px;
+  vertical-align: 2px;
+  color: #745334;
+}
+.story-ad span span {
+  display: block;
+  font:
+    14px/1.5 var(--ds-font);
+  margin-top: 2px;
+}
+
+.stories .story-full {
+  margin-top: 22px;
+}
+.stories footer {
+  padding: 4px 0 8px;
+}
+.stories .story-paper:focus-visible,
+.stories button:focus-visible {
+  outline: 3px solid #cc8a4e;
+  outline-offset: 3px;
+}
+
+@media (max-width: 368px) {
+  .village:is([data-place='post'], [data-place='garden']) .v-actions button svg,
+  .stories :is(.story-find, .story-post) svg {
+    display: none;
+  }
 }

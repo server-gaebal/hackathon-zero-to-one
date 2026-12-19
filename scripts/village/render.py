@@ -546,9 +546,15 @@ if part in ['world','all','props']:
     edging()
     front=set(s.objects)-base-post
     if part!='props':
-        for o in post|front: o.visible_camera=False
+        # The map needs the foreground. The walking layer must also exclude its
+        # indirect shadows and the old mailbox footprint, even at ground level.
+        for o in post: o.hide_render=True
+        camera(0,2,24,12,48)
+        save('map-square')
+        for o in front: o.hide_render=True
         camera(0,2,24,12,66 if quality=='draft' else 150)
         save('square')
+        for o in post|front: o.hide_render=False
     if part!='world':
         for o in base: o.visible_camera=False
         for o in post: o.visible_camera=True

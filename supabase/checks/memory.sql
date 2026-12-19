@@ -242,7 +242,14 @@ begin
     opens_at = now() + interval '2 hours', expires_at = now() + interval '1 day';
   set local role authenticated;
   assert public.memory_room()->>'state' = 'connected';
-  for i in 1..10 loop
+  assert public.memory_room('send',pair_id,'text:잘 지냈어? 🎄')->'messages'
+    = '[{"mine":false,"code":"hello"},{"mine":true,"code":"text:잘 지냈어? 🎄"}]'::jsonb;
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',b,'session_id',b))::text,true);
+  assert public.memory_room()->'messages'
+    = '[{"mine":true,"code":"hello"},{"mine":false,"code":"text:잘 지냈어? 🎄"}]'::jsonb;
+  perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',a,'session_id',a))::text,true);
+  -- The reply above used the first of the ten allowed messages.
+  for i in 1..9 loop
     assert public.memory_room('send',pair_id,'thanks')->>'state' = 'connected';
   end loop;
   begin
@@ -259,6 +266,8 @@ begin
   assert public.memory_room()->>'state' = 'unavailable';
   delete from public.memory_letters where owner_id = late_duplicate;
   perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',b,'session_id',b))::text,true);
+  assert public.memory_room() = '{"state":"unavailable"}'::jsonb;
+  assert public.memory_room('send',pair_id,'hello') = '{"state":"unavailable"}'::jsonb;
   assert public.memory_room('accept',pair_id)->>'state' = 'unavailable';
   delete from public.memory_letters where owner_id = b;
   -- Withdrawing and re-sealing cannot reconnect to the other person's old letter.

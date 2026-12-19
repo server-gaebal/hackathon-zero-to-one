@@ -1,4 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { placements } from './promotions'
+import { xMatchingEnabled } from '../config/x-matching'
+import { ExternalLink } from 'lucide-react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ChevronLeft,
@@ -25,6 +28,24 @@ type Story = Reply & {
   sample: boolean
   created: number
 }
+const sponsors = [...(placements.common.left ?? []), ...(placements.common.right ?? [])]
+
+function StoryAd({ slot }: { slot: number }) {
+  const ad = sponsors[slot % sponsors.length]
+  if (!ad) return null
+  return (
+    <a className="story-ad" href={ad.url} target="_blank" rel="noopener noreferrer sponsored">
+      <img src={ad.thumbnail} alt="" loading="lazy" width={48} height={48} />
+      <span>
+        <strong style={{ color: ad.color }}>{ad.name}</strong>
+        <small>광고</small>
+        <span>{ad.description}</span>
+      </span>
+      <ExternalLink size={17} aria-label="새 탭에서 열기" />
+    </a>
+  )
+}
+
 const pageSize = 4
 const topics = ['그리움', '미안해', '고마워', '재회 후기']
 const examples: Story[] = seeds.map((s, i) => ({
@@ -58,6 +79,7 @@ const stamp = (story: Story) =>
 export function Stories({ find, garden }: { find: () => void; garden?: () => void }) {
   const [stories, setStories] = useState(examples)
   const [popular, sortPopular] = useState(false)
+  const [firstAd] = useState(() => Math.floor(Math.random() * sponsors.length))
   const [filter, choose] = useState('전체')
   const [page, show] = useState('list')
   const [listPage, setListPage] = useState(1)
@@ -163,7 +185,7 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
   const findButton = (
     <button className="story-find" onClick={find}>
       <Mail size={19} />
-      나도 X 찾기
+      {xMatchingEnabled ? '나도 X 찾기' : 'X 매칭 · 추후 예정'}
     </button>
   )
   return (
@@ -228,8 +250,8 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
             </div>
           </div>
           <div className="story-stack">
-            {list.slice((listPage - 1) * pageSize, listPage * pageSize).map((story) => (
-              <button key={story.id} className="story-row" onClick={() => go(story.id)}>
+            {list.slice((listPage - 1) * pageSize, listPage * pageSize).map((story, index) => (
+              <Fragment key={story.id}><button className="story-row" onClick={() => go(story.id)}>
                 <strong>{story.title}</strong>
                 <span className="story-excerpt">{story.body.split(/[\r\n]/, 1)[0]}</span>
                 <span className="story-info">
@@ -254,6 +276,8 @@ export function Stories({ find, garden }: { find: () => void; garden?: () => voi
                   </span>
                 </span>
               </button>
+              {filter !== '내 글' && index === 1 && <StoryAd slot={firstAd + listPage - 1} />}
+              </Fragment>
             ))}
           </div>
           {pageCount > 1 && (

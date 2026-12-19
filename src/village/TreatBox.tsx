@@ -1,14 +1,10 @@
 import { useState } from 'react'
-import { Gift, Link2, Snowflake, Star } from 'lucide-react'
+import { Gift, Link2 } from 'lucide-react'
+import { art } from './world'
 import { collection, flavors, giftHash, treats, type Letter, type Treat } from './treats'
 
 export function Candy({ id }: { id: Treat }) {
-  return (
-    <span className={'candy ' + id} aria-hidden="true">
-      {id === 'gold' && <Star size={18} fill="#fff9bc" />}
-      {id === 'coal' && <Snowflake size={18} />}
-    </span>
-  )
+  return <img className="candy" src={art('treat-' + id)} alt="" />
 }
 
 export function TreatBox({ choose, selected }: { choose: (id: Treat) => void; selected?: Treat }) {

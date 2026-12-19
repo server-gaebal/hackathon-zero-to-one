@@ -14,6 +14,7 @@ type Member = {
   liked: Set<string>
   passed: Set<string>
   partner?: Member
+  approved?: boolean
   lastIds?: string
 }
 
@@ -166,9 +167,21 @@ export function attachDates(
         send(member, JSON.stringify({ type: 'fullGreeting', greeting: partner.greeting }))
         return
       }
+      if (message.type === 'approve') {
+        const partner = member.partner
+        if (!partner || partner.partner !== member || partner.socket.readyState !== WebSocket.OPEN)
+          return reject()
+        if (member.approved) return
+        member.approved = true
+        if (!partner.approved) return send(member, JSON.stringify({ type: 'waiting' }))
+        const chat = JSON.stringify({ type: 'chat' })
+        send(member, chat)
+        send(partner, chat)
+        return
+      }
       if (message.type === 'say') {
         const phrase = message.phrase
-        if (!member.partner || !Number.isInteger(phrase) || phrase < 0 || phrase > 3)
+        if (!member.approved || !member.partner?.approved || !Number.isInteger(phrase) || phrase < 0 || phrase > 3)
           return reject()
         send(member.partner, JSON.stringify({ type: 'say', phrase }))
         return

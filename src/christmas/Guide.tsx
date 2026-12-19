@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import bird from './bird.svg'
+import { art } from '../village/world'
+
+const bird = art('robin')
 
 type Motion = 'IDLE' | 'WAVE' | 'TALK' | 'LISTEN' | 'THINK' | 'SEAL' | 'OPEN' | 'HAPPY'
 

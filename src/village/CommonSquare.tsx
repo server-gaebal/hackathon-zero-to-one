@@ -142,7 +142,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
     function signs() {
       const size = signSize()
       ctx.save()
-      ctx.font = size + 'px Jua'
+      ctx.font = size + 'px "Pretendard Variable", sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       for (const gate of gates) {
@@ -324,7 +324,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: { onStories: () 
     function bubble(ctx: CanvasRenderingContext2D, p: Point, s: string) {
       ctx.save()
       const font = clamp(unit * 0.23, 15, 24)
-      ctx.font = font + 'px Jua'
+      ctx.font = font + 'px "Pretendard Variable", sans-serif'
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
       const r = Math.min(width / 2 - 8, ctx.measureText(s).width / 2 + font)

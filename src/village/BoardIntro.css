@@ -1,0 +1,423 @@
+.bi-intro {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff6db;
+  text-align: center;
+  font:
+    700 20px/1.2 var(--ds-font);
+  background: radial-gradient(ellipse at 50% 36%, #385b62, #15333d 58%, #101e2e);
+}
+.bi-snow {
+  position: absolute;
+  inset: -200px -120px 0;
+  background:
+    radial-gradient(circle, #ffefc5 1.6px, transparent 2.5px) 0 0/112px 155px,
+    radial-gradient(circle, #fff9 1px, transparent 1.6px) 22px 41px/69px 86px,
+    radial-gradient(circle, #f6ab4370, transparent 64%) 20px 67px/340px 300px;
+  opacity: 0.5;
+  animation: bi-flurry 18s linear both;
+}
+@keyframes bi-flurry {
+  to {
+    transform: translate(90px, 180px);
+  }
+}
+.bi-stage {
+  position: absolute;
+  top: calc(37% - 12px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(99vw, 76vh, 850px);
+  aspect-ratio: 5/3;
+  container-type: inline-size;
+}
+.bi-board,
+.bi-past,
+.bi-pair,
+.bi-chat {
+  position: absolute;
+  inset: 0;
+  animation: 18s both cubic-bezier(0.26, 0.68, 0.25, 1);
+}
+.bi-board {
+  animation-name: bi-board;
+}
+.bi-board > img {
+  width: 100%;
+  display: block;
+}
+.bi-board > span {
+  position: absolute;
+  top: 23%;
+  left: 0;
+  width: 100%;
+  color: #ffefce;
+  text-shadow: 0 0.5cqw #122e27;
+  font-size: 7.3cqw;
+}
+.bi-photo {
+  position: absolute;
+  width: 34%;
+  top: 44%;
+  left: 33%;
+  padding: 1.5%;
+  box-sizing: border-box;
+  color: #834638;
+  font-size: 3.4cqw;
+  background: #fffaf0;
+  transform: rotate(-6deg);
+  box-shadow: 0 1.3cqw 2cqw #37191555;
+}
+.bi-photo::after {
+  content: '';
+  position: absolute;
+  width: 9%;
+  aspect-ratio: 1;
+  top: -3%;
+  left: 46%;
+  background: radial-gradient(circle at 30% 20%, #ffab79, #ed472d 45%, #a01f15);
+  box-shadow: 0 0.4cqw 0.5cqw #802e1b73;
+  border-radius: 100%;
+}
+.bi-photo > div {
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 1.24;
+  margin-bottom: 4%;
+  background:
+    radial-gradient(ellipse 80% 26% at 50% 105%, #d8ebfa 98%, transparent),
+    linear-gradient(#427094, #efcfad);
+}
+.bi-photo img {
+  position: absolute;
+  width: 52%;
+  left: 5%;
+  bottom: -6%;
+}
+.bi-photo img + img {
+  left: 43%;
+}
+.bi-umbrella {
+  position: absolute;
+  width: 94%;
+  top: 0;
+  left: 3%;
+}
+.bi-past {
+  animation-name: bi-past;
+}
+.bi-past .bi-photo {
+  top: 25%;
+  transform: rotate(6deg) scale(1.65);
+}
+.bi-past > span {
+  position: absolute;
+  left: 10%;
+  top: 6%;
+  font-size: 4cqw;
+  transform: rotate(-7deg);
+  color: #ffde83;
+  background: #17353f;
+  border-radius: 2cqw;
+  padding: 1cqw 2cqw;
+}
+.bi-pair {
+  animation-name: bi-pair;
+}
+.bi-paper {
+  position: absolute;
+  width: 41%;
+  height: 82%;
+  bottom: 4%;
+  background: linear-gradient(transparent 49%, #8e2e25 49%);
+  filter: drop-shadow(0 1.5cqw 1cqw #10182455);
+}
+.bi-left {
+  left: 6%;
+  transform: rotate(-8deg);
+}
+.bi-right {
+  right: 6%;
+  transform: rotate(8deg);
+}
+.bi-page {
+  position: absolute;
+  inset: 0 5% 9%;
+  border-radius: 1.3cqw;
+  background: repeating-linear-gradient(#fff8df 0 6cqw, #ead9b2 6cqw 6.2cqw);
+  color: #5c3826;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 2.4cqw;
+  gap: 1.4cqw;
+  font-size: 4cqw;
+  animation: bi-write 18s both;
+}
+.bi-page span {
+  color: #ae392a;
+  font-size: 3.5cqw;
+}
+.bi-right .bi-page span {
+  color: #19634d;
+}
+.bi-page strong {
+  font-weight: 400;
+}
+.bi-page em {
+  font-size: 5cqw;
+  font-style: normal;
+}
+.bi-page > div {
+  display: flex;
+  gap: 1cqw;
+  animation: bi-stamp 18s both;
+}
+.bi-page i {
+  width: 2.3cqw;
+  aspect-ratio: 1;
+  background: #d34a34;
+  border-radius: 50%;
+}
+.bi-right i {
+  background: #27846b;
+}
+.bi-paper svg {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  bottom: 0;
+}
+.bi-chat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4cqw;
+  animation-name: bi-chat;
+}
+.bi-chat span {
+  font-size: 4.4cqw;
+  color: #ffe39b;
+}
+.bi-chat div {
+  font-size: 5cqw;
+  background: #fff5df;
+  color: #563629;
+  padding: 3cqw 5cqw;
+  border-radius: 6cqw 6cqw 6cqw 0;
+  align-self: flex-start;
+  margin-left: 10%;
+  animation: bi-ask 18s both;
+}
+.bi-chat div + div {
+  background: #f8cf78;
+  border-radius: 6cqw 6cqw 0 6cqw;
+  align-self: flex-end;
+  margin-right: 10%;
+  animation-name: bi-answer;
+}
+.bi-lines {
+  position: absolute;
+  inset: calc(66% - 6px) 0 72px;
+  display: grid;
+  align-items: center;
+  font-size: clamp(19px, min(6.5vw, 4.7vh), 54px);
+  text-shadow: 0 0.1em 0.24em #091b28;
+  line-height: 1.25;
+}
+.bi-lines > div {
+  grid-area: 1/1;
+  animation: bi-line 3.4s both;
+}
+.bi-lines small {
+  display: block;
+  font-size: 0.65em;
+  color: #ffda86;
+  margin-bottom: 0.48em;
+}
+.bi-lines > div:nth-child(2) {
+  animation-delay: 3.4s;
+  animation-duration: 2.7s;
+}
+.bi-lines > div:nth-child(3) {
+  animation-delay: 6.1s;
+  animation-duration: 3.4s;
+}
+.bi-lines > div:nth-child(4) {
+  animation-delay: 9.5s;
+  animation-duration: 4.5s;
+}
+.bi-lines > div:nth-child(5) {
+  animation-delay: 14s;
+  animation-duration: 4s;
+}
+@keyframes bi-line {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  0% {
+    transform: translateY(0.4em);
+  }
+  9%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bi-board {
+  0% {
+    opacity: 1;
+    transform: scale(0.9) rotate(-3deg);
+  }
+  17% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  20% {
+    opacity: 0;
+    transform: scale(1.12) translateY(-12%);
+  }
+  76% {
+    opacity: 0;
+    transform: scale(0.8) rotate(6deg);
+  }
+  81%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bi-past {
+  0%,
+  17% {
+    opacity: 0;
+    transform: translateY(25%) scale(0.6);
+  }
+  20%,
+  31% {
+    opacity: 1;
+    transform: none;
+  }
+  35%,
+  100% {
+    opacity: 0;
+    transform: translateY(-38%) rotate(-20deg);
+  }
+}
+@keyframes bi-pair {
+  0%,
+  32% {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  36%,
+  51% {
+    opacity: 1;
+    transform: none;
+  }
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+@keyframes bi-write {
+  0%,
+  34%,
+  53%,
+  100% {
+    transform: translateY(36%);
+  }
+  39%,
+  51% {
+    transform: none;
+  }
+}
+@keyframes bi-stamp {
+  0%,
+  39% {
+    clip-path: inset(0 100% 0 0);
+  }
+  48%,
+  100% {
+    clip-path: inset(0);
+  }
+}
+@keyframes bi-chat {
+  0%,
+  53%,
+  79%,
+  100% {
+    opacity: 0;
+  }
+  56%,
+  76% {
+    opacity: 1;
+  }
+}
+@keyframes bi-ask {
+  0%,
+  57% {
+    opacity: 0;
+    transform: translateX(-5%);
+  }
+  61%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bi-answer {
+  0%,
+  66% {
+    opacity: 0;
+    transform: translateX(5%);
+  }
+  70%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-height: 550px) {
+  .bi-stage {
+    top: 32%;
+    width: min(58vw, 70vh);
+  }
+  .bi-lines {
+    top: 57%;
+    font-size: min(4vw, 5vh);
+  }
+}
+.bi-summary {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bi-intro * {
+    animation: none !important;
+  }
+  .bi-past,
+  .bi-pair,
+  .bi-chat,
+  .bi-lines {
+    display: none;
+  }
+  .bi-stage {
+    top: 32%;
+    width: min(94vw, 66vh);
+  }
+  .bi-summary {
+    display: block;
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: 56%;
+    font-size: clamp(14px, min(4.7vw, 3.3vh), 34px);
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+}

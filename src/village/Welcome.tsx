@@ -6,7 +6,7 @@ import './welcome.css'
 
 export function previewFilm() {
   const name = new URLSearchParams(location.search).get('intro')
-  return name === 'snowfall'
+  return name === 'snowfall' || name === 'letter' || name === 'memory' || name === 'board'
 }
 
 export function Welcome({ finish }: { finish: () => void }) {
@@ -52,8 +52,8 @@ export function Welcome({ finish }: { finish: () => void }) {
             <p>
               X우체국에 각자 여섯 가지 기억을 적어요.
               <br />
-              기억이 비슷하면 서로에게 매칭을 제안해요.
-              <br />둘 다 동의하면 익명 대화가 열려요.
+              지금은 이 기기에만 보관할 수 있어요.
+              <br />X 매칭과 익명 대화는 추후 예정이에요.
             </p>
             <p>
               사연 게시판에서 그리운 마음을 나누고

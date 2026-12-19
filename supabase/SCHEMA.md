@@ -105,7 +105,20 @@ erDiagram
 
 `first_member`와 `second_member`는 각각 한 열에 걸린 고유 인덱스다. 같은 사람이 서로 다른 열에 중복 등장하는 경우까지 DB 제약이 막지는 않는다. `assign_pairs()`가 양쪽 열을 합쳐 후보 수를 검사하므로 방을 직접 INSERT하지 않는다.
 
-내부 메시지 `{"first":true,"code":"hello"}`는 첫 번째 참여자에게 `{"mine":true,"code":"hello"}`로, 두 번째 참여자에게는 `mine=false`로 전달된다. 메시지별 시각이나 자유 입력 문장은 저장하지 않는다.
+내부 메시지 `{"first":true,"code":"hello"}`는 첫 번째 참여자에게 `{"mine":true,"code":"hello"}`로, 두 번째 참여자에게는 `mine=false`로 전달된다. 직접 입력한 메시지는 `code`에 `text:` 접두사와 본문을 저장한다. 이전 문장 코드는 그대로 읽는다.
+
+### X우체국 알림 읽음 상태
+
+`rooms.first_seen`과 `rooms.second_seen`은 두 계정의 읽은 위치를 각각 기록한다. `demo_mailboxes.a_seen`과 `demo_mailboxes.b_seen`은 한 계정의 가상 역할별로 분리되며 방 ID 변경 시 초기화된다. 모두 smallint이고 기본값은 -1이다.
+
+| 값 | 의미 |
+| --- | --- |
+| -1 | 새 매칭을 열지 않음 |
+| 0 | 매칭을 확인함 |
+| 1 | 대화가 열린 것을 확인함 |
+| 1 + n | 메시지 n개까지 확인함 |
+
+서버는 같은 방에서 현재 메시지 범위 안에 있는 더 큰 값만 기록한다. 새 메시지 수에는 상대가 보낸 것만 포함한다. 대화 종료 또는 만료 후에는 알림을 반환하지 않는다.
 
 ### memory_private.reports · 신고
 

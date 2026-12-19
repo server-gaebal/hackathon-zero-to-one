@@ -1,3 +1,6 @@
+import { xMatchingEnabled } from '../config/x-matching'
+import { useReadPosition, type Viewed } from './Notifications'
+import { useRoomSync } from './useRoomSync'
 import { MailAlerts } from './MailAlerts'
 import { Account } from './Account'
 import { changeLanguage, locale, t } from './locale'
@@ -10,17 +13,17 @@ import { Wish } from './Wish'
 import { deleteLetter, readMailbox, requestRoom, sealLetter, type Actor, type Mailbox } from './demo'
 import { cancelGoogle, currentGoogleUser, onAccountChange, requireGoogle, signOutGoogle } from './google'
 import { deletePaired, readPaired, readSeason, requestPaired, sealPaired, type Season } from './pairing'
-import postbox from './postbox.svg'
-import { MemoryPair } from './MemoryChoices'
+import { art } from '../village/world'
 import { PostBackdrop } from '../village/PostOffice'
 import './counter.css'
 
 const paired = import.meta.env.VITE_MEMORY_MODE === 'paired'
+const matchNotice = t('X 매칭 · 추후 예정', 'X matching · Coming soon', 'Xマッチング · 近日公開')
 const features = { memory: true, wish: true, premium: false }
 const publicUrl = location.origin + location.pathname + '?mailbox'
-type Page = 'home' | 'memory-intro' | 'wish-intro' | 'questions' | 'fresh' | 'sealed' | 'room' | 'wish'
+type Page = 'home' | 'wish-intro' | 'questions' | 'fresh' | 'sealed' | 'room' | 'wish'
 const backgrounds: Record<Page, string> = {
-  home: 'BG01', 'memory-intro': 'BG01', 'wish-intro': 'BG01',
+  home: 'BG01', 'wish-intro': 'BG01',
   questions: 'BG02', fresh: 'BG03', sealed: 'BG03', room: 'BG03', wish: 'BG05',
 }
 
@@ -38,14 +41,15 @@ function PostOffice({ reset }: { reset: () => void }) {
   const [page, setPage] = useState<Page>('home')
   const entry = new URLSearchParams(location.search).get('mailbox')
   const inbox = entry === 'inbox'
+  const openRoom = useRef(xMatchingEnabled && inbox && new URLSearchParams(location.search).get('open') === 'room')
+  const [viewed, setViewed] = useState<Viewed>()
   const fromPost = inbox || entry === 'memory'
   const enterMemory = useRef(entry === 'memory')
   const [actor, setActor] = useState<Actor>('A')
   const [owner, setOwner] = useState<string | null>(null)
   const [mailbox, setMailbox] = useState<Mailbox>()
   const [season, setSeason] = useState<Season>()
-  const accepting = !paired || season?.state === 'collecting'
-  const [adult, setAdult] = useState(false)
+  const accepting = !xMatchingEnabled || !paired || season?.state === 'collecting'
   const [operation, setOperation] = useState<'load' | 'login' | 'seal' | 'logout' | 'change' | null>('load')
   const busy = operation !== null
   const [notice, setNotice] = useState('')
@@ -55,11 +59,21 @@ function PostOffice({ reset }: { reset: () => void }) {
   const other = actor === 'A' ? 'B' : 'A'
   const letter = mailbox?.letters[actor]
   const room = mailbox?.room
+  useReadPosition(owner, actor, page === 'room' ? viewed : undefined)
+  useRoomSync(xMatchingEnabled && !!owner && !!letter && !busy && (page === 'sealed' || page === 'fresh'), 6000, async active => {
+    if (!owner) return
+    try {
+      const next = paired ? await requestPaired(owner) : await requestRoom(owner, actor)
+      if (active()) setMailbox(prev => prev && prev === mailbox ? { ...prev, room: next } : prev)
+    } catch {
+      // Keep the last confirmed match until the next successful read.
+    }
+  })
   useEffect(() => {
     if (!enterMemory.current || busy) return
     enterMemory.current = false
-    if (!loadFailed && accepting && page === 'home' && !letter) go('memory-intro')
-  }, [busy, loadFailed, accepting, page, letter])
+    if (page === 'home' && !letter) go('questions')
+  }, [busy, page, letter])
   const isWish = page === 'wish-intro'
   function home() {
     if (fromPost) location.assign(location.pathname + '#xpost')
@@ -78,19 +92,20 @@ function PostOffice({ reset }: { reset: () => void }) {
         const id = await currentGoogleUser()
         if (!active) return
         setOwner(id)
-        if (paired) {
+        if (paired && xMatchingEnabled) {
           const schedule = await readSeason()
           if (!active) return
           setSeason(schedule)
           if (schedule.state === 'expired' || schedule.state === 'disabled') return
         }
-        if (!id) return
+        if (!id || (!xMatchingEnabled && entry === 'memory')) return
         const box = paired ? await readPaired(id) : await readMailbox(id, actor)
         if (!active) return
         setMailbox(box)
         if (box.letters.A || box.letters.B) {
           if (!box.letters[actor]) setActor(other)
-          go('sealed')
+          go(openRoom.current && box.letters[actor] && box.room && box.room.state !== 'unavailable' ? 'room' : 'sealed')
+          openRoom.current = false
         } else setNotice(paired ? t('아직 봉인한 편지가 없어요.', 'No sealed letters yet.', '封をした手紙はまだありません。') : t('아직 봉인한 편지가 없어요. 기억을 남겨 보세요.', 'No sealed letters yet. Write your first memory.', '封をした手紙はまだありません。思い出を残してみましょう。'))
       } catch {
         if (active) setLoadFailed(true)
@@ -100,7 +115,7 @@ function PostOffice({ reset }: { reset: () => void }) {
     }
     void load()
     return () => { active = false }
-  }, [operation, actor, other])
+  }, [operation, actor, other, entry])
 
   useEffect(() => {
     if (operation !== 'login' && operation !== 'seal') return
@@ -124,7 +139,6 @@ function PostOffice({ reset }: { reset: () => void }) {
   function go(next: Page) {
     setPage(next)
     setNotice('')
-    setAdult(false)
     window.scrollTo(0, 0)
   }
 
@@ -138,9 +152,10 @@ function PostOffice({ reset }: { reset: () => void }) {
   function switchTo(next: Actor) {
     if (actor === next || busy) return
     if (page === 'questions' && !window.confirm(t('작성 중인 답변을 지우고 참여자를 바꿀까요?', 'Discard these answers and switch participants?', '入力中の回答を消して参加者を切り替えますか？'))) return
+    setViewed(undefined)
     setActor(next)
     if (mailbox?.letters[next]) refresh()
-    else go(fromPost && accepting ? 'memory-intro' : 'home')
+    else go(fromPost ? 'questions' : 'home')
   }
 
   async function logout() {
@@ -156,6 +171,7 @@ function PostOffice({ reset }: { reset: () => void }) {
   }
 
   async function seal(answers: Answers) {
+    if (!xMatchingEnabled) return matchNotice
     setOperation('login')
     let id: string
     try {
@@ -179,7 +195,7 @@ function PostOffice({ reset }: { reset: () => void }) {
       }
       const box = paired ? await sealPaired(id, answers) : await sealLetter(id, actor, answers)
       setMailbox(box)
-      if (fromPost && !paired && !box.duplicate && box.room && box.room.state !== 'unavailable') {
+      if (fromPost && !box.duplicate && box.room && box.room.state !== 'unavailable') {
         go('room')
         return
       }
@@ -244,21 +260,22 @@ function PostOffice({ reset }: { reset: () => void }) {
               <p className="muted">{t('처음 로그인하면 가입돼요. 계정 ID, 이메일과 기본 프로필은 탈퇴까지 보관해요.', 'First sign-in creates an account. We keep your account ID, email and basic profile until deletion.', '初回ログインで登録され、ID、メール、基本プロフィールは退会まで保存されます。')}</p>
             </> : !notice && <p>{t('아직 봉인한 편지가 없어요.', 'No sealed letters yet.', '封をした手紙はまだありません。')}</p>}
             {notice && <p role="status">{notice}</p>}
-            {accepting && <button disabled={busy} onClick={() => go('memory-intro')}>{t('X 정보 입력', 'Write a memory', '思い出を残す')}</button>}
+            {!xMatchingEnabled && <strong>{matchNotice}</strong>}
+            {accepting && <button disabled={busy} onClick={() => go('questions')}>{t('X 정보 입력', 'Write a memory', '思い出を残す')}</button>}
           </>}
         <button disabled={busy} onClick={home}>{t('X우체국으로 돌아가기', 'Return to X Post', 'X郵便局に戻る')}</button>
       </section> : fromPost && page === 'home' && busy ? <p className="panel" role="status">{t('편지함을 확인하고 있어요…', 'Checking your mailbox…', '郵便箱を確認中…')}</p> : page === 'home' ? <>
         <div className="intro">
           <div className="date"><Mail size={19} />
-            {season?.state === 'expired' ? t('시즌이 끝났어요', 'This season has ended', '今シーズンは終了しました')
+            {!xMatchingEnabled ? matchNotice : season?.state === 'expired' ? t('시즌이 끝났어요', 'This season has ended', '今シーズンは終了しました')
               : t('편지함에서 무료로 매칭 확인', 'Check your mailbox for matches for free', '郵便受けで無料でマッチを確認')}</div>
           <h1>{locale === 'en' ? <>Do you<br/>remember <em>that<br/>moment</em> too?</>
             : locale === 'ja' ? <>あなたも<br/><em>あの日のこと</em>を<br/>思い出してる？</>
             : <>혹시, 너도<br/><em>같은 기억</em>을<br/>떠올리고 있니?</>}</h1>
           <div className="start">
             <div className="actions">
-              {features.memory && <button className="primary" disabled={busy || loadFailed || (!letter && !accepting)}
-                onClick={() => letter ? refresh() : go('memory-intro')}>
+              {features.memory && <button className="primary" disabled={busy || (xMatchingEnabled && (loadFailed || (!letter && !accepting)))}
+                onClick={() => letter ? refresh() : go('questions')}>
                 <Mail size={20}/>{letter ? t('내 편지 보기', 'My letter', '手紙を見る') : t('기억 남기기', 'Write a memory', '思い出を残す')}
               </button>}
               {features.wish && <button disabled={busy} onClick={() => go('wish-intro')}><Sparkles size={19}/>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</button>}
@@ -276,24 +293,19 @@ function PostOffice({ reset }: { reset: () => void }) {
             {notice && <p role="status">{notice}</p>}
           </div>
         </div>
-        <div className="scene"><img src={postbox} alt={t('눈 덮인 크리스마스 우체통', 'A snowy Christmas mailbox', '雪をかぶったクリスマスのポスト')} /><Guide motion="WAVE" /></div>
-      </> : page === 'memory-intro' || isWish ? <section className="panel stack memory-intro">
-        {fromPost && !isWish && <MemoryPair />}
+        <div className="scene"><img src={art('post-desk')} alt={t('눈 덮인 크리스마스 우체통', 'A snowy Christmas mailbox', '雪をかぶったクリスマスのポスト')} /></div>
+      </> : isWish ? <section className="panel stack memory-intro">
         <Guide motion="TALK" />
-        <h1>{fromPost && !isWish ? t('두 사람의 이야기를 편지에 담아 볼까?', 'Tell me about your memories', '二人の思い出を教えてね') : isWish ? t('크리스마스 소원을 카드에 담아 보세요.', 'Put your Christmas wish on a card.', 'クリスマスの願いをカードに込めましょう。') : t('함께했던 기억으로 다시 이야기하고 싶은 사람이 있는지 찾아볼게요.', 'Let’s see if someone who remembers the same moments wants to talk again.', '二人の思い出を手がかりに、もう一度話したいと思っている人を探しましょう。')}</h1>
-        <p>{isWish ? t('기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.', 'You can skip the memory letter. Your wish stays on the card.', '思い出の手紙は不要です。願い事はカードだけに残ります。') :
-          t('여섯 가지 기억을 봉인하면 두 편지를 비교해요. 두 사람 모두 동의해야 익명 대화가 열려요.', 'Seal six answers to compare memories. Anonymous chat opens if both people agree.', '6つの回答に封をすると、お互いの思い出を照らし合わせます。二人とも希望した場合だけ匿名でチャットできます。')}</p>
-        <p className="muted">{isWish ? t('공유할 문구에는 개인 정보를 적지 마세요.', 'Keep personal information off your card.', '共有するカードに個人情報を書かないでください。') :
-          t('가상 인물만 사용해 주세요. 답변을 모두 적고 봉인할 때 Google 계정이 필요해요.', 'Use fictional details only. You’ll need a Google account to seal your letter.', '架空の人物でお試しください。回答後に封をするには Google アカウントが必要です。')}</p>
-        {isWish && <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> {t('성인입니다', 'I’m an adult', '成人です')}</label>}
-        {fromPost && !paired && !isWish && <p className="counter-tip">{t('한 계정에서 두 사람의 기억을 비교하는 데모예요. 두 편지를 봉인하면 결과를 볼 수 있어요.', 'Seal two letters on one account to compare them.', 'デモでは同じアカウントで二人の手紙に封をして比較します。')}</p>}
+        <h1>{t('크리스마스 소원을 카드에 담아 보세요.', 'Put your Christmas wish on a card.', 'クリスマスの願いをカードに込めましょう。')}</h1>
+        <p>{t('기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.', 'You can skip the memory letter. Your wish stays on the card.', '思い出の手紙は不要です。願い事はカードだけに残ります。')}</p>
+        <p className="muted">{t('공유할 문구에는 개인 정보를 적지 마세요.', 'Keep personal information off your card.', '共有するカードに個人情報を書かないでください。')}</p>
         <div className="actions"><button onClick={home}>{t('이전', 'Back', '戻る')}</button>
-          <button className="primary" disabled={isWish && !adult} onClick={() => go(isWish ? 'wish' : 'questions')}>{t('시작하기', 'Start', 'はじめる')}</button>
+          <button className="primary" onClick={() => go('wish')}>{t('시작하기', 'Start', 'はじめる')}</button>
         </div>
       </section> : page === 'questions' ? <Questions fromPost={fromPost} paired={paired}
         matchGap={!paired || (season?.state === 'collecting' && season.questions?.ageGapMax === 99)} expiresAt={season?.expires_at} actor={actor} signedIn={!!owner} busy={busy}
         onCancelLogin={operation === 'login' && !owner ? cancelGoogle : undefined}
-        onBack={() => go('memory-intro')} onSeal={seal}/>
+        onBack={home} canMatch={xMatchingEnabled && accepting && !loadFailed} onSeal={seal}/>
       : (page === 'sealed' || page === 'fresh') && letter && mailbox ? <section className="panel stack">
         <Guide motion={page === 'fresh' ? 'SEAL' : 'IDLE'}/>
         <h1>{page === 'fresh' ? t('기억 편지를 봉인했어요', 'Your letter is sealed', '手紙に封をしました') : t('내 기억 편지', 'My memory letter', '私の思い出の手紙')}</h1>
@@ -303,12 +315,13 @@ function PostOffice({ reset }: { reset: () => void }) {
           <p className="muted">{t('봉인일 · ', 'Sealed · ', '封をした日時 · ')}<time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
         </div>
         {notice && <p role="status">{notice}</p>}
+        {!xMatchingEnabled ? <strong role="status">{matchNotice}</strong> : <>
         {!room ? <p className="error" role="alert">{t('편지는 저장돼 있어요. 매칭 여부를 확인하지 못했어요.',
           'Your letter is saved. We couldn’t check for a match.', '手紙は保存済みです。マッチ状況を確認できませんでした。')}</p>
         : room.state === 'unavailable' ? <>
           <strong role="status">{t('현재 매칭된 편지가 없어요.', 'No match yet.', '現在マッチした手紙はありません。')}</strong>
-          <p>{t('편지함에 다시 오면 최신 매칭 여부를 무료로 확인할 수 있어요.',
-            'Come back to your mailbox to check for a match for free.', '郵便受けに戻ると最新のマッチ状況を無料で確認できます。')}</p>
+          <p>{t('이 화면에서 새 매칭을 자동으로 확인해요.',
+            'We automatically check for matches here.', 'ここで新しいマッチを自動確認します。')}</p>
         </> : <>
           <strong role="status">{room.state === 'candidate'
             ? t('비슷한 기억을 남긴 사람이 있어요.', 'Someone shared a similar memory.', '似た思い出を残した人がいます。')
@@ -327,12 +340,13 @@ function PostOffice({ reset }: { reset: () => void }) {
         {owner && room && <MailAlerts key={owner + letter.sealedAt} owner={owner} sealedAt={letter.sealedAt}
           busy={busy} waiting={room.state === 'unavailable'} enabled={paired && import.meta.env.VITE_MEMORY_MAIL === 'true' &&
             !!season && season.state !== 'disabled' && season.mail_enabled === true} />}
+        </>}
         <div className="actions">
           {features.wish && <button disabled={busy} onClick={() => go('wish')}>{t('소원 카드 만들기', 'Make a wish card', '願い事カードを作る')}</button>}
           <button disabled={busy} onClick={copyLink}><Copy size={16}/> {t('공용 링크 복사', 'Copy public link', '共有用リンクをコピー')}</button>
         </div>
         {!paired && mailbox.letters[other] && <button disabled={busy} onClick={() => switchTo(other)}>
-          {t('상대 입장에서 보기', 'View the other side', '相手の立場で見る')}
+          {xMatchingEnabled ? t('상대 입장에서 보기', 'View the other side', '相手の立場で見る') : t('다른 편지 보기', 'View other letter', '別の手紙を見る')}
         </button>}
         {fromPost && <button disabled={busy} onClick={() => location.assign(location.pathname + '#garden')}>
           {t('재회의 정원으로', 'Visit the reunion garden', '再会の庭へ')}
@@ -340,13 +354,13 @@ function PostOffice({ reset }: { reset: () => void }) {
         <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
         onBack={() => letter ? refresh() : go('home')}/>
-      : page === 'room' && owner && room && <Room initial={room} paired={paired} onHome={home}
+      : xMatchingEnabled && page === 'room' && owner && room && <Room onViewed={setViewed} initial={room} paired={paired} onInbox={refresh} onHome={home}
         onSwitch={paired ? undefined : () => switchTo(other)} request={(action, preset, expected) => paired
         ? requestPaired(owner, action, preset, expected)
         : requestRoom(owner, actor, action, preset, expected)}/>}
     </main>
     <footer>
-      {paired ? t('두 계정 시연 · 가상 인물 전용', 'Two-account demo · Fictional details only', '2アカウントのデモ · 架空の人物限定') : t('가상 참여자 데모', 'Fictional participant demo', '架空の参加者によるデモ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}
+      {xMatchingEnabled && page !== 'questions' && <>{paired ? t('두 계정 시연 · 가상 인물 전용', 'Two-account demo · Fictional details only', '2アカウントのデモ · 架空の人物限定') : t('가상 참여자 데모', 'Fictional participant demo', '架空の参加者によるデモ')} <span>·</span> {t('편지 요약과 대화는 계정에 저장돼요', 'Your account stores letter summaries and chats', '手紙の概要とチャットはアカウントに保存されます')}</>}
       <Account owner={owner} busy={busy} logout={logout} reset={reset}/>
       {page === 'home' && <select className="language" aria-label={t('언어 선택', 'Language', '言語を選択')}
         value={locale} disabled={busy} onChange={event => changeLanguage(event.target.value)}>
@@ -357,6 +371,10 @@ function PostOffice({ reset }: { reset: () => void }) {
     </footer>
     <dialog ref={help}>
       <button className="help" aria-label={t('닫기', 'Close', '閉じる')} onClick={() => help.current?.close()}><X /></button>
+      {!xMatchingEnabled ? <>
+        <h2>{matchNotice}</h2>
+        <p>{t('여섯 가지 기억은 이 기기에만 저장할 수 있어요. 상대에게 전달되지 않아요.', 'Your six memories stay on this device and are not sent to anyone.', '6つの思い出はこの端末にのみ保存され、相手には送られません。')}</p>
+      </> : <>
       <h2>{t('두 사람으로 시연하기', 'Try the demo with two participants', '二人の参加者で試す')}</h2>
       {paired ? <ol>
         <li>{t('두 사람이 서로 다른 Google 계정으로 참여해요.', 'Sign in with two different Google accounts.', 'それぞれ別の Google アカウントでログインします。')}</li>
@@ -368,6 +386,7 @@ function PostOffice({ reset }: { reset: () => void }) {
         <li>{t('매칭되면 두 사람의 입장에서 각각 동의해 대화를 시작하세요.', 'After a match, agree to chat as each participant to start talking.', 'マッチしたら二人の立場でそれぞれ同意し、チャットを始めます。')}</li>
       </ol>}
       <p className="muted">{t('같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.', 'Sign in again with the same Google account to see letter summaries and chats. Never enter real personal information.', '同じ Google アカウントで再度ログインすると、手紙の概要とチャットを確認できます。実際の個人情報は入力しないでください。')}</p>
+      </>}
     </dialog>
     <dialog ref={remove}>
       <h2>{t('편지를 삭제할까요?', 'Delete your letter?', '手紙を削除しますか？')}</h2>

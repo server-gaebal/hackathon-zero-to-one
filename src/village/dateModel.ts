@@ -87,7 +87,7 @@ export function compatible(a: DateProfile, b: DateProfile) {
 }
 
 export const greetingLimit = 300
-export const previewLimit = 10
+export const previewLimit = 5
 const segmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' })
 export function characters(text: string) {
   return Array.from(segmenter.segment(text), part => part.segment)

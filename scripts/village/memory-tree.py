@@ -28,7 +28,7 @@ def ornament(x,y,z,r,c):
     shape('ornament',build,c,(x,y,z),(-.1,0,0),(r,r,r),False)
 
 def stage(step):
-    save('memory-tree-'+str(step))
+    if part != 'wish-tree': save('memory-tree-'+str(step))
 
 # Painted ceramic planter with a raised brass rim.
 tube(0,0,.499,.634,.716,'b42032',.796,bev=.066)
@@ -91,3 +91,17 @@ ornament(0,-.104,5.316,.616,'fe9514:.54')
 ornament(0,-.184,5.316,.465,'ffca29:1.6')
 light(0,-.363,5.071,7,'ffab1d',.352)
 stage(6)
+
+if part == 'wish-tree':
+    # Separate transparent still for the 1080px portrait postcard.
+    s.cycles.samples = 8 if quality == 'draft' else 32
+    camera(0,2.86,6.6,6.6,60 if quality == 'draft' else 144,9)
+    ball(0,0,.012,3.06,snow,1.85,.215)
+    present(-1.63,-.44,.123,1.04,red,gold,.23)
+    present(-1.03,-1.06,.122,.61,green,cream,-.24)
+    present(1.77,-.61,.095,.98,'20608d',gold,-.18)
+    present(1.14,-1.19,.127,.641,wine,cream,.27)
+    for i in [-1,1]:
+        with group(2.36*i,.042,.17,roll=i*.24,k=.64):
+            candy(0,0,1,0)
+    save('wish-tree')

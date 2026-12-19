@@ -18,6 +18,7 @@ import {
   treats,
   type Treat,
 } from './treats'
+import { flavors } from './treats'
 import { chime, drawRoast } from './roast'
 
 export function Campfire({
@@ -93,6 +94,11 @@ export function Campfire({
     const actorCanvas = actors.current!
     const ctx = canvas.getContext('2d')!
     const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+    const sweets = new Map(flavors.map(id => {
+      const image = new Image()
+      image.src = art('treat-' + id)
+      return [id, image] as const
+    }))
     const roastingPair = new Image()
     roastingPair.src = art('camp')
     const camp = new Image()
@@ -239,7 +245,7 @@ export function Campfire({
         ctx.fill()
       }
       ctx.globalAlpha = 1
-      if (roasting) drawRoast(ctx, result.current?.seconds ?? timer.current, time, result.current?.id)
+      if (roasting) drawRoast(ctx, result.current?.seconds ?? timer.current, time, result.current?.id, result.current ? sweets.get(result.current.id) : undefined)
       ctx.restore()
       const front = actorFrame(ctx, actorCanvas)
       if (!closeUp) player.draw(front, chosen.current)

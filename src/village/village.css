@@ -1,22 +1,3 @@
-@font-face {
-  font-family: Jua;
-  src: url('/village/jua-korean-400-normal.woff2') format('woff2');
-  font-display: swap;
-}
-@font-face {
-  font-family: Jua;
-  src: url('/village/jua-latin-400-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF;
-  font-display: swap;
-}
-dialog,
-dialog * {
-  scrollbar-width: none;
-}
-dialog::-webkit-scrollbar,
-dialog *::-webkit-scrollbar {
-  display: none;
-}
 .village,
 .village * {
   box-sizing: border-box;
@@ -31,8 +12,7 @@ dialog *::-webkit-scrollbar {
   background: #b5c5e0;
   color: var(--ink);
   font:
-    20px Jua,
-    sans-serif;
+    700 20px var(--ds-font);
   user-select: none;
   overflow: hidden;
   --edge: clamp(20px, 3.1vw, 60px);
@@ -405,8 +385,7 @@ dialog *::-webkit-scrollbar {
 }
 .v-sheet .v-note {
   font:
-    600 15px/1.6 system-ui,
-    sans-serif;
+    600 15px/1.6 var(--ds-font);
   color: #795538;
   margin: 20px 0 0;
 }
@@ -724,20 +703,11 @@ dialog *::-webkit-scrollbar {
 .village .treat-grid button[aria-pressed=true] { border-color: #21674f; background: #d9efdb }
 .gift-open { display: flex; align-items: center; margin: 12px 0 }
 .candy {
-  display: inline-flex;
-  width: 44px;
-  height: 36px;
-  border-radius: 12px;
-  background: linear-gradient(#fff,#ffe8bf);
-  box-shadow: inset 0 -5px 4px #72361333, 0 3px 3px #8e47272a;
-  transform: rotate(-13deg);
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #7d462529);
 }
-.candy.gold { background: linear-gradient(#ffdd60,#eb8c11) }
-.candy.cocoa { background: linear-gradient(#b06439 35%,#73341c 48%,#ffe1ad 49%) }
-.candy.coal { background: linear-gradient(#775348,#30212a) }
 @media(prefers-reduced-motion:no-preference) {
   .gift-open .candy { animation: unwrap .45s ease-out }
 }
@@ -775,4 +745,12 @@ dialog *::-webkit-scrollbar {
 }
 @media(max-width:355px) {
   .village .camp-tools button svg {display:none}
+}
+dialog,
+dialog * {
+  scrollbar-width: none;
+}
+dialog::-webkit-scrollbar,
+dialog *::-webkit-scrollbar {
+  display: none;
 }

@@ -87,11 +87,16 @@ it('filters both preferences, exposes only public traits, pairs once and relays 
   send(b, { type: 'like', id: aId })
   expect(await Promise.all([a, b, d].map(receive))).toEqual([
     { type: 'match', ...viewA.cards[0], greeting: fromB },
-    { type: 'match', ...viewB.cards[0], greeting: { to: fromA.to, text: '같이 산책할까요?🎄', locked: true } },
+    { type: 'match', ...viewB.cards[0], greeting: { to: fromA.to, text: '같이 산책', locked: true } },
     empty,
   ])
   send(b, { type: 'previewFullGreeting' })
   expect(await receive(b)).toEqual({ type: 'fullGreeting', greeting: fromA })
+  send(a, { type: 'approve' })
+  expect(await receive(a)).toEqual({ type: 'waiting' })
+  send(a, { type: 'approve' })
+  send(b, { type: 'approve' })
+  expect(await Promise.all([receive(a), receive(b)])).toEqual([{ type: 'chat' }, { type: 'chat' }])
   send(a, { type: 'say', phrase: 3, text: 'private' })
   expect(await receive(b)).toEqual({ type: 'say', phrase: 3 })
   send(a, { type: 'say', phrase: 4 })
@@ -186,6 +191,21 @@ it('keeps NOT X exclusions private and applies them to both sides of a mixed lob
     { type: 'match', ...viewA.cards[0] },
     { type: 'match', ...viewD.cards[0] },
   ])
+})
+
+it('blocks chat while only one participant has approved', async () => {
+  const a = await connect(), b = await connect()
+  send(a, join)
+  await receive(a)
+  send(b, join)
+  const [first, second] = await Promise.all([receive(a), receive(b)])
+  send(a, { type: 'like', id: first.cards[0].id })
+  send(b, { type: 'like', id: second.cards[0].id })
+  await Promise.all([receive(a), receive(b)])
+  send(a, { type: 'approve' })
+  expect(await receive(a)).toEqual({ type: 'waiting' })
+  send(a, { type: 'say', phrase: 1 })
+  expect(await receive(b)).toEqual({ type: 'left' })
 })
 
 it('does not reveal a greeting to an unmatched socket', async () => {

@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { processPayment } from '../../api/alert-payment'
 
+vi.mock('../../src/config/x-matching', () => ({ xMatchingEnabled: true }))
+
 const owner = '28c171d7-d38c-419b-9de2-124ecae77071'
 const orderId = '28c171d7-d38c-419b-9de2-124ecae77072'
 const charge = { orderId, paymentKey: 'test_payment', amount: 990, owner, action: 'confirm' }

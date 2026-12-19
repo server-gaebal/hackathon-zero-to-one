@@ -82,6 +82,7 @@ export type Database = {
         Args: { expected_owner: string; expected_seal: string; enabled?: boolean; language?: string }
         Returns: boolean
       }
+      memory_inbox_feed: { Args: { mode: string; actor: string; expected?: string; seen?: number }; Returns: Json }
       memory_room: { Args: { action?: string; expected?: string; preset?: string }; Returns: Json }
       delete_my_account: { Args: { expected_owner: string }; Returns: undefined }
       demo_mailbox: { Args: { command: Json }; Returns: Json }

@@ -2,12 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Christmas } from './Christmas'
 
-vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
-
 const { rpc, user } = vi.hoisted(() => {
   vi.stubEnv('VITE_MEMORY_MODE', 'demo')
   return { rpc: vi.fn(), user: vi.fn(async (): Promise<string | null> => 'test') }
 })
+vi.mock('../config/x-matching', () => ({ xMatchingEnabled: true }))
+vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
 vi.mock('./Guide', () => ({ Guide: () => null }))
 vi.mock('./google', () => ({
   client: { rpc },
@@ -47,13 +47,15 @@ it.each([false, true])(
     fireEvent.click(await screen.findByText('상대 입장에서 편지 쓰기'))
     expect(screen.queryByRole('group', { name: '데모 참여자' })).toBeNull()
     expect(screen.queryByRole('checkbox')).toBeNull()
-    expect(screen.getByRole('button', { name: '시작하기' })).toBeEnabled()
-    click('시작하기')
-    const tree = (n: number) =>
+    expect(screen.queryByText(/가상 인물만 사용해 주세요/)).toBeNull()
+    expect(screen.queryByText('시작하기')).toBeNull()
+    const tree = (n: number) => {
+      expect(document.querySelectorAll('.memory-steps span')).toHaveLength(6)
       expect(screen.getByAltText('기억 트리 · 장식 ' + n + '/6')).toHaveAttribute(
         'src',
         expect.stringContaining('memory-tree-' + n + '.webp'),
       )
+    }
     tree(0)
     const fill = (label: string, value: string) =>
       fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -106,10 +108,10 @@ it.each([false, true])(
     tree(6)
     for (const checkbox of screen.getAllByRole('checkbox')) fireEvent.click(checkbox)
     click('기억 봉인하기')
-    if (matches) await screen.findByText('대화를 원해요')
+    if (matches) await screen.findByText('대화 수락')
     else {
       await screen.findByText('현재 매칭된 편지가 없어요.')
-      expect(screen.queryByText('대화를 원해요')).toBeNull()
+      expect(screen.queryByText('대화 수락')).toBeNull()
     }
     expect(screen.getByText('상대 입장에서 보기')).toBeVisible()
     expect(rpc.mock.calls.map(([, arg]) => arg.command.action)).toEqual(['read', 'seal'])
@@ -137,7 +139,7 @@ it('distinguishes a failed account lookup from an empty inbox and retries', asyn
   expect(await screen.findByText(/아직 봉인한 편지가 없어요/)).toBeVisible()
   expect(screen.queryByText('시작하기')).toBeNull()
   fireEvent.click(screen.getByText('X 정보 입력'))
-  expect(screen.getByText('시작하기')).toBeVisible()
+  expect(screen.getByText('질문 1 / 6')).toBeVisible()
 })
 
 it('shows the sealed account letter directly from the inbox', async () => {
@@ -166,4 +168,15 @@ it('shows the sealed account letter directly from the inbox', async () => {
   expect(screen.queryByRole('timer')).toBeNull()
   expect(screen.queryByRole('button', { name: /결제/ })).toBeNull()
   expect(screen.queryByText('시작하기')).toBeNull()
+})
+
+it('opens X questions directly for a guest without a start or sign-in step', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  history.replaceState(null, '', '/?mailbox=memory')
+  user.mockResolvedValueOnce(null)
+  render(<Christmas />)
+  expect(await screen.findByText('질문 1 / 6')).toBeVisible()
+  expect(screen.getByRole('main')).not.toHaveTextContent(/두 사람의 이야기를|가상 인물|시작하기|Google/)
+  expect(screen.queryByTitle('X우체국 알림')).toBeNull()
+  expect(rpc).not.toHaveBeenCalled()
 })

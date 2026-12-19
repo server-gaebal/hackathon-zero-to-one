@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { BellRing, MailOpen } from 'lucide-react'
 import { t } from './christmas/locale'
+import { previewLimit } from './village/dateModel'
 import './matchOffer.css'
 
 type Props = {
@@ -19,7 +20,7 @@ export function MatchOffer({ product, onConfirm, disabled, live, demo }: Props) 
   const details = demo ? '가상 상대와 매칭됐을 때 받을 이메일을 이 화면에서 확인해 보세요.' : live ? "이번 소개팅에서 매칭되면 이 창에 이메일 미리보기가 떠요. 창을 닫으면 체험이 끝나요." : alert
     ? t('이 편지에 매칭이 생기면 받을 이메일을 미리 볼 수 있어요.', 'Preview the email you would receive if this letter matches.', 'マッチした時のメールをプレビューできます。')
     : '이번에 받은 한마디 한 통을 대화가 끝날 때까지 읽을 수 있어요.'
-  const free = demo ? '나중에 보기' : live ? "알림 없이 기다리기" : alert ? t('편지함에서 무료로 확인하기', 'Check mailbox for free', '郵便受けで無料で確認') : '10자만 무료로 보기'
+  const free = demo ? '나중에 보기' : live ? "알림 없이 기다리기" : alert ? t('편지함에서 무료로 확인하기', 'Check mailbox for free', '郵便受けで無料で確認') : `${previewLimit}자만 무료로 보기`
   const Icon = alert ? BellRing : MailOpen
   return (
     <section className="match-offer">
@@ -39,7 +40,7 @@ export function MatchOffer({ product, onConfirm, disabled, live, demo }: Props) 
           <div className="offer-buttons">
             <button type="button" onClick={() => modal.current?.close()}>{free}</button>
             <button type="button" disabled={disabled} onClick={() => { modal.current?.close(); onConfirm() }}>
-              {alert ? t('알림 체험하기', 'Try alert', '通知を体験') : '전문 열어보기'}
+              {alert ? t('알림 체험하기', 'Try alert', '通知を体験') : '결제 체험하고 전문 열기'}
             </button>
           </div>
         </div>
