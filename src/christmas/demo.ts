@@ -19,7 +19,6 @@ export type Mailbox = {
 }
 
 // Use a stable per-account comparison, never a cross-account lookup.
-// Q7 refers to different people, so exclude it from the comparison.
 async function comparisonKey(owner: string, actor: Actor, input: Answers) {
   const { self, partner, meetingPlace: place, relationship: dates } = input
   const person = (p: typeof self) => [p.name, p.occupation.type, p.occupation.name]
@@ -57,7 +56,7 @@ export async function sealLetter(owner: string, actor: Actor, answers: Answers) 
   return run({
     owner, actor, action: 'seal', self: mask(self.name), partner: mask(partner.name), place,
     fingerprint: await comparisonKey(owner, actor, answers),
-    adult: true, processing: true, reconnect: true,
+    adult: true, processing: true, reconnect: true, consentVersion: '2026-12-19',
   })
 }
 

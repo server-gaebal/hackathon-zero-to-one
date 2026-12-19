@@ -5,7 +5,7 @@ import { Village } from './village/Village'
 const params = new URLSearchParams(location.search)
 if (params.has('mailbox') || params.get('google') === 'callback') {
   void import('./mailbox')
-} else if (params.has('board')) {
+} else if (import.meta.env.DEV && params.has('board')) {
   void import('./board')
 } else {
   createRoot(document.getElementById('root')!).render(

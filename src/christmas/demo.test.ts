@@ -13,7 +13,8 @@ it('sends only masked summaries and compares reciprocal examples within one acco
   const [a, b, other] = rpc.mock.calls.map(([, payload]) => payload.command)
   expect(a).toEqual({
     owner: 'one', actor: 'A', action: 'seal', self: '김**', partner: '이**', place: 'cafe',
-    fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/), adult: true, processing: true, reconnect: true,
+    fingerprint: expect.stringMatching(/^[0-9a-f]{64}$/),
+    adult: true, processing: true, reconnect: true, consentVersion: '2026-12-19',
   })
   expect(a.fingerprint).toBe(b.fingerprint)
   expect(a.fingerprint).not.toBe(other.fingerprint)

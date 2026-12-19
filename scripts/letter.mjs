@@ -21,7 +21,8 @@ for (const migration of [
   '070000_conservative_red_matching',
   '080000_structured_places',
 ]) {
-  await db.exec(await readFile('supabase/migrations/20261219' + migration + '.sql', 'utf8'))
+  const folder = migration === '030000_memory' ? 'migrations' : 'rehearsal'
+  await db.exec(await readFile('supabase/' + folder + '/20261219' + migration + '.sql', 'utf8'))
 }
 const me = crypto.randomUUID(),
   partner = crypto.randomUUID()

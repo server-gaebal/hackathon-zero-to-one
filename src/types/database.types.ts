@@ -9,6 +9,20 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      memory_letters: {
+        Row: {
+          owner_id: string
+          answers: Json
+          sealed_at: string
+          adult: boolean
+          processing: boolean
+          reconnect: boolean
+          consent_version: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       demo_entries: {
         Row: {
           id: string
@@ -33,6 +47,13 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      memory_config: { Args: Record<PropertyKey, never>; Returns: Json }
+      seal_memory: {
+        Args: { answers: Json; adult: boolean; processing: boolean; reconnect: boolean }
+        Returns: undefined
+      }
+      memory_room: { Args: { action?: string; expected?: string; preset?: string }; Returns: Json }
+      delete_my_account: { Args: { expected_owner: string }; Returns: undefined }
       demo_mailbox: { Args: { command: Json }; Returns: Json }
       search_schools: {
         Args: { query: string; school_level?: string; area?: string; max_results?: number }

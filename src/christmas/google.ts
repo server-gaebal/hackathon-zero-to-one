@@ -1,3 +1,4 @@
+import { t } from './locale'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../types/database.types'
 import { readSupabaseConfig } from '../config/supabase-config'
@@ -12,7 +13,7 @@ export const client = config.mode === 'live' ? createClient<Database>(config.url
 const auth = client?.auth
 
 const replyKey = 'merry-post-google'
-const failed = 'Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.'
+const failed = t('Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.', 'Google sign-in failed. Please try again.', 'Google ログインに失敗しました。もう一度お試しください。')
 let signedIn = false
 let active: AbortController | undefined
 
@@ -51,7 +52,7 @@ export function onAccountChange(callback: (nextId: string | null) => void) {
 export async function signOutGoogle(): Promise<void> {
   if (!auth) return
   const { error } = await auth.signOut({ scope: 'local' })
-  if (error) throw new Error('로그아웃하지 못했어요. 다시 시도해 주세요.')
+  if (error) throw new Error(t('로그아웃하지 못했어요. 다시 시도해 주세요.', 'Could not sign out. Please try again.', 'ログアウトできませんでした。もう一度お試しください。'))
   signedIn = false
 }
 
@@ -89,12 +90,12 @@ function waitForPopup(popup: Window, url: string, signal: AbortSignal): Promise<
 }
 
 export async function requireGoogle(): Promise<string> {
-  if (!auth) throw new Error('Google 가입 설정이 준비되지 않았어요. 잠시 후 다시 시도해 주세요.')
-  if (active) throw new Error('진행 중인 Google 로그인을 확인해 주세요.')
+  if (!auth) throw new Error(t('Google 가입 설정이 준비되지 않았어요. 잠시 후 다시 시도해 주세요.', 'Google sign-in is unavailable. Try again later.', '現在 Google でログインできません。しばらくしてからお試しください。'))
+  if (active) throw new Error(t('진행 중인 Google 로그인을 확인해 주세요.', 'Finish signing in with Google in the other window.', '別の画面で Google ログインを完了してください。'))
 
   // Popup creation must happen on the button click, before any asynchronous work.
   const popup = signedIn ? null : window.open('', '_blank', 'popup,width=480,height=680')
-  if (!signedIn && !popup) throw new Error('Google 로그인 팝업을 허용한 뒤 다시 시도해 주세요.')
+  if (!signedIn && !popup) throw new Error(t('Google 로그인 팝업을 허용한 뒤 다시 시도해 주세요.', 'Allow pop-ups for Google sign-in and try again.', 'Google ログインのポップアップを許可して、もう一度お試しください。'))
   active = new AbortController()
   const { signal } = active
   try {
@@ -113,7 +114,7 @@ export async function requireGoogle(): Promise<string> {
     signal.throwIfAborted()
     return userId
   } catch {
-    throw new Error(signal.aborted ? 'Google 로그인을 취소했어요.' : failed)
+    throw new Error(signal.aborted ? t('Google 로그인을 취소했어요.', 'Google sign-in canceled.', 'Google ログインをキャンセルしました。') : failed)
   } finally {
     active = undefined
     popup?.close()
@@ -134,7 +135,7 @@ export function finishGooglePopup(): boolean {
   }
   const status = document.createElement('p')
   status.setAttribute('role', 'status')
-  status.textContent = 'Google 로그인을 확인하고 있어요.'
+  status.textContent = t('Google 로그인을 확인하고 있어요.', 'Checking your Google account…', 'Google アカウントを確認しています。')
   document.body.append(status)
 
   async function finish() {
@@ -144,7 +145,7 @@ export function finishGooglePopup(): boolean {
     return !error
   }
   void finish().catch(() => false).then(success => {
-    status.textContent = (success ? '로그인했어요.' : failed) + ' 이 창을 닫고 원래 화면으로 돌아가세요.'
+    status.textContent = (success ? t('로그인했어요.', 'Signed in.', 'ログインしました。') : failed) + t(' 이 창을 닫고 원래 화면으로 돌아가세요.', ' Close this window and return to Merry Post.', 'この画面を閉じて Merry Post に戻ってください。')
     // Signal only the outcome. The opener verifies the user from Supabase again.
     localStorage.setItem(id, success ? 'ok' : 'error')
     localStorage.removeItem(id)
