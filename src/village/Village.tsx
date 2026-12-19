@@ -25,6 +25,8 @@ import { Campfire } from './Campfire'
 import { CommonSquare } from './CommonSquare'
 import { SnowGame } from './SnowGame'
 import { WinterMap } from './WinterMap'
+import { PromotionCard } from './Billboards'
+import type { Promotion } from './promotions'
 import './village.css'
 import './stations.css'
 
@@ -41,7 +43,16 @@ function currentPlaza(): Plaza {
   return id === 'xpost' || id === 'camp' || id === 'common' || id === 'snow' ? id : 'post'
 }
 
-type Panel = Action | 'buildSnow' | 'write' | 'saved' | 'delete' | 'box' | 'received' | 'ranking'
+type Panel =
+  | Action
+  | 'promotion'
+  | 'buildSnow'
+  | 'write'
+  | 'saved'
+  | 'delete'
+  | 'box'
+  | 'received'
+  | 'ranking'
 const letterTypes = { red: '전 연인(EX)에게', green: '새로운 인연에게' }
 const neighbours = {
   bunny: [
@@ -280,6 +291,11 @@ function visitPostbox() {
 export function Village() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hero, setHero] = useState<Hero>(() => (read('hero') === 'jun' ? 'jun' : 'sol'))
+  const [promotion, showPromotion] = useState<Promotion>()
+  function inspectPromotion(ad: Promotion) {
+    showPromotion(ad)
+    open('promotion')
+  }
   const [players, count] = useState(0)
   useEffect(() => {
     function update(event: Event) {
@@ -410,6 +426,7 @@ export function Village() {
     <main className="village" data-place={place}>
       {place === 'camp' ? (
         <Campfire
+          onAd={inspectPromotion}
           hero={hero}
           paused={riding || !!panel}
           sound={music}
@@ -419,9 +436,15 @@ export function Village() {
       ) : isOffice ? (
         <WinterMap key="xpost" hero={hero} paused={!!panel} onWrite={() => open('write')} />
       ) : place === 'snow' ? (
-        <WinterMap key="snow" hero={hero} paused={!!panel} onBuild={() => open('buildSnow')} />
+        <WinterMap
+          onAd={inspectPromotion}
+          key="snow"
+          hero={hero}
+          paused={!!panel}
+          onBuild={() => open('buildSnow')}
+        />
       ) : place === 'common' ? (
-        <CommonSquare hero={hero} paused={riding || !!panel} />
+        <CommonSquare onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
       ) : (
         <canvas
           className="v-scene"
@@ -539,6 +562,9 @@ export function Village() {
       {panel === 'buildSnow' && <SnowGame onClose={close} />}
       {panel && panel !== 'buildSnow' && (
         <Sheet key={panel} close={close}>
+          {panel === 'promotion' && promotion && place !== 'post' && place !== 'xpost' && (
+            <PromotionCard ad={promotion} place={place} title={plazas[place]} />
+          )}
           {panel === 'ranking' && (
             <>
               <h2 id="panel-title">마시멜로 굽기 랭킹</h2>

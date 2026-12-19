@@ -1,3 +1,5 @@
+import { Billboards, useBillboards } from './Billboards'
+import type { Promotion } from './promotions'
 import { submit } from './Ranking'
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Flame, Gift, Trophy } from 'lucide-react'
@@ -23,13 +25,16 @@ export function Campfire({
   sound,
   onBox,
   onRank,
+  onAd,
 }: {
   paused: boolean
   hero: Hero
   sound?: boolean
   onBox?: () => void
   onRank?: () => void
+  onAd: (ad: Promotion) => void
 }) {
+  const boards = useBillboards()
   const result = useRef<{ id: Treat; seconds: number } | null>(null)
   const [finished, finish] = useState(false)
   const chosen = useRef(hero)
@@ -100,7 +105,9 @@ export function Campfire({
       last = 0,
       time = 0,
       painted = false
+    let cssWidth = 0
     function resize() {
+      cssWidth = canvas.clientWidth
       const k = Math.min(2, devicePixelRatio, 2400 / canvas.clientWidth)
       const width = Math.round(canvas.clientWidth * k)
       const height = Math.round(canvas.clientHeight * k)
@@ -194,6 +201,7 @@ export function Campfire({
       const roasting = timer.current >= 0 || !!result.current
       if (roasting) walk.clear()
       const player = walk.move(delta, scale, center, roasting)
+      boards.position(-player.offset * scale * cssWidth / w, 0)
       const closeUp = roasting && roastingPair.naturalWidth > 0
       ctx.save()
       ctx.translate(w / 2 - player.offset * scale, h / 2 + center * scale)
@@ -310,6 +318,7 @@ export function Campfire({
         className="v-scene"
         aria-label="눈 내리는 광장에서 솔이와 준이가 모닥불에 마시멜로를 구워요."
       />
+      {!playing && !finished && <Billboards place="camp" boards={boards} onSelect={onAd} />}
       <div className="camp-note" role="status">
         {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸은 초코, 금색 칸은 황금!' : message}
       </div>

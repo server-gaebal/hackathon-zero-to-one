@@ -1,3 +1,5 @@
+import { Billboards, useBillboards } from './Billboards'
+import type { Promotion } from './promotions'
 import { useEffect, useRef } from 'react'
 import { Snowflake } from 'lucide-react'
 import { campWalk } from './campWalk'
@@ -60,14 +62,17 @@ export function WinterMap({
   hero,
   paused,
   onBuild,
+  onAd,
   onWrite,
 }: {
   hero: Hero
   paused: boolean
   onBuild?: () => void
+  onAd?: (ad: Promotion) => void
   onWrite?: () => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const boards = useBillboards()
   const post = !!onWrite
   const state = useRef({ hero, paused, onWrite })
   useEffect(() => {
@@ -93,7 +98,9 @@ export function WinterMap({
       frame = 0,
       last = 0,
       time = 0
+    let cssWidth = 0
     function resize() {
+      cssWidth = view.clientWidth
       const ratio = Math.min(2, devicePixelRatio, 2048 / Math.max(view.clientWidth, view.clientHeight))
       view.width = Math.round(view.clientWidth * ratio)
       view.height = Math.round(view.clientHeight * ratio)
@@ -122,6 +129,7 @@ export function WinterMap({
       last = now
       if (state.current.paused) walk.clear()
       const player = walk.move(dt, unit, 2, false)
+      if (!post) boards.position((-player.offset * unit * cssWidth) / view.width, 0)
       const k = backdrop.width / (24 * unit)
       const w = view.width * k,
         h = view.height * k
@@ -182,6 +190,7 @@ export function WinterMap({
             : '눈사람 들판. 눈길을 누르거나 방향키로 걸어 보세요.'
         }
       />
+      {onAd && <Billboards place="snow" boards={boards} onSelect={onAd} />}
       {onBuild && (
         <div className="v-actions">
           <button onClick={onBuild}>
