@@ -13,6 +13,8 @@
 | 1 | [20260725000000](migrations/20260725000000_create_demo_entries.sql) | 공개 데모 게시판. 빨간 편지 데이터를 여기에 넣지 않는다 |
 | 2 | [20261219030000](migrations/20261219030000_memory.sql) | 일정·편지·방·신고·내부 키, RLS와 RPC 생성 |
 | 3 | [20261219040000](migrations/20261219040000_red_letter_scoring.sql) | 양방향 생일, 별도 비교값, 날짜 오차와 80점 배정 적용 |
+| 4 | [20261219050000](migrations/20261219050000_school_search.sql) | 비공개 학교 목록과 로그인 전 검색 RPC |
+| 5 | [20261219060000](migrations/20261219060000_school_data.sql) | 전국 학교 목록 적재. [검색 가이드](SCHOOLS.md) 참조 |
 
 **2번까지 이미 적용한 환경**에서는 다음 쿼리로 기존 비교 데이터 유무를 확인한다. 신규 빈 DB에는 아직 테이블이 없다.
 
@@ -58,6 +60,7 @@ select
 일정과 편지가 없는 **로컬 테스트 DB에서만** 실행한다. 테스트는 가상 Auth 계정을 만들고 SQL 마지막에 롤백한다. 오류로 중단된 세션은 ROLLBACK 후 원인을 점검한다. 일반 `npm test`와 별도다.
 
 ```sh
+psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/checks/schools.sql
 psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/checks/memory.sql
 psql "$LOCAL_TEST_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/checks/red_letter_1000.sql
 ```
