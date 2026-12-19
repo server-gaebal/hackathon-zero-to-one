@@ -1,7 +1,7 @@
 import { actorFrame } from './actors'
 import { Billboards, useBillboards } from './Billboards'
 import type { Promotion } from './promotions'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { SnowGame, type SnowPile } from './snow'
 import { SnowControls, controlSnow, paintSnow } from './SnowGame'
 import { DoorOpen } from 'lucide-react'
@@ -52,7 +52,7 @@ export function WinterMap({
     state.current = { hero, paused, onWrite, onEnter, onLantern, onStories }
     if (!paused) canvas.current?.focus({ preventScroll: true })
   }, [hero, paused, onWrite, onEnter, onLantern, onStories])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const view = canvas.current!
     const actorCanvas = actors.current!
     const ctx = view.getContext('2d', { alpha: false })!
@@ -150,6 +150,40 @@ export function WinterMap({
           )
         : garden ? Math.max(view.width / 23, view.height / 10.6)
         : Math.max(view.height / 14, Math.min(view.width / 7.5, view.height / 12.6))
+      if (post && last === 0) {
+        walk.move(0, unit, 2, false)
+        positionCourtyard(view.width / 2)
+      }
+    }
+    function positionCourtyard(origin: number) {
+      const mailX = origin - (walk.mailboxX() + 1) * unit
+      const mailY = view.height / 2 - 0.72 * unit
+      const px = cssWidth / view.width
+      if (bulletin.current) {
+        const size = Math.min(3.65 * unit * px, cssWidth * 0.38)
+        const center = origin * px + Math.min(3.12 * unit * px, cssWidth / 2 - size / 2 - 3)
+        const transform =
+          'translate(' +
+          Math.round(center) +
+          'px,' +
+          Math.round((view.height / 2 + 0.85 * unit) * px) +
+          'px)'
+        if (bulletin.current.style.transform !== transform) {
+          bulletin.current.style.transform = transform
+        }
+        const width = Math.round(size) + 'px'
+        if (bulletin.current.style.width !== width) bulletin.current.style.width = width
+        if (threshold > 0.23)
+          bulletin.current.style.opacity = String(Math.max(0, (0.53 - threshold) / 0.3))
+      }
+      if (hint.current) {
+        const center = (mailX + unit) * px
+        const x = Math.max(52, Math.min(cssWidth - 52, center))
+        const transform = `translate(${Math.round(x)}px,${Math.round(mailY * px)}px)`
+        if (hint.current.style.transform !== transform) hint.current.style.transform = transform
+        hint.current.hidden = entering || center < 0 || center > cssWidth
+      }
+      return { mailX, mailY }
     }
     function draw(now: number) {
       frame = requestAnimationFrame(draw)
@@ -262,36 +296,10 @@ export function WinterMap({
         }
         ctx.globalAlpha = 1
       }
-      const mailX = origin - (walk.mailboxX() + 1) * unit
-      const mailY = view.height / 2 - 0.72 * unit
-      if (bulletin.current) {
-        const px = cssWidth / view.width
-        const size = Math.min(3.65 * unit * px, cssWidth * 0.38)
-        const center = origin * px + Math.min(3.12 * unit * px, cssWidth / 2 - size / 2 - 3)
-        const transform =
-          'translate(' +
-          Math.round(center) +
-          'px,' +
-          Math.round((view.height / 2 + 0.85 * unit) * px) +
-          'px)'
-        if (bulletin.current.style.transform !== transform) {
-          bulletin.current.style.transform = transform
-        }
-        const width = Math.round(size) + 'px'
-        if (bulletin.current.style.width !== width) bulletin.current.style.width = width
-        if (threshold > 0.23)
-          bulletin.current.style.opacity = String(Math.max(0, (0.53 - threshold) / 0.3))
+      if (post) {
+        const { mailX, mailY } = positionCourtyard(origin)
+        if (box.naturalWidth) ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
       }
-      if (hint.current) {
-        const px = cssWidth / view.width
-        const center = (mailX + unit) * px
-        const x = Math.max(52, Math.min(cssWidth - 52, center))
-        const transform = `translate(${Math.round(x)}px,${Math.round(mailY * px)}px)`
-        if (hint.current.style.transform !== transform) hint.current.style.transform = transform
-        hint.current.hidden = entering || center < 0 || center > cssWidth
-      }
-      if (post && box.naturalWidth)
-        ctx.drawImage(box, mailX, mailY, 2 * unit, 2.8 * unit)
       if (game) {
         ctx.save()
         ctx.translate(origin, view.height / 2 + 2 * unit)
