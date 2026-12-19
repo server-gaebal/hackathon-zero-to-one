@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Christmas } from './Christmas'
 
+vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
+
 const { rpc, user } = vi.hoisted(() => {
   vi.stubEnv('VITE_MEMORY_MODE', 'demo')
   return { rpc: vi.fn(), user: vi.fn(async (): Promise<string | null> => 'test') }

@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
+vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
+
 const makeClient = () => ({
   auth: {
     getClaims: vi.fn(async () => ({ data: { claims: { sub: 'original', session_id: 'existing' } } })),
