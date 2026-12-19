@@ -7,7 +7,7 @@
 | 작업 | Supabase JS 호출 | 결과 |
 | --- | --- | --- |
 | 시작 | `supabase.rpc('memory_config')` | 로그인 전에도 호출할 수 있습니다. |
-| 봉인 | `supabase.from('memory_letters').insert(letter)` | 인증된 계정마다 한 통만 등록합니다. |
+| 봉인 | `supabase.rpc('seal_memory', payload)` | 인증된 계정마다 한 통만 등록합니다. |
 | 재방문 | `supabase.from('memory_letters').select('answers,sealed_at').maybeSingle()` | 본인 편지 또는 null을 반환합니다. |
 | 결과 | `supabase.rpc('memory_room')` | 아래 상태 중 하나를 반환합니다. |
 | 응답 | `supabase.rpc('memory_room', {action, expected: room, preset})` | 변경 후 상태를 반환합니다. |
@@ -27,25 +27,62 @@
 | open | 배정이 끝났고 결과를 확인할 수 있습니다. |
 | expired | 시즌이 끝났고 편지와 방을 읽을 수 없습니다. |
 
-질문은 `questions`의 모든 키와 각 키의 허용 코드 배열로 구성합니다. 예시 기본값은 아래와 같습니다. 번역한 문장 대신 코드를 전송하세요.
+### A유형 · 사귀고 헤어진 사이
 
-| 키 | 코드 |
-| --- | --- |
-| year | early, middle, recent |
-| season | spring, summer, fall, winter |
-| place | cafe, park, shop |
-| scene | rain, train, photo |
-
-아래는 동의 완료 후 보낼 예시입니다. 각 동의는 사용자 선택으로 받습니다. 이름, 연락처, 자유 문장, 상대방 ID를 보내지 마세요.
+봉인은 `supabase.rpc('seal_memory', payload)`로만 호출합니다. `memory_letters`에 직접 쓰는 권한은 없습니다. 아래는 가상 데이터 예시입니다. 성인 확인, 정보 처리, 재연결 의사를 각각 사용자에게 확인한 후 전송하세요. 세 값 모두 참이어야 합니다.
 
 ```json
 {
-  "answers": {"year":"recent","season":"fall","place":"park","scene":"rain"},
+  "answers": {
+    "type": "A",
+    "self": {
+      "name": "김가람",
+      "occupation": { "type": "student", "name": "가상학교" }
+    },
+    "partner": {
+      "name": "이봄날",
+      "occupation": { "type": "job", "name": "작가" },
+      "ageRelation": "older",
+      "birthday": "02-29"
+    },
+    "meetingPlace": { "type": "cafe", "detail": "가상점" },
+    "relationship": {
+      "startedAt": "2023-04-12",
+      "durationYears": 1,
+      "durationMonths": 2
+    }
+  },
   "adult": true,
   "processing": true,
   "reconnect": true
 }
 ```
+
+| 순서 | answers 경로 | 필수 입력 |
+| --- | --- | --- |
+| Q1 | self.name, partner.name | 본인과 상대 이름 각 1~80자. 입력 원문은 본인에게도 다시 반환하지 않습니다. |
+| Q2 | meetingPlace.type, meetingPlace.detail | `questions.placeTypes`에서 유형을 선택하고 세부 장소 1~160자를 입력합니다. |
+| Q3 | self.occupation, partner.occupation | 두 사람 각각 `type`과 `name`이 필요합니다. `student`는 당시 학교명, `job`은 당시 직업명 1~120자입니다. |
+| Q4 | partner.ageRelation | 나를 기준으로 상대가 연상이면 `older`, 동갑이면 `same`, 연하면 `younger`입니다. |
+| Q5 | relationship.startedAt | 연인이 된 날짜 `YYYY-MM-DD`입니다. 시간대 변환 없이 전송합니다. UTC 기준 미래 날짜는 거부합니다. |
+| Q6 | relationship.durationYears, relationship.durationMonths | 0 이상 정수 년과 0~11 정수 개월을 받습니다. 1년 2개월은 총 14개월로 저장합니다. 한 달 미만은 둘 다 0으로 전송합니다. |
+| Q7 | partner.birthday | 상대 생일 `MM-DD`만 받습니다. 02-29도 허용합니다. 본인 생일과 출생 연도는 받지 않습니다. |
+
+`memory_config()`가 반환하는 `questions`에서 유형과 선택지 코드 목록을 확인하세요. 기본 장소 코드는 `school`, `work`, `cafe`, `restaurant`, `park`, `gathering`, `online`, `other`입니다. 모든 키가 필수이며 목록 밖의 키는 거부합니다. 문자열 길이는 유니코드 NFKC 정규화와 공백 정리 후 계산합니다.
+
+성공 시 반환 본문이 없습니다. `error.code`가 `22023`이면 입력과 동의, `42501`이면 인증과 접수 상태, `23505`이면 기존 편지를 확인하세요. 재방문 조회의 `answers`에는 아래 요약만 남습니다. 한 글자 이름은 `*`로 가립니다.
+
+```json
+{"type":"A","self":{"name":"김**"},"partner":{"name":"이**"}}
+```
+
+### 비교 기준과 보관
+
+- 이름·직업 또는 학교·나이 방향을 각 사람별로 묶어 서버의 비공개 키로 HMAC을 계산합니다. 장소 유형과 세부 장소도 비교용 값으로 변환합니다. 해당 텍스트 원문은 테이블에 남기지 않습니다. 요청 본문을 URL, 분석 이벤트, 로그에 기록하지 마세요.
+- 본인과 상대가 서로 뒤바뀌어야 합니다. 연상은 연하와, 동갑은 동갑과 대응합니다. 장소와 시작일, 총 개월 수는 정확히 같아야 합니다. 공백과 대소문자는 정리하지만 약칭이나 언어가 다른 표현은 자동으로 합치지 않습니다.
+- 서로 구분되는 두 사람의 답변이 한 쌍만 있을 때 후보로 배정합니다. 같은 방향으로 작성했거나 등록이 세 건 이상이면 연결하지 않습니다.
+- 날짜, 총 개월 수, 상대 생일은 비공개 테이블에 보관합니다. 양쪽이 서로 다른 사람의 생일을 입력하므로 Q7은 비교에서 제외합니다. 철회 또는 만료 삭제 작업은 비교값과 생일도 함께 지웁니다.
+
 
 ### 결과와 대화
 
@@ -64,7 +101,7 @@
 ## 개발용 검증
 
 1. 빈 로컬 Supabase에 마이그레이션을 적용합니다.
-2. DB 소유자로 [검증 SQL](checks/memory.sql)을 실행합니다. 일정이 없는 DB에서 가상 사용자 7명을 만들어 검증하고 롤백합니다.
+2. DB 소유자로 [검증 SQL](checks/memory.sql)을 실행합니다. 일정이 없는 DB에서 가상 사용자 9명을 만들어 검증하고 롤백합니다.
 3. 두 브라우저로 확인할 때는 테스트 계정 두 개와 아래 실습 일정을 사용합니다. 서버 설정을 바꿀 수 있는 DB 소유자가 SQL을 실행합니다.
 
 ```sql
@@ -72,12 +109,12 @@ insert into public.memory_schedule(closes_at, opens_at, expires_at)
 values (now() + interval '10 minutes', now() + interval '11 minutes', now() + interval '1 day');
 ```
 
-질문을 바꾸려면 첫 등록 전에 일정의 `questions`에 새 코드 배열을 지정하세요. 이 버전은 DB당 한 시즌만 지원합니다.
+장소 선택지는 첫 등록 전에 일정의 `questions.placeTypes`에서 정하세요. 이 버전은 DB당 한 시즌만 지원합니다.
 
-4. 두 계정에서 같은 코드 조합으로 가상 편지를 봉인합니다. 마감 후 DB 소유자가 `select memory_private.assign_pairs();`를 실행합니다. 모든 코드가 일치하는 등록이 정확히 두 건일 때만 배정합니다. 재실행해도 다시 배정하지 않습니다.
+4. 두 계정에서 본인과 상대의 이름·직업을 뒤집고 연상·연하도 반대로 지정해 가상 편지를 봉인합니다. 마감 후 DB 소유자가 `select memory_private.assign_pairs();`를 실행합니다. 재실행해도 다시 배정하지 않습니다.
 5. 공개 후 두 계정에서 결과를 확인하고 각각 동의합니다. 한쪽이 철회하면 다른 쪽에서도 방이 닫히는지 확인합니다.
 6. 만료 후 DB 소유자가 `select memory_private.purge_expired();`를 실행합니다. 만료 시 조회부터 차단되며 실제 삭제에는 작업 실행이 필요합니다.
 
 ## 실제 사용자 접수 전
 
-기본 질문은 시연용입니다. 코드 일치만으로 실제 관계를 확인할 수 없습니다. 실제 접수 전 오매칭 평가, 인증·복구, 요청 제한, 신고 처리와 보존 정책, 배정·만료 삭제 예약 및 실패 알림을 준비하세요. `memory_private`는 Data API에 노출하지 않습니다. 현재 신고는 해당 방이 삭제되면 함께 지워집니다.
+가상 데이터로만 시연합니다. 정보 일치만으로 실제 관계를 확인할 수 없습니다. 이름, 학교, 생일 등 상대방 정보 수집과 보관의 필요성 및 동의 절차를 검토하세요. 실제 접수 전 오매칭 평가, 인증·복구, 요청 제한, 신고 처리와 보존 정책, 배정·만료 삭제 예약 및 실패 알림을 준비하세요. `memory_private`는 Data API에 노출하지 않습니다. 현재 신고는 해당 방이 삭제되면 함께 지워집니다.
