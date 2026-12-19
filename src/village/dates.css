@@ -250,18 +250,52 @@
 }
 .dates .date-note svg { vertical-align: middle; color: #b63529; }
 .dates .date-note legend { padding: 0 6px; }
-.dates .date-note input {
-  box-sizing: border-box;
-  width: 100%;
-  background: #fffef9;
-  border-radius: 12px;
-  border: 1px solid #e6cfad;
-  margin: 14px 0 8px;
-  padding: 12px;
-  font: inherit;
-  font-size: 16px;
-  color: #51301e;
-}
 .dates .date-note small { display: block; line-height: 1.5; }
 .dates .date-note small span { float: right; margin-left: 10px; }
 .dates .date-note p { margin: 8px 0 0; font-size: 18px; }
+
+.village .v-sheet:has(.dates) {
+  inset: 0; margin: auto; width: min(605px, 94vw);
+  border-radius: 20px; color: #191f28; box-shadow: 0 18px 70px #191f2833;
+}
+.village .v-sheet:has(.dates .date-fields) { width: min(1040px, 94vw); }
+.village .v-sheet:has(.dates) > article {
+  background: white; border: 1px solid #e5e8eb;
+  padding: 40px clamp(18px, 4vw, 40px) 28px;
+  font: 500 15px/1.5 'Pretendard Variable', sans-serif;
+}
+.village .dates { font: inherit; letter-spacing: -.015em; }
+.village .dates :is(h2,h3,legend) { font-weight: 750; color: #191f28; }
+.village .dates h2 { letter-spacing: -.04em; margin: 0 0 16px; font-size: 24px; }
+.village .dates p, .village .dates small:not(.date-portrait small) { color: #596270; font-size: 14px; }
+.village .dates button { font-family: inherit; font-weight: 650; }
+.village .dates .date-route { min-height: 88px; border: 1px solid #e5e8eb; color: #191f28; }
+.village .dates .date-route strong { font-size: 18px; }
+.village .dates :is(.date-route,.date-options button,.date-phrases button,.date-actions button) {
+  background: white; box-shadow: none; border: 1px solid #e5e8eb; border-radius: 12px; color: #191f28;
+}
+.village .dates :is(.date-route:hover,.date-options button[aria-pressed=true]) {
+  border-color: #d9383a; background: #fff1f1; color: #a12529; box-shadow: none;
+}
+.village .dates .date-actions .v-primary { background: #c63336; color: white; border: 0; min-height: 48px; }
+.village .dates .date-note { background: #fff; border: 1px solid #e5e8eb; color: #191f28; }
+.village .dates .date-note textarea {
+  margin: 12px 0 8px; background: #f7f8fa; border: 1px solid #e5e8eb;
+  border-radius: 12px; font-size: 16px; height: 116px;
+}
+.village .dates .date-note > p { white-space: pre-wrap; user-select: text; color: #191f28; font-size: 17px; }
+.date-frost {
+  display: inline-block;
+  width: 5em;
+  height: .85em;
+  margin-left: 6px;
+  background: repeating-linear-gradient(90deg, #687280 0 9px, transparent 9px 14px);
+  filter: blur(4px);
+}
+.date-fields { min-width: 0; }
+.village .dates .date-agree input { accent-color: #d9383a; }
+@media (min-width: 820px) {
+  .dates:has(.date-fields) { display: grid; grid-template-columns: 4fr 6fr; gap: 36px; }
+  .dates > header { text-align: left; }
+  .dates > header .date-label { justify-content: flex-start; }
+}

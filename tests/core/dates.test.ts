@@ -56,7 +56,7 @@ it('filters both preferences, exposes only public traits, pairs once and relays 
   const a = await connect(),
     b = await connect(),
     c = await connect()
-  const fromA = { to: '그녀에게', text: '같이 산책할까요?' }
+  const fromA = { to: '그녀에게', text: '같이 산책할까요?🎄' + '눈'.repeat(290) }
   const fromB = { to: '그에게', text: '반가워요!' }
   send(a, { ...join, greeting: { ...fromA, extra: 'private' } })
   expect(await receive(a)).toEqual(empty)
@@ -87,9 +87,11 @@ it('filters both preferences, exposes only public traits, pairs once and relays 
   send(b, { type: 'like', id: aId })
   expect(await Promise.all([a, b, d].map(receive))).toEqual([
     { type: 'match', ...viewA.cards[0], greeting: fromB },
-    { type: 'match', ...viewB.cards[0], greeting: fromA },
+    { type: 'match', ...viewB.cards[0], greeting: { to: fromA.to, text: '같이 산책할까요?🎄', locked: true } },
     empty,
   ])
+  send(b, { type: 'previewFullGreeting' })
+  expect(await receive(b)).toEqual({ type: 'fullGreeting', greeting: fromA })
   send(a, { type: 'say', phrase: 3, text: 'private' })
   expect(await receive(b)).toEqual({ type: 'say', phrase: 3 })
   send(a, { type: 'say', phrase: 4 })
@@ -124,7 +126,7 @@ it('retires a passed card on both sides and forgets a disconnected identity', as
 it('requires adult confirmation and preset-only profiles before entry', async () => {
   for (const message of [
     { ...join, adult: false },
-    { ...join, greeting: { to: '그에게', text: '눈'.repeat(81) } },
+    { ...join, greeting: { to: '그에게', text: '눈'.repeat(301) } },
     { ...join, greeting: { to: '모두에게', text: '안녕' } },
     { ...join, profile: { ...profile, hobby: 4 } },
     { ...join, profile: { ...profile, name: 'private' } },
@@ -184,4 +186,12 @@ it('keeps NOT X exclusions private and applies them to both sides of a mixed lob
     { type: 'match', ...viewA.cards[0] },
     { type: 'match', ...viewD.cards[0] },
   ])
+})
+
+it('does not reveal a greeting to an unmatched socket', async () => {
+  const a = await connect()
+  send(a, join)
+  await receive(a)
+  send(a, { type: 'previewFullGreeting' })
+  expect((await once(a, 'close'))[0]).toBe(1008)
 })

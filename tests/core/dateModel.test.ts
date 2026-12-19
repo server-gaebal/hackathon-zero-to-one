@@ -42,11 +42,11 @@ it('rejects empty exclusions, extra fields, and non-preset values', () => {
   }
 })
 
-it('keeps an optional greeting private when blank and accepts up to 80 characters', () => {
+it('keeps an optional greeting private when blank and accepts up to 300 characters', () => {
   const to = '그에게'
   expect(parseGreeting(undefined)).toBeUndefined()
   expect(parseGreeting({ to, text: '   ' })).toBeUndefined()
-  const full = { to, text: '눈'.repeat(80) }
+  const full = { to, text: '눈'.repeat(300) }
   expect(parseGreeting(full)).toEqual(full)
   expect(parseGreeting({ to, text: full.text + '꽃' })).toBeNull()
   expect(parseGreeting({ to, text: '  첫눈  ' })).toEqual({ to, text: '첫눈' })

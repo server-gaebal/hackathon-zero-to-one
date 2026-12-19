@@ -86,7 +86,12 @@ export function compatible(a: DateProfile, b: DateProfile) {
   return accepts(a, b) && accepts(b, a)
 }
 
-export const greetingLimit = 80
+export const greetingLimit = 300
+export const previewLimit = 10
+const segmenter = new Intl.Segmenter('ko', { granularity: 'grapheme' })
+export function characters(text: string) {
+  return Array.from(segmenter.segment(text), part => part.segment)
+}
 export type Greeting = { to: '그녀에게' | '그에게'; text: string }
 
 export function parseGreeting(value: unknown): Greeting | undefined | null {
@@ -94,6 +99,8 @@ export function parseGreeting(value: unknown): Greeting | undefined | null {
   if (!value || typeof value !== 'object' || !('to' in value) || !('text' in value)) return null
   const { to, text } = value
   if (to !== '그녀에게' && to !== '그에게') return null
-  if (typeof text !== 'string' || text.length > greetingLimit || /[\p{Cc}\p{Cs}]/u.test(text)) return null
+  if (typeof text !== 'string' || text.length > 4096 ||
+      /[\p{Cc}\p{Cs}]/u.test(text.replaceAll('\n', '')) ||
+      characters(text).length > greetingLimit) return null
   return text.trim() ? { to, text: text.trim() } : undefined
 }
