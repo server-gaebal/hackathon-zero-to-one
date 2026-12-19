@@ -3,7 +3,7 @@ import {
   Check,
   Map as VillageMap,
   ChevronRight,
-  Download,
+  Send,
   Heart,
   Mail,
   MailOpen,
@@ -24,7 +24,8 @@ import { CommonSquare } from './CommonSquare'
 import { Garden } from './Garden'
 import { Stories } from './Stories'
 import { Dates } from './Dates'
-import { SnowGame } from './SnowGame'
+import { useWishSky } from '../WishSky'
+import type { SnowPile } from './snow'
 import { Memories, PostOffice } from './PostOffice'
 import { WinterMap } from './WinterMap'
 import { PromotionCard } from './Billboards'
@@ -58,7 +59,6 @@ type Panel =
   | 'dates'
   | 'travel'
   | 'promotion'
-  | 'buildSnow'
   | 'write'
   | 'saved'
   | 'delete'
@@ -215,7 +215,11 @@ function Sheet({ children, close }: { children: ReactNode; close: () => void }) 
     </dialog>
   )
 }
-function Wish({ hero }: { hero: Hero }) {
+function Wish({ hero, fly, flying }: {
+  hero: Hero
+  fly: (card: HTMLCanvasElement) => void
+  flying: boolean
+}) {
   const [message, setMessage] = useState('')
   const canvas = useRef<HTMLCanvasElement>(null)
   const [ready, setReady] = useState(false)
@@ -281,20 +285,17 @@ function Wish({ hero }: { hero: Hero }) {
       />
       <button
         className="v-primary"
-        disabled={!ready || !message.trim()}
-        onClick={() => {
-          const link = document.createElement('a')
-          link.download = '크리스마스-소원.png'
-          link.href = canvas.current!.toDataURL()
-          link.click()
-        }}
+        disabled={flying || !ready || !message.trim()}
+        onClick={() => fly(canvas.current!)}
       >
-        <Download size={20} /> 이미지 저장
+        <Send size={20} /> 소원카드 날리기
       </button>
     </>
   )
 }
 export function Village() {
+  const { launch, sky, flying } = useWishSky('소원이 하늘의 별이 되었어요.')
+  const [snowPiles] = useState<SnowPile[]>([])
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hero, setHero] = useState<Hero>(() => (read('hero') === 'jun' ? 'jun' : 'sol'))
   const [promotion, showPromotion] = useState<Promotion>()
@@ -465,7 +466,10 @@ export function Village() {
           key="snow"
           hero={hero}
           paused={!!panel}
-          onBuild={() => open('buildSnow')}
+          piles={snowPiles}
+          onRank={() => open('ranking')}
+          onWish={() => open('wish')}
+          flying={flying}
         />
       ) : place === 'common' ? (
         <CommonSquare onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
@@ -486,6 +490,7 @@ export function Village() {
           onMusic={toggleMusic}
         />
       )}
+      {sky}
       <h1>
         <i aria-hidden="true">
           <b />
@@ -533,7 +538,7 @@ export function Village() {
               {isOffice ? 'X 정보 입력' : place === 'post' ? 'X 찾기' : '편지 쓰기'}
             </button>
             {place === 'common' ? (
-              <button onClick={() => open('wish')}><Stamp star />소원 카드</button>
+              <button disabled={flying} onClick={() => open('wish')}><Stamp star />소원 카드</button>
             ) : (
               <button onClick={() => open('stories')}><MailOpen />사연 게시판</button>
             )}
@@ -559,8 +564,7 @@ export function Village() {
           마을 다시 불러오기
         </button>
       )}
-      {panel === 'buildSnow' && <SnowGame onClose={close} />}
-      {panel && panel !== 'buildSnow' && (
+      {panel && (
         <Sheet key={panel} close={close}>
           {panel === 'stories' && <Stories garden={place === 'garden' ? undefined : () => { location.hash = 'garden' }} find={() => {
             if (isOffice) writeMemory()
@@ -603,8 +607,8 @@ export function Village() {
           )}
           {panel === 'ranking' && (
             <>
-              <h2 id="panel-title">마시멜로 굽기 랭킹</h2>
-              <Ranking game="camp" />
+              <h2 id="panel-title">{place === 'snow' ? '눈사람 만들기' : '마시멜로 굽기'} 랭킹</h2>
+              <Ranking game={place === 'snow' ? 'snow' : 'camp'} />
             </>
           )}
           {panel === 'box' && (
@@ -668,6 +672,10 @@ export function Village() {
                 이동을 눌러 목적지를 골라 봐. X우체국에서 구구를 누르면 기억을 적고 매칭에 참여할 수
                 있어. 중앙 광장 시계탑 앞 게시판에서 X를 찾는 사연을 읽고 댓글을 남길 수 있어.
               </p>
+              <p>
+                눈사람 들판에서는 방향키나 WASD와 E를 같이 꾹 눌러 봐. 걷는 쪽으로 눈을 굴려 머리까지 쌓아 줘.
+                직접 쌓으려면 E를 뗐다가 눈이 다 커지면 E나 F를 눌러 봐. 화면 아래 버튼으로도 할 수 있어.
+              </p>
               {location.protocol !== 'file:' && (
                 <p>
                   <a href="/privacy.html">개인정보 처리방침</a> · <a href="/terms.html">이용약관</a>
@@ -699,7 +707,12 @@ export function Village() {
               </button>
             </>
           )}
-          {panel === 'wish' && <Wish hero={hero} />}
+          {panel === 'wish' && (
+            <Wish hero={hero} flying={flying} fly={(card) => {
+              launch(card)
+              close()
+            }} />
+          )}
           {panel === 'letters' && (
             <>
               <h2 id="panel-title">누구에게 쓸까?</h2>
