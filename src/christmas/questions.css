@@ -73,3 +73,19 @@
 .questions .primary {
   flex: 1;
 }
+
+.questions .google-join {
+  flex: 1 0 auto;
+  border-color: #747775;
+  padding: 0 12px;
+  gap: 10px;
+  font: 500 14px 'Google Sans', 'IBM Plex Sans KR', sans-serif;
+  color: #1f1f1f;
+}
+
+.google-join::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: url('./google-mark.png?no-inline') center / 40px no-repeat;
+}
