@@ -1,3 +1,5 @@
+import { embedPlace } from './place-model.mjs'
+
 type Hit = {
   kind: 'brand' | 'building' | 'region'
   label: string
@@ -46,7 +48,6 @@ export async function searchPlaces(query: string) {
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
   if (!url || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) || !key?.startsWith('sb_publishable_'))
     throw Error('Place search is not configured')
-  const { embedPlace } = await import('./place-model.mjs')
   const embedding = await embedPlace(query)
   const response = await fetch(url.replace(/\/$/, '') + '/rest/v1/rpc/search_place_vectors', {
     method: 'POST',

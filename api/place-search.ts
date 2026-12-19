@@ -36,12 +36,16 @@ export default async function handler(req: Request, res: ServerResponse) {
   if (req.headers.origin !== protocol + req.headers.host) return send(403)
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') return send(415)
   const retry = limit(clientIp(req))
-  if (retry || running >= 4) {
-    res.setHeader('Retry-After', String(retry || 2))
+  if (retry) {
+    res.setHeader('Retry-After', String(retry))
     return send(429)
   }
   const query = await readQuery(req).catch(() => undefined)
   if (!query) return send(400)
+  if (running >= 4) {
+    res.setHeader('Retry-After', '2')
+    return send(429)
+  }
   running++
   try {
     send(200, await searchPlaces(query))

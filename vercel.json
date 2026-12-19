@@ -69,7 +69,7 @@
     },
     "api/place-search.ts": {
       "maxDuration": 30,
-      "includeFiles": ".place-model/*",
+      "includeFiles": "{.place-model/*,server/place-model.mjs,node_modules/onnxruntime-node/bin/napi-v6/linux/**/*}",
       "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32}/**"
     }
   },
