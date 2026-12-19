@@ -17,16 +17,18 @@ declare
   summary jsonb;
   answers_a jsonb := '{
     "type":"A",
-    "self":{"name":"김가람","occupation":{"type":"student","name":"가상학교"}},
+    "self":{"name":"김가람","birthday":"12-25","occupation":{"type":"student","name":"가상학교"}},
     "partner":{"name":"이봄날","occupation":{"type":"job","name":"작가"},"ageRelation":"older","birthday":"02-29"},
     "meetingPlace":{"type":"cafe","detail":"가상점"},
     "relationship":{"startedAt":"2023-04-12","durationYears":1,"durationMonths":2}
   }';
   answers_b jsonb := answers_a || jsonb_build_object(
-    'self', (answers_a->'partner') - 'ageRelation' - 'birthday',
+    'self', (answers_a->'partner') - 'ageRelation',
     'partner', (answers_a->'self') || '{"ageRelation":"younger","birthday":"12-25"}'::jsonb
   );
   pair_id uuid;
+  x memory_private.a_facts;
+  y memory_private.a_facts;
 begin
   if exists (select from public.memory_schedule) or exists (select from public.memory_letters) then
     raise exception 'Run this check only on an empty memory schema';
@@ -65,6 +67,12 @@ begin
   end;
   foreach payload in array array[
     answers_a #- '{self,name}',
+    answers_a #- '{self,birthday}',
+    answers_a #- '{partner,birthday}',
+    jsonb_set(answers_a,'{self,birthday}','"1997-12-25"'),
+    jsonb_set(answers_a,'{self,birthday}','"04-31"'),
+    jsonb_set(answers_a,'{self,occupation,name}','" "'),
+    jsonb_set(answers_a,'{relationship,durationYears}','null'),
     answers_a #- '{self,occupation,name}',
     jsonb_set(answers_a,'{partner,occupation,name}','"  "'),
     answers_a #- '{meetingPlace,detail}',
@@ -91,10 +99,24 @@ begin
     (g, jsonb_set(answers_a,'{meetingPlace,detail}','"다른점"')),
     (h, jsonb_set(jsonb_set(answers_b,'{meetingPlace,detail}','"다른점"'),'{partner,ageRelation}','"older"'))
   loop
+    -- Separate the four cohorts by date so only e/f/outsider compete.
+    if person in (c,d) then
+      payload := jsonb_set(payload,'{relationship,startedAt}','"2022-05"');
+    elsif person in (e,f,outsider) then
+      payload := jsonb_set(payload,'{relationship,startedAt}','"2021-06-01"');
+      if person = outsider then
+        payload := jsonb_set(payload,'{self,name}','"최다른"');
+      end if;
+    elsif person in (g,h) then
+      payload := jsonb_set(payload,'{relationship,startedAt}','"2020-06-01"');
+    elsif person = b then
+      payload := jsonb_set(payload,'{relationship,startedAt}','"2023-04-15"');
+      payload := jsonb_set(payload,'{relationship,durationMonths}','3');
+    end if;
     perform set_config('request.jwt.claim.sub',person::text,true);
     perform public.seal_memory(payload,true,true,true);
     select answers into strict summary from public.memory_letters;
-    assert summary::text !~ '김가람|이봄날|작가|가상학교|가상점|다른점';
+    assert summary::text !~ '김가람|이봄날|작가|가상학교|가상점|다른점|birthday|12-25|02-29';
     if person = a then
       assert summary #>> '{self,name}' = '김**';
       assert summary #>> '{partner,name}' = '이**';
@@ -103,8 +125,22 @@ begin
   reset role;
   perform memory_private.purge_expired();
   assert (select count(*) = 9 from public.memory_letters);
-  assert (select duration_months = 14 and partner_birthday = '02-29' and started_at = date '2023-04-12'
-          from memory_private.a_facts where owner_id = a);
+  select * into strict x from memory_private.a_facts where owner_id = a;
+  select * into strict y from memory_private.a_facts where owner_id = b;
+  assert x.self_birth = y.partner_birth and x.partner_birth = y.self_birth;
+  assert x.duration_months = 14 and x.started_at = date '2023-04-12';
+  assert memory_private.red_score(x,y) = 95;
+  y.started_at := x.started_at;
+  y.duration_months := x.duration_months;
+  assert memory_private.red_score(x,y) = 100;
+  y.self_birth := x.self_birth;
+  assert memory_private.red_score(x,y) = 90;
+  y.partner_birth := x.partner_birth;
+  assert memory_private.red_score(x,y) = 80;
+  y.duration_months := null;
+  assert memory_private.red_score(x,y) = 70;
+  assert not has_function_privilege('authenticated',
+    'memory_private.red_score(memory_private.a_facts,memory_private.a_facts)','EXECUTE');
   assert memory_private.assign_pairs() = 0;
   update public.memory_schedule set closes_at = now() - interval '2 hours';
   assert memory_private.assign_pairs() = 2;
