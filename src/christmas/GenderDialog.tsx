@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from './locale'
 import './genderDialog.css'
 
-export type Gender = 'male' | 'female'
+export type Gender = import('../types/database.types').ProfileGender
 type Props = {
   current: Gender | null
   editing: boolean

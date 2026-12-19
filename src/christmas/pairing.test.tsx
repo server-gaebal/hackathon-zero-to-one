@@ -4,6 +4,8 @@ import { Christmas } from './Christmas'
 import { exampleAnswers } from './Questions'
 import { sealPaired } from './pairing'
 
+vi.mock('./GenderSetting', () => ({ GenderSetting: () => null }))
+
 const { rpc, from, user, session } = vi.hoisted(() => {
   vi.stubEnv('VITE_MEMORY_MODE', 'paired')
   return { rpc: vi.fn(), from: vi.fn(), user: vi.fn(), session: vi.fn() }
