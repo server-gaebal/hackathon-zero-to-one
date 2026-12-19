@@ -157,11 +157,11 @@ def present(x,y,z,k,h,rib=gold,az=0):
         box(0,0,.438,1.06,.18,.809,rib)
         box(0,0,.438,.18,1.065,.82,rib)
         bow(0,0,.92,1.17,rib)
-def camera(cx,cv,w,h,ppu):
+def camera(cx,cv,w,h,ppu,angle_deg=27):
     data=b.data.cameras.new('Village lens')
     data.type='ORTHO'
     data.ortho_scale=max(w,h)
-    angle=radians(27)
+    angle=radians(angle_deg)
     s.camera=obj(data,(cx,-35*cos(angle)+cv*sin(angle),35*sin(angle)+cv*cos(angle)),(pi/2-angle,0,0))
     s.render.resolution_x=round(w*ppu)
     s.render.resolution_y=round(h*ppu)
@@ -561,7 +561,7 @@ if part in ['world','all','props']:
 
 
 # Two winter outfits. Angles are relative to the square's camera.
-def visitor(boy,step,pose):
+def visitor(boy,step,pose,hug=0):
     skin='ffbd93'
     hair='482719'
     wool='ffe3b6'
@@ -611,6 +611,21 @@ def visitor(boy,step,pose):
         box(0,v,.609+j*.11,.128,.036,.029,wood,.013)
         for i in (-1,1): ball(i*.058,v,.609+j*.11,.021,boot)
     for i in (-1,1):
+        if hug:
+            # Reach towards the opposite shoulder, bending around the other coat.
+            side=1 if boy else -1
+            length=.37+.511*hug
+            z=.838-(1-hug)*.312-(.113 if boy else 0)*hug
+            reach=.315+.119*hug
+            start=(.264*i,0,.854)
+            elbow=(reach*i,-length*.58,(.854+z)*.5-.076)
+            end=((reach-.125*hug)*i,-length,z)
+            line([start,elbow,end],.11,wool)
+            ball(*elbow,.113,wool)
+            ball(*start,.117,wool)
+            ball(*end,.112,wool)
+            ball(end[0]-.052*i,end[1]-.095,end[2]+.019,.094,skin)
+            continue
         with group(.276*i,0,.86,roll=(-2.26 if pose=='wave' and i==1 else -.397*i),tilt=-i*step*.73):
             ball(0,0,-.121,.108,wool,.119,.238)
             tube(0,0,-.261,.117,.103,wool,bev=.038)
@@ -629,7 +644,8 @@ def visitor(boy,step,pose):
         for j in range(5):
             ball((j-2)*.036,0,-.208,.017,berry,.028,.069)
             line([((j-2)*.032,-.058,-.142),((j-2)*.032,-.058,.142)],.005,'b41a19')
-    with group(0,0,1.49,tilt=-.382 if pose[:4] not in ("side","back") else -.107,roll=-.022):
+    side=1 if boy else -1
+    with group(0,.275*hug,1.49-.035*hug,az=side*(.44+.571*hug) if hug else 0,tilt=-.237 if hug else (-.382 if pose[:4] not in ("side","back") else -.107),roll=-.022+side*.17*hug):
         ball(0,.061,.066,.617,hair,.53,.537)
         ball(0,-.057,0,.579,'ffbc94',.486,.495)
         for i in (-1,1):
@@ -700,3 +716,198 @@ if part=='people':
             save(name+'-'+pose)
             for o in set(s.objects)-base: b.data.objects.remove(o,do_unlink=True)
             if quality=='draft' and pose=='front': break
+
+# The station is shot from a lower camera. Each sliding leaf has its own transparent layer.
+def station_sun():
+    bg.inputs[0].default_value=(.17,.22,.57,1)
+    light(-3,0,8,1.48,'9ab6ff',.3,'SUN',(.66,-.54,0))
+    light(0,-6,6,714,'ffe2b4',8,'AREA',(.62,0,0))
+
+def tracks():
+    station_sun()
+    box(0,8,-.316,36,17,.62,snow)
+    for j in range(22):
+        pine(j*1.32-14,rand(11,15),rand(1.41,2.35))
+    for j in range(12):
+        pine(j*2.36-13,rand(7.41,9.69),rand(1.14,1.59))
+    for x in (-9.38,-4.3,2.79,8.316):
+        cabin(x,7.15,rand(-.24,.24),.895)
+    for x in (-11.72,-7.25,-1.512,5.917,11.074): pine(x,4.735,1.47)
+    pine(.384,4.41,.783,True)
+    fence(-13.5,2.36,0,70)
+    for x in range(-12,13,4):
+        lamp(x+1.46,2.286)
+        bush(x+.294,2.223,.895)
+    box(0,0,-.9,34,4.1,.26,metal)
+    for y in [-.77,.77]:
+        box(0,y,-.658,34,.139,.197,dark)
+        box(0,y,-.541,34,.175,.066,'9b8590')
+    for j in range(58): box(j*.49-14,0,-.717,.16,2.42,.133,wood)
+    box(0,-9,-.391,35,15,.742,wood)
+    for j in range(28):
+        box(0,-1.837-j*.525,-.054,31,.515,.111,pick(['9d5942','af6d52','cc8657','ad6046']),.019)
+    box(0,-1.689,.028,31,.125,.032,'fdb658')
+    for j in range(51):
+        x=(j-25)*.56
+        box(x,-2.131,.03,.425,.17,.055,'ffcc5f')
+    for j in range(88):
+        x,y=rand(-14,14),rand(-13.44,-2.16)
+        if abs(x)<4.1 and y>-8.34: continue
+        ball(x,y,.006,rand(.261,1.067),snow,rand(.288,1.1),.078)
+    scenery=set(s.objects)
+    for i in [-1,1]:
+        lamp(i*6.438,-5.69,1.44)
+        for j in range(5): bush((6.97+j)*i,-6.2,1.11)
+        for j in range(2):
+            present(i*(5.93-j*.738),-6.336,.034,.722-j*.219,green if j==0 else red,cream,j*.15)
+        pine(i*8.143,-6.215,1.78)
+        box(8.684*i,-2.927,2.871,.401,.441,5.89,fir)
+        box(8.684*i,-2.927,.506,.581,.58,1.08,green)
+        for z in [.21,1,4.69,5.539]: box(8.684*i,-2.927,z,.651,.611,.111,gold)
+    for j in range(4):
+        x=j*5.68-11.36
+        stringlights((x,-2.92,7.752),(x+5.68,-2.92,7.752),.88,14)
+    for i in [-1,1]:
+        light(i*4.22,-5.69,3.146,255,'ffb04a',1.75)
+    light(0,-4.756,4.251,341,'ffcb8a',2.63)
+    if part=='station-edge':
+        for o in scenery: o.visible_camera=False
+
+railred='b41724'
+railgreen='124f4a'
+def wheel(x,r):
+    for j,radius,h in [(0,r,metal),(.07,r*.826,wine),(.118,r*.616,railred),(.177,.159,gold)]:
+        tube(x,-.97-j,r-.527,radius,.127,h,rot=(pi/2,0,0),n=48)
+    for j in range(8):
+        a=tau*j/8
+        line([(x,-1.169,r-.527),(x+r*.731*sin(a),-1.169,r-.527+r*.731*cos(a))],.038,wood)
+def coach():
+    # Central vestibule with a clear sight line for boarding.
+    for i in [-1,1]:
+        for j in range(3): wheel(i*(3.273+j*.96),.482)
+    box(0,0,.204,11.982,2.351,.378,metal,.109)
+    box(0,0,.411,12.096,2.538,.121,gold)
+    box(0,.982,1.922,11.993,.418,3.034,oak)
+    box(0,.657,1.9,2.59,.236,2.622,'ffaf54:1.4')
+    for j in range(6):
+        box(0,-.982+j*.32,.489,2.28,.309,.043,oak)
+    for i in (-1,1):
+        box(i*3.547,0,1.933,4.878,2.46,3.007,railred,.076)
+        box(i*3.547,-1.239,2.171,4.856,.055,1.592,cream)
+        for z in [.582,1.337,3.102]:
+            box(i*3.547,-1.27,z,4.87,.108,.07,gold)
+        for j in range(3):
+            x=i*(1.987+j*1.534)
+            box(x,-1.282,2.175,1.226,.133,1.31,railgreen,.135)
+            box(x,-1.357,2.175,1.063,.075,1.115,'ffb757:3',.104)
+            box(x,-1.418,2.428,1.118,.045,.064,oak)
+            for sign in (-1,1):
+                box(x+sign*.471,-1.423,2.204,.176,.071,1.114,red,.047,(0,.116*sign,0))
+            light(x,-1.693,2.167,22)
+            star(x,-1.276,.977,.216,gold)
+        box(i*1.112,-1.248,1.906,.113,.222,3.018,gold)
+        box(i*5.884,-1.277,1.896,.073,.109,3.058,gold)
+        stringlights((i*1.167,-1.455,3.451),(i*5.931,-1.455,3.45),.286,15)
+    box(0,0,3.389,12.331,2.981,.356,railgreen,.133)
+    box(0,0,3.641,12.341,2.927,.251,snow,.103)
+    for j in range(37):
+        ball(j*.33-5.941,-1.384,3.583,.224,snow,.14,rand(.118,.22))
+    box(0,-1.502,3.292,2.21,.156,.554,railgreen,.071)
+    for i in (-1,1): star(i*.878,-1.616,3.273,.12,gold)
+    light(0,.259,2.54,121,'ffac4e')
+    box(0,-1.382,.312,2.341,.441,.151,metal)
+    box(0,-1.601,.356,2.289,.061,.081,gold)
+def raildoor():
+    box(.531,-1.533,1.875,1.06,.113,2.976,railred,.039)
+    box(.531,-1.608,2.147,.843,.071,1.328,gold,.07)
+    box(.531,-1.656,2.148,.738,.089,1.204,'ffac55:2.8',.063)
+    for x in (.04,1.032): box(x,-1.617,1.872,.054,.061,2.94,gold)
+    for z in (.569,1.335,2.971): box(.532,-1.611,z,1.067,.042,.055,gold)
+    wreath(.532,-1.768,2.112,.733)
+    star(.537,-1.655,.959,.202,gold)
+    box(.139,-1.671,1.305,.045,.057,.397,cream)
+def engine():
+    box(0,0,.364,6.232,2.322,.36,railred,.101)
+    for x in [-2.68,-1.642]: wheel(x,.499)
+    for x in [-.34,1.128,2.588]: wheel(x,.726)
+    box(.411,-1.241,.149,4.55,.142,.109,gold)
+    tube(-.817,0,1.583,.947,3.917,railgreen,rot=(0,pi/2,0),bev=.076,n=64)
+    for x in [-2.8,-2.441,-1.135,.662]:
+        tube(x,0,1.583,.976,.12,gold,rot=(0,pi/2,0),n=64)
+    tube(-2.957,0,1.583,.872,.253,metal,rot=(0,pi/2,0))
+    tube(-3.159,0,1.673,.376,.332,bulb,rot=(0,pi/2,0))
+    light(-3.413,-.25,1.66,289)
+    tube(-2.18,0,2.783,.299,1.285,metal,.427)
+    tube(-2.18,0,3.367,.512,.183,railred)
+    tube(-2.18,0,3.452,.532,.067,gold)
+    tube(-.45,0,2.54,.374,.533,gold,bev=.129)
+    box(1.993,0,1.99,2.116,2.383,2.918,railred,.14)
+    box(1.973,-1.234,2.363,1.559,.146,1.361,gold,.13)
+    box(1.973,-1.326,2.363,1.373,.101,1.197,glow,.114)
+    box(1.973,-1.398,2.363,.096,.068,1.217,wood)
+    box(1.981,0,3.426,2.628,2.869,.248,railgreen)
+    box(1.981,0,3.588,2.682,2.932,.193,snow,.09)
+    wreath(-.167,-1.021,1.606,1.57)
+    star(1.999,-1.288,1.175,.374,gold)
+    stringlights((.847,-1.411,3.433),(3.1,-1.411,3.433),.178,9)
+    light(1.775,-1.839,2.514,63)
+def entrance():
+    # One oak station door, mirrored by the compositor.
+    box(2.65,0,3.66,5.3,.256,7.32,wood)
+    for j in range(10):
+        box(.264+j*.53,-.132,3.61,.51,.094,7.213,pick(['753721','843f2a','72331f']))
+    for x in (.202,4.87):
+        box(x,-.256,3.68,.325,.173,7.32,oak)
+        box(x,-.352,3.68,.061,.054,7.32,gold)
+    for z in [1.922,5.83]:
+        box(2.414,-.254,z,4.66,.192,.294,oak)
+        box(2.414,-.361,z,4.66,.082,.052,gold)
+    box(2.243,-.277,4,2.938,.184,2.898,railgreen,.082)
+    box(2.243,-.39,4,2.696,.116,2.692,glow)
+    box(2.243,-.472,4,2.8,.1,.12,oak)
+    box(2.243,-.472,4,.12,.1,2.78,oak)
+    wreath(2.243,-.622,3.988,2.34)
+    for x in [.34,.85,1.36,1.87,2.38,2.89,3.4,3.91]:
+        ball(x,-.339,5.896,.387,fir,.245,.352)
+        ball(x,-.439,6.081,.369,snow,.251,.231)
+        ball(x,-.633,5.87,.071,bulb)
+    bow(.732,-.58,5.733,1.646)
+    for z in [2.12,2.961]:
+        tube(.525,-.433,z,.142,.388,gold,rot=(pi/2,0,0))
+    tube(.525,-.602,2.536,.066,.93,gold)
+    light(1,-1.241,3.395,123)
+    light(2.261,-2.206,5.633,122)
+def railway():
+    base=set(s.objects)
+    for name,model,cx,cv,w,h,angle,ppu in [
+        ('express',coach,0,1.75,13,6,17,148),
+        ('engine',engine,0,1.75,7,6,17,135),
+        ('leaf',raildoor,.525,1.33,1.26,3.28,17,228),
+        ('oak',entrance,2.65,3.66,5.3,7.32,0,172),
+        ('platform',tracks,0,1.4,26,12,17,125),
+        ('station-edge',tracks,0,1.4,26,12,17,105)]:
+        if part!='rail' and part!=name: continue
+        if name not in ['platform','station-edge']: station_sun()
+        if name=='oak': light(0,-4,4,465,'ffcd96',5,'AREA',(pi/2,0,0))
+        model()
+        camera(cx,cv,w,h,ppu if quality!='draft' else 70,angle)
+        save(name)
+        s.camera=None
+        for o in set(s.objects)-base: b.data.objects.remove(o,do_unlink=True)
+if part in ['rail','platform','station-edge','oak','leaf','express','engine']: railway()
+
+if part=='embrace':
+    light(-3,-4,6,655,'ffe1bc',5,'AREA',(.65,-.36,0))
+    light(1,2,3.5,480,'ffcb85',2)
+    light(3,-2,2,162,'ffdab3',2)
+    light(0,-3,1.48,48,'ffe3cd',2)
+    camera(0,1.234,4,3,120 if quality=='draft' else 190,17)
+    base=set(s.objects)
+    for j in ([0,6,12] if quality=='draft' else range(13)):
+        t=j/12
+        amount=.001+.999*t*t*(3-2*t)
+        for side in [-1,1]:
+            with group(side*(.915-.582*amount),-side*.039*amount,az=-side*(1.239+.239*amount)):
+                visitor(side==1,0,'blink' if j>=7 else 'smile',amount)
+        save('hug'+str(j))
+        for o in set(s.objects)-base: b.data.objects.remove(o,do_unlink=True)

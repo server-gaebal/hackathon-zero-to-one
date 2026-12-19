@@ -7,11 +7,13 @@ import {
   Music2,
   Snowflake,
   Trash2,
+  TrainFront,
   VolumeX,
   X,
 } from 'lucide-react'
 import { art, createWorld, type Action, type Game, type Hero } from './world'
 import { playWaltz } from './music'
+import { Journey, firstRide } from './RailwayIntro'
 import './village.css'
 
 type Panel = Action | 'write' | 'saved' | 'delete'
@@ -228,6 +230,7 @@ function visitPostbox() {
 export function Village() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [hero, setHero] = useState<Hero>(() => (read('hero') === 'jun' ? 'jun' : 'sol'))
+  const [riding, ride] = useState(firstRide)
   const [panel, open] = useState<Panel | null>(null)
   const [failed, setFailed] = useState(false)
   const [music, musicOn] = useState(false)
@@ -248,10 +251,10 @@ export function Village() {
   useEffect(() => createWorld(canvas.current!, game.current, () => setFailed(true)), [])
   useEffect(() => {
     game.current.hero = hero
-    game.current.paused = panel !== null
+    game.current.paused = riding || panel !== null
     error(false)
-    if (!panel) canvas.current?.focus({ preventScroll: true })
-  }, [hero, panel])
+    if (!panel && !riding) canvas.current?.focus({ preventScroll: true })
+  }, [hero, panel, riding])
   useEffect(() => () => stop.current?.(), [])
   useEffect(() => {
     if (toast) {
@@ -259,6 +262,20 @@ export function Village() {
       return () => clearTimeout(handle)
     }
   }, [toast])
+  function toggleMusic() {
+    if (music) stop.current?.()
+    else stop.current = playWaltz()
+    musicOn(!music)
+    if (!riding) canvas.current?.focus()
+  }
+  function finish() {
+    ride(false)
+    try {
+      sessionStorage.setItem('post.arrived', 'yes')
+    } catch {
+      /* Private browsing */
+    }
+  }
   function save(value: Letter | null) {
     try {
       if (value) localStorage.setItem('post.letter', JSON.stringify(value))
@@ -281,6 +298,7 @@ export function Village() {
         tabIndex={0}
         aria-label="눈 내리는 마을 광장. 방향키 또는 WASD로 걷고 E로 가까운 곳과 상호작용하세요."
       />
+      {riding && <Journey hero={hero} finish={finish} music={music} onMusic={toggleMusic} />}
       <h1>
         <i aria-hidden="true">
           <b />
@@ -288,6 +306,14 @@ export function Village() {
         크리스마스 우체국
       </h1>
       <nav aria-label="마을 메뉴">
+        <button
+          className="v-round"
+          title="열차 여행 다시 보기"
+          aria-label="열차 여행 다시 보기"
+          onClick={() => ride(true)}
+        >
+          <TrainFront />
+        </button>
         <button
           className="v-round portrait"
           aria-label="캐릭터 선택"
@@ -300,12 +326,7 @@ export function Village() {
           className="v-round"
           title={music ? '음악 끄기' : '음악 켜기'}
           aria-label={music ? '음악 끄기' : '음악 켜기'}
-          onClick={() => {
-            if (music) stop.current?.()
-            else stop.current = playWaltz()
-            musicOn(!music)
-            canvas.current?.focus()
-          }}
+          onClick={toggleMusic}
         >
           {music ? <Music2 /> : <VolumeX />}
         </button>

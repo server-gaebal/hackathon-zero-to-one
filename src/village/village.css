@@ -561,3 +561,75 @@
     transition: none;
   }
 }
+.village .v-journey {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: #663228;
+  color: var(--cream);
+  overflow: hidden;
+}
+.v-journey::backdrop {
+  background: transparent;
+}
+.v-journey canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+.v-journey footer {
+  position: absolute;
+  bottom: max(3.7%, env(safe-area-inset-bottom));
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.v-journey footer button {
+  background: #341b1ac7;
+  border: 1px solid #fff0cb8a;
+  border-radius: 30px;
+  min-width: 46px;
+  height: 46px;
+  font-size: 18px;
+  padding: 0 11px;
+}
+.v-journey footer button:last-child {
+  padding: 0 15px 0 19px;
+}
+.v-journey footer svg {
+  width: 21px;
+}
+@media (max-width: 405px) {
+  .village nav {
+    gap: 5px;
+    right: 12px;
+  }
+  .village .v-round {
+    height: 39px;
+  }
+  .village h1 {
+    font-size: 17px;
+    left: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .village nav {
+    gap: 3px;
+    right: 7px;
+  }
+  .village .v-round {
+    height: 36px;
+  }
+  .village h1 {
+    font-size: 15px;
+    left: 7px;
+  }
+}
