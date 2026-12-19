@@ -14,15 +14,15 @@ export function campWalk(
   canvas: HTMLCanvasElement,
   active: () => boolean,
   first: Hero,
-  place: 'camp' | 'snow' | 'xpost' = 'camp',
+  place: 'camp' | 'snow' | 'garden' | 'xpost' = 'camp',
   writeLetter?: () => void,
   enterOffice?: () => void,
 ) {
-  const party = place === 'xpost' ? null : createParty(place)
+  const party = place === 'xpost' || place === 'garden' ? null : createParty(place)
   const exit = place === 'xpost' ? 'post' : 'common'
   const down = new Set<string>()
-  let x = place === 'xpost' ? -0.57 : place === 'snow' ? 0 : first === 'jun' ? 2.16 : -2.16,
-    v = place === 'camp' ? 0.12 : -0.4,
+  let x = place === 'xpost' ? -0.57 : place === 'snow' || place === 'garden' ? 0 : first === 'jun' ? 2.16 : -2.16,
+    v = place === 'camp' ? 0.12 : place === 'garden' ? -0.68 : -0.4,
     goal: number[] | null = null,
     drag: number[] | null = null,
     step = 0
@@ -54,7 +54,9 @@ export function campWalk(
     const a = (e.clientX * k - canvas.width / 2) / scale + offset,
       b = center - (e.clientY * k - canvas.height / 2) / scale
     if (e.type === 'pointerdown') {
-      if (writeLetter && Math.abs(a - 1.32) < 0.75 && b > -0.12 && b < 2.78) {
+      if (writeLetter && (place === 'garden'
+        ? Math.abs(a) < 2.2 && b > 2.25 && b < 6.35
+        : Math.abs(a - 1.32) < 0.75 && b > -0.12 && b < 2.78)) {
         clear()
         writeLetter()
         return

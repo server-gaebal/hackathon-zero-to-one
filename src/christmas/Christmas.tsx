@@ -334,6 +334,9 @@ function PostOffice({ reset }: { reset: () => void }) {
         {!paired && mailbox.letters[other] && <button disabled={busy} onClick={() => switchTo(other)}>
           {t('상대 입장에서 보기', 'View the other side', '相手の立場で見る')}
         </button>}
+        {fromPost && <button disabled={busy} onClick={() => location.assign(location.pathname + '#garden')}>
+          {t('재회의 정원으로', 'Visit the reunion garden', '再会の庭へ')}
+        </button>}
         <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
         onBack={() => letter ? refresh() : go('home')}/>

@@ -30,9 +30,9 @@ const { output } = await build({
   build: { write: false, copyPublicDir: false },
 })
 const asset = (ext) => output.find((f) => f.fileName.endsWith(ext))
-const css = asset('.css').source.replace(/\.\.\/village\/([\w-]+\.woff2)/g, (_, file) =>
-  data('village/' + file, 'font/woff2'),
-)
+const css = asset('.css')
+  .source.replace(/\.\.\/village\/([\w-]+)\.webp/g, (_, name) => photos[name])
+  .replace(/\.\.\/village\/([\w-]+\.woff2)/g, (_, file) => data('village/' + file, 'font/woff2'))
 const js = asset('.js').code.replaceAll('</script', '<\\/script')
 const license = readFileSync('public/village/Jua-LICENSE.txt', 'utf8')
 const html = `<!doctype html>

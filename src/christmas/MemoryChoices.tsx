@@ -53,7 +53,13 @@ export function Suggestions({
   return (
     <div className="memory-picks">
       {items.map((item) => (
-        <button className="ds-chip" type="button" key={item} aria-pressed={item === value} onClick={() => choose(item)}>
+        <button
+          className="ds-chip"
+          type="button"
+          key={item}
+          aria-pressed={item === value}
+          onClick={() => choose(item)}
+        >
           {item}
         </button>
       ))}
@@ -65,7 +71,7 @@ export function MemorySteps({ step, count }: { step: number; count: number }) {
   return (
     <div className="memory-steps" aria-hidden>
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} data-lit={i <= step} />
+        <span key={i} data-lit={i < step} />
       ))}
     </div>
   )
@@ -128,7 +134,28 @@ export function DurationPicker({
   )
 }
 
-export function MemoryPair({ self, partner }: { self?: string; partner?: string }) {
+export function MemoryTree({ count }: { count: number }) {
+  return (
+    <figure className="memory-tree" data-filled={count}>
+      <img
+        key={count}
+        alt={t(`기억 트리 · 장식 ${count}/6`, `Memory tree · ${count}/6`, `思い出のツリー · ${count}/6`)}
+        src={art('memory-tree-' + count)}
+      />
+      {count < 6 && <img hidden alt="" src={art('memory-tree-' + (count + 1))} />}
+    </figure>
+  )
+}
+
+export function MemoryPair({
+  self,
+  partner,
+  count = 0,
+}: {
+  self?: string
+  partner?: string
+  count?: number
+}) {
   const [hero] = useState(() => {
     try {
       return localStorage.getItem('post.hero') === 'jun' ? 'jun' : 'sol'
@@ -137,15 +164,12 @@ export function MemoryPair({ self, partner }: { self?: string; partner?: string 
     }
   })
   return (
-    <div className="memory-pair" aria-hidden>
+    <div className="memory-pair">
+      <MemoryTree count={count} />
       {[hero, hero === 'jun' ? 'sol' : 'jun'].map((id, i) => (
-        <div key={id}>
+        <div key={id} aria-hidden>
           <span>
-            {i
-              ? partner || 'X'
-              : self
-                ? t('나', 'Me', '私') + ' (' + self + ')'
-                : t('나', 'Me', '私')}
+            {i ? partner || 'X' : self ? t('나', 'Me', '私') + ' (' + self + ')' : t('나', 'Me', '私')}
           </span>
           <img src={art(id + '-front')} alt="" />
         </div>

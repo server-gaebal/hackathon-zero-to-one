@@ -4,6 +4,7 @@ import {
   Map as VillageMap,
   ChevronRight,
   Download,
+  Heart,
   Mail,
   MailOpen,
   Music2,
@@ -20,6 +21,9 @@ import { flavors, sharedLetter, treats, type Letter, type Treat } from './treats
 import { Ranking } from './Ranking'
 import { Campfire } from './Campfire'
 import { CommonSquare } from './CommonSquare'
+import { Garden } from './Garden'
+import { Stories } from './Stories'
+import { Dates } from './Dates'
 import { SnowGame } from './SnowGame'
 import { Memories, PostOffice } from './PostOffice'
 import { WinterMap } from './WinterMap'
@@ -37,6 +41,7 @@ const accountInbox = location.protocol !== 'file:' && readSupabaseConfig({
 const plazas = {
   post: '크리스마스역',
   xpost: 'X우체국',
+  garden: '재회의 정원',
   camp: '모닥불 광장',
   snow: '눈사람 들판',
   common: '중앙 광장',
@@ -44,11 +49,13 @@ const plazas = {
 type Plaza = keyof typeof plazas
 function currentPlaza(): Plaza {
   const id = location.hash.slice(1)
-  return id === 'xpost' || id === 'camp' || id === 'common' || id === 'snow' ? id : 'post'
+  return id === 'garden' || id === 'xpost' || id === 'camp' || id === 'common' || id === 'snow' ? id : 'post'
 }
 
 type Panel =
   | Action
+  | 'stories'
+  | 'dates'
   | 'travel'
   | 'promotion'
   | 'buildSnow'
@@ -450,6 +457,8 @@ export function Village() {
             location.hash = 'post'
           }}
         />
+      ) : place === 'garden' ? (
+        <Garden hero={hero} paused={!!panel} find={() => { location.hash = 'xpost' }} />
       ) : place === 'snow' ? (
         <WinterMap
           onAd={inspectPromotion}
@@ -459,7 +468,7 @@ export function Village() {
           onBuild={() => open('buildSnow')}
         />
       ) : place === 'common' ? (
-        <CommonSquare onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
+        <CommonSquare onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
       ) : (
         <canvas
           className="v-scene"
@@ -512,22 +521,21 @@ export function Village() {
           ?
         </button>
       </nav>
-      {place !== 'post' && !isOffice && players > 0 && (
+      {place !== 'post' && place !== 'garden' && !isOffice && players > 0 && (
         <div className="v-online">같은 광장 {players}명</div>
       )}
-      {place !== 'camp' && place !== 'snow' && (
+      {place !== 'camp' && place !== 'snow' && place !== 'garden' && (
         <>
           {!isOffice && <Clock />}
           <div className="v-actions">
-            <button onClick={isOffice ? writeMemory : () => open('letters')}>
+            <button onClick={isOffice ? writeMemory : place === 'post' ? () => { location.hash = 'xpost' } : () => open('letters')}>
               <Stamp />
-              {isOffice ? 'X 정보 입력' : '편지 쓰기'}
+              {isOffice ? 'X 정보 입력' : place === 'post' ? 'X 찾기' : '편지 쓰기'}
             </button>
-            {!isOffice && (
-              <button onClick={() => open('wish')}>
-                <Stamp star />
-                소원 카드
-              </button>
+            {place === 'common' ? (
+              <button onClick={() => open('wish')}><Stamp star />소원 카드</button>
+            ) : (
+              <button onClick={() => open('stories')}><MailOpen />사연 게시판</button>
             )}
           </div>
           <button
@@ -554,6 +562,11 @@ export function Village() {
       {panel === 'buildSnow' && <SnowGame onClose={close} />}
       {panel && panel !== 'buildSnow' && (
         <Sheet key={panel} close={close}>
+          {panel === 'stories' && <Stories garden={place === 'garden' ? undefined : () => { location.hash = 'garden' }} find={() => {
+            if (isOffice) writeMemory()
+            else { close(); location.hash = 'xpost' }
+          }} />}
+          {panel === 'dates' && <Dates hero={hero} />}
           {panel === 'travel' && (
             <>
               <h2 id="panel-title">어디로 갈까?</h2>
@@ -564,6 +577,7 @@ export function Village() {
                     const preview = {
                       post: 'square',
                       xpost: 'xpost',
+                      garden: 'garden',
                       common: 'common',
                       camp: 'camp-empty',
                       snow: 'snowfield',
@@ -576,9 +590,15 @@ export function Village() {
                     )
                   })}
               </div>
+              <div className="travel-links">
+                <button onClick={() => open('stories')}><MailOpen size={18}/> 사연 게시판</button>
+                {location.protocol !== 'file:' && (
+                  <button aria-label="새로운 인연 · 소개팅" onClick={() => open('dates')}><Heart size={18}/> 소개팅</button>
+                )}
+              </div>
             </>
           )}
-          {panel === 'promotion' && promotion && place !== 'post' && place !== 'xpost' && (
+          {panel === 'promotion' && promotion && place !== 'post' && place !== 'xpost' && place !== 'garden' && (
             <PromotionCard ad={promotion} place={place} title={plazas[place]} />
           )}
           {panel === 'ranking' && (
@@ -646,7 +666,7 @@ export function Village() {
               </p>
               <p>
                 이동을 눌러 목적지를 골라 봐. X우체국에서 구구를 누르면 기억을 적고 매칭에 참여할 수
-                있어. 중앙 광장과 눈사람 들판, 모닥불 광장에서는 친구들과 함께 걸을 수 있어.
+                있어. 중앙 광장 시계탑 앞 게시판에서 X를 찾는 사연을 읽고 댓글을 남길 수 있어.
               </p>
               {location.protocol !== 'file:' && (
                 <p>
