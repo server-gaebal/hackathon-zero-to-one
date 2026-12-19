@@ -3,7 +3,7 @@ import type { IncomingMessage, Server } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import type { Duplex } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
-import { compatible, isDateProfile, type DateProfile } from '../src/village/dateModel.js'
+import { compatible, parseProfile, type DateProfile } from '../src/village/dateModel.js'
 import { clientIp, perMinute } from './request-limits.js'
 
 type Member = {
@@ -17,8 +17,19 @@ type Member = {
 }
 
 function card({ id, profile }: Member) {
-  const { hero, age, style, hobby, date } = profile
-  return { id, profile: { hero, age, style, hobby, date } }
+  const { hero, age, style, hobby, date, contact, mbti } = profile
+  return {
+    id,
+    profile: {
+      hero,
+      age,
+      style,
+      hobby,
+      date,
+      ...(contact >= 0 && { contact }),
+      ...(mbti >= 0 && { mbti }),
+    },
+  }
 }
 
 function available(a: Member, b: Member) {
@@ -42,7 +53,10 @@ function send(member: Member, message: string) {
 }
 
 // Volatile per-instance lobby. Server-issued IDs last only for the current socket.
-export function attachDates(server: Server | Http2SecureServer, capacity = { perIp: 24, total: 96 }) {
+export function attachDates(
+  server: Server | Http2SecureServer,
+  capacity = { perIp: 24, total: 96 },
+) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 512 })
   const active = new Map<string, number>()
   const retryUpgrade = perMinute(120)
@@ -122,11 +136,9 @@ export function attachDates(server: Server | Http2SecureServer, capacity = { per
       }
       if (!message || typeof message !== 'object') return reject()
       if (message.type === 'join') {
-        if (joined || message.adult !== true || !isDateProfile(message.profile)) return reject()
+        const profile = parseProfile(message.profile)
+        if (joined || message.adult !== true || !profile) return reject()
         joined = true
-        const { hero, age, style, hobby, date, wantAge, wantStyle, wantHobby, wantDate } =
-          message.profile
-        const profile = { hero, age, style, hobby, date, wantAge, wantStyle, wantHobby, wantDate }
         members.set(id, { socket, id, profile, liked: new Set(), passed: new Set() })
         refresh()
         return
@@ -136,7 +148,8 @@ export function attachDates(server: Server | Http2SecureServer, capacity = { per
       if (!member) return reject()
       if (message.type === 'say') {
         const phrase = message.phrase
-        if (!member.partner || !Number.isInteger(phrase) || phrase < 0 || phrase > 3) return reject()
+        if (!member.partner || !Number.isInteger(phrase) || phrase < 0 || phrase > 3)
+          return reject()
         send(member.partner, JSON.stringify({ type: 'say', phrase }))
         return
       }
@@ -181,7 +194,11 @@ export function attachDates(server: Server | Http2SecureServer, capacity = { per
     }
     const ip = clientIp(request)
     const retry = retryUpgrade(ip)
-    if (retry || sockets.clients.size >= capacity.total || (active.get(ip) ?? 0) >= capacity.perIp) {
+    if (
+      retry ||
+      sockets.clients.size >= capacity.total ||
+      (active.get(ip) ?? 0) >= capacity.perIp
+    ) {
       socket.end(
         'HTTP/1.1 429 Too Many Requests\r\nRetry-After: ' +
           (retry || 5) +

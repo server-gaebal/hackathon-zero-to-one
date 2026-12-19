@@ -19,14 +19,22 @@ export function campWalk(
   writeLetter?: () => void,
   enterOffice?: () => void,
   scene?: SnowGame,
+  readBoard?: () => void,
 ) {
   const party = place === 'xpost' || place === 'garden' ? null : createParty(place)
   const exit = place === 'xpost' ? 'post' : 'common'
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let heading = 0, speed = 0, lean = 0
   const down = new Set<string>()
-  let x = place === 'xpost' ? -0.57 : place === 'snow' || place === 'garden' ? 0 : first === 'jun' ? 2.16 : -2.16,
-    v = place === 'camp' ? 0.12 : place === 'garden' ? -0.68 : -0.4,
+  let x =
+      place === 'xpost'
+        ? 0
+        : place === 'snow' || place === 'garden'
+          ? 0
+          : first === 'jun'
+            ? 2.16
+            : -2.16,
+    v = place === 'xpost' ? -1.28 : place === 'camp' ? 0.12 : place === 'garden' ? -0.68 : -0.4,
     goal: number[] | null = null,
     drag: number[] | null = null,
     step = 0
@@ -35,6 +43,13 @@ export function campWalk(
     offset = 0
   function press(e: KeyboardEvent) {
     if (!active() || e.altKey || e.ctrlKey || e.metaKey) return
+    if (place === 'xpost' && e.code === 'KeyE' && !e.repeat) {
+      clear()
+      if (x > 1.18) readBoard?.()
+      else if (x < -1.18) writeLetter?.()
+      else enterOffice?.()
+      return
+    }
     if (writeLetter && e.code === 'KeyE' && !e.repeat && Math.abs(x) < 2.8) {
       clear()
       writeLetter()
@@ -53,15 +68,19 @@ export function campWalk(
     speed = 0
     down.clear()
   }
+  const mailboxX = () => Math.min(2.62, canvas.width / scale / 2 - 0.91)
   function pointer(e: PointerEvent) {
     if (!active() || !e.isPrimary) return
     const k = canvas.width / canvas.clientWidth
     const a = (e.clientX * k - canvas.width / 2) / scale + offset,
       b = center - (e.clientY * k - canvas.height / 2) / scale
     if (e.type === 'pointerdown') {
-      if (writeLetter && (place === 'garden'
-        ? Math.abs(a) < 2.2 && b > 2.25 && b < 6.35
-        : Math.abs(a - 1.32) < 0.75 && b > -0.12 && b < 2.78)) {
+      if (
+        writeLetter &&
+        (place === 'garden'
+          ? Math.abs(a) < 2.2 && b > 2.25 && b < 6.35
+          : Math.abs(a + mailboxX()) < 0.72 && b > -0.12 && b < 2.6)
+      ) {
         clear()
         writeLetter()
         return
@@ -92,7 +111,8 @@ export function campWalk(
   return {
     clear,
     drawPhotoGuests: (ctx: CanvasRenderingContext2D) => party?.drawPhotoGuests(ctx),
-    move(dt: number, unit: number, mid: number, roasting: boolean) {
+    mailboxX,
+    move(dt: number, unit: number, mid: number, roasting: boolean, entering = false) {
       scale = unit
       center = mid
       let dx = 0,
@@ -118,6 +138,11 @@ export function campWalk(
         Math.abs(x) < 2.12
       )
         dv = (v > 0 ? 1 : -1) * Math.abs(dx) * 1.8
+      if (entering) {
+        // Join the path before climbing the step, even from the far side of the yard.
+        dx = -x
+        dv = ((Math.abs(x) > 0.25 ? Math.min(v, 0.1) : 1.25) - v) * 1.9
+      }
       const d = Math.hypot(dx, dv)
       const steering = d > 0.001
       if (steering) heading = Math.atan2(dv, dx)
@@ -154,7 +179,7 @@ export function campWalk(
           sidestep = false
         }
       }
-      if (!scene && a <= -5.95) location.hash = 'common'
+      if (!scene && a <= -5.95) location.hash = exit
       const distance = Math.hypot(a - x, (b - v) * 1.9)
       const moving = distance > 0.001
       if (!moving || d < 0.05) goal = null
@@ -182,12 +207,25 @@ export function campWalk(
         x,
         stride: Math.floor(step / 1.8),
         v,
-        draw(ctx: CanvasRenderingContext2D, hero: Hero) {
+        draw(ctx: CanvasRenderingContext2D, hero: Hero, doorway = 0) {
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit
           const Y = (n: number) => canvas.height / 2 + (mid - n) * unit
           party?.update(x, v, pose, flip, hero)
           party?.draw(ctx, X, Y, unit)
-          avatar(ctx, hero, pose, flip, X(x), Y(v), unit * 1.1, lean, bob)
+          if (entering) {
+            ctx.save()
+            ctx.globalAlpha = 1 - doorway
+            avatar(
+              ctx,
+              hero,
+              moving ? pose : 'back1',
+              dx < 0,
+              X(x),
+              Y(v + doorway * 0.4),
+              unit * (1.1 - doorway * 0.22),
+            )
+            ctx.restore()
+          } else avatar(ctx, hero, pose, flip, X(x), Y(v), unit * 1.1, lean, bob)
           ctx.save()
           ctx.translate(X(scene ? -6.4 : -5.43), Y(1.18))
           ctx.scale(unit, unit)
