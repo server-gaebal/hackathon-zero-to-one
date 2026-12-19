@@ -10,10 +10,17 @@ vi.mock('@supabase/supabase-js', () => ({ createClient: () => ({ auth }) }))
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   vi.resetModules()
 })
 
 async function setup() {
+  const store = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    setItem: (key: string, value: string) => store.set(key, value),
+    getItem: (key: string) => store.get(key),
+    removeItem: (key: string) => store.delete(key),
+  })
   vi.stubEnv('VITE_SUPABASE_URL', 'https://demo.supabase.co')
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_example')
   auth.getSession.mockResolvedValue({ data: { session: null } })
@@ -25,14 +32,15 @@ async function setup() {
   const google = await import('./google')
   const pending = google.requireGoogle()
   await vi.waitFor(() => expect(navigate).toHaveBeenCalled())
-  return { google, pending, popup, key: setItem.mock.calls[0][1] }
+  return { google, pending, popup, store, key: setItem.mock.calls[0][1] }
 }
 
 it('rejects a cancelled attempt even if a success signal arrives later', async () => {
-  const { google, pending, popup, key } = await setup()
+  const { google, pending, popup, store, key } = await setup()
   google.cancelGoogle()
   window.dispatchEvent(new StorageEvent('storage', { key, newValue: 'ok' }))
   await expect(pending).rejects.toThrow('취소')
+  expect(store.size).toBe(0)
   expect(popup.close).toHaveBeenCalled()
 })
 

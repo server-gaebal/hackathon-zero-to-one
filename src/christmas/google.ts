@@ -43,6 +43,7 @@ export async function signOutGoogle(): Promise<void> {
 function waitForPopup(popup: Window, url: string, signal: AbortSignal): Promise<void> {
   const id = crypto.randomUUID()
   popup.sessionStorage.setItem(replyKey, id)
+  localStorage.setItem(replyKey, id)
   return new Promise((resolve, reject) => {
     function finish(success: boolean) {
       clearTimeout(timeout)
@@ -50,6 +51,7 @@ function waitForPopup(popup: Window, url: string, signal: AbortSignal): Promise<
       window.removeEventListener('focus', onReturn)
       window.removeEventListener('storage', receive)
       signal.removeEventListener('abort', cancel)
+      if (localStorage.getItem(replyKey) === id) localStorage.removeItem(replyKey)
       if (success) resolve()
       else reject(new Error(failed))
     }
@@ -59,6 +61,7 @@ function waitForPopup(popup: Window, url: string, signal: AbortSignal): Promise<
     }
     // OAuth redirects may sever the window handle while the popup is still active.
     function onReturn() {
+      clearTimeout(returned)
       if (popup.closed) returned = window.setTimeout(cancel, 800)
     }
     let returned: number
@@ -106,6 +109,11 @@ export function finishGooglePopup(): boolean {
   if (!id) return false
   sessionStorage.removeItem(replyKey)
   history.replaceState(null, '', '/')
+  // A popup isolated by the provider can finish after cancellation or a retry.
+  if (localStorage.getItem(replyKey) !== id) {
+    window.close()
+    return true
+  }
   const status = document.createElement('p')
   status.setAttribute('role', 'status')
   status.textContent = 'Google 로그인을 확인하고 있어요.'
