@@ -6,6 +6,8 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+export type ProfileGender = 'male' | 'female'
+
 export type Database = {
   public: {
     Tables: {
@@ -47,6 +49,14 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      memory_profile_gender: {
+        Args: { expected_owner: string }
+        Returns: ProfileGender | null
+      }
+      set_memory_profile_gender: {
+        Args: { expected_owner: string; selected_gender: ProfileGender | null }
+        Returns: ProfileGender | null
+      }
       memory_config: { Args: Record<PropertyKey, never>; Returns: Json }
       seal_memory: {
         Args: { answers: Json; adult: boolean; processing: boolean; reconnect: boolean }
