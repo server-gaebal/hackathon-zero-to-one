@@ -16,11 +16,12 @@ export type RoomState =
   | { state: 'connected'; room: string; messages: { mine: boolean; code: keyof typeof phrases }[] }
 
 type Props = {
+  paired: boolean
   onHome: () => void
   request: (action?: Action, preset?: string, expected?: string) => Promise<RoomState>
 }
 
-export function Room({ onHome, request }: Props) {
+export function Room({ paired, onHome, request }: Props) {
   const [result, setResult] = useState<RoomState>()
   const [status, setStatus] = useState<'ready' | 'loading' | 'error'>('ready')
   const [confirm, setConfirm] = useState<ClosingAction>()
@@ -58,7 +59,8 @@ export function Room({ onHome, request }: Props) {
           <Guide motion={busy ? 'THINK' : 'OPEN'} />
           <h1>기억 편지</h1>
           {status === 'error' && <p role="alert" className="error">요청을 확인하지 못했어요. 다시 열어 현재 상태를 확인해 주세요.</p>}
-          {result && <p role="status">{result.reported ? '데모 신고를 접수하고 대화를 종료했어요.' : '지금은 연결할 수 있는 대화가 없어요.'}</p>}
+          {result && <p role="status">{!result.reported ? '지금은 연결할 수 있는 대화가 없어요.'
+            : paired ? '신고를 접수하고 대화를 종료했어요.' : '신고 시연을 마치고 대화를 종료했어요. 실제 신고는 접수되지 않아요.'}</p>}
           <button className="primary" disabled={busy} onClick={() => update()}>
             {busy ? '확인 중…' : status === 'error' || result ? '다시 확인하기' : '편지 개봉하기'}
           </button>

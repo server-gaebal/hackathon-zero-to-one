@@ -6,8 +6,10 @@ import { Room } from './Room'
 import { Wish } from './Wish'
 import { changeLetter, readMailbox, requestRoom, sealLetter, type Actor, type Mailbox } from './demo'
 import { cancelGoogle, currentGoogleUser, onAccountChange, requireGoogle, signOutGoogle } from './google'
+import { deletePaired, readPaired, readSeason, requestPaired, sealPaired, type Season } from './pairing'
 import postbox from './postbox.svg'
 
+const paired = import.meta.env.VITE_MEMORY_MODE === 'paired'
 const features = { memory: true, wish: true, premium: false }
 const opening = Date.parse('2026-12-25T00:00:00+09:00')
 const publicUrl = location.origin + location.pathname
@@ -45,6 +47,8 @@ function PostOffice({ reset }: { reset: () => void }) {
   const [actor, setActor] = useState<Actor>('A')
   const [owner, setOwner] = useState<string | null>(null)
   const [mailbox, setMailbox] = useState<Mailbox>()
+  const [season, setSeason] = useState<Season>()
+  const accepting = !paired || season?.state === 'collecting'
   const [adult, setAdult] = useState(false)
   const [operation, setOperation] = useState<'load' | 'login' | 'seal' | 'logout' | 'change' | null>('load')
   const busy = operation !== null
@@ -67,15 +71,22 @@ function PostOffice({ reset }: { reset: () => void }) {
     async function load() {
       try {
         const id = await currentGoogleUser()
-        if (!active || !id) return
+        if (!active) return
         setOwner(id)
-        const box = await readMailbox(id, 'A')
+        if (paired) {
+          const schedule = await readSeason()
+          if (!active) return
+          setSeason(schedule)
+          if (schedule.state === 'expired' || schedule.state === 'disabled') return
+        }
+        if (!id) return
+        const box = paired ? await readPaired(id) : await readMailbox(id, 'A')
         if (!active) return
         setMailbox(box)
         if (box.letters.A || box.letters.B) {
           setActor(box.letters.A ? 'A' : 'B')
           go('sealed')
-        } else setNotice('아직 봉인한 편지가 없어요. 기억을 남겨 보세요.')
+        } else setNotice(paired ? '아직 봉인한 편지가 없어요.' : '아직 봉인한 편지가 없어요. 기억을 남겨 보세요.')
       } catch {
         if (active) setLoadFailed(true)
       } finally {
@@ -147,7 +158,13 @@ function PostOffice({ reset }: { reset: () => void }) {
     setOwner(id)
     setOperation('seal')
     try {
-      const box = await sealLetter(id, actor, answers)
+      if (paired) {
+        const schedule = await readSeason()
+        if (schedule.state !== 'collecting' || schedule.expires_at !== season?.expires_at) {
+          return '접수 기간이 끝났거나 일정이 바뀌었어요. 새로고침해 주세요.'
+        }
+      }
+      const box = paired ? await sealPaired(id, answers) : await sealLetter(id, actor, answers)
       setMailbox(box)
       go(box.duplicate ? 'sealed' : 'fresh')
       if (box.duplicate) setNotice('이미 봉인한 편지가 있어 기존 편지를 열었어요. 새 답변은 저장하지 않았어요.')
@@ -157,11 +174,13 @@ function PostOffice({ reset }: { reset: () => void }) {
   }
 
   async function updateLetter(action: 'release' | 'delete') {
-    if (!owner || !mailbox) return
+    if (!owner || !mailbox || !letter || (paired && action === 'release')) return
     remove.current?.close()
     setOperation('change')
     try {
-      const box = await changeLetter(owner, actor, mailbox, action)
+      const box = paired
+        ? await deletePaired(owner, letter.sealedAt)
+        : await changeLetter(owner, actor, mailbox, action)
       setMailbox(box)
       if (action === 'delete') {
         home()
@@ -188,22 +207,24 @@ function PostOffice({ reset }: { reset: () => void }) {
         <Send size={31} color="var(--red)" /> Merry Post
       </button>
       <div className="tools">
-        <div className="actors" role="group" aria-label="데모 참여자">
+        {!paired && <div className="actors" role="group" aria-label="데모 참여자">
           <span>데모</span>
           {(['A', 'B'] as const).map(id => <button key={id} aria-label={'참여자 ' + id}
             disabled={busy} aria-pressed={actor === id} onClick={() => switchTo(id)}>{id}</button>)}
-        </div>
+        </div>}
         <button className="help" aria-label="시연 방법" onClick={() => help.current?.showModal()}><CircleHelp /></button>
       </div>
     </header>
     <main key={actor} inert={operation === 'logout'} className={page === 'home' ? 'landing' : 'stage'}>
       {page === 'home' ? <>
         <div className="intro">
-          <div className="date"><CalendarDays size={19} />12월 25일 결과 공개</div>
+          <div className="date"><CalendarDays size={19} />
+            {!paired ? '12월 25일 결과 공개' : season?.state === 'expired' ? '시즌이 끝났어요'
+              : season?.opens_at ? dateFormat.format(new Date(season.opens_at)) + ' KST 공개' : '두 계정 시연'}</div>
           <h1>혹시, 너도<br/><em>같은 기억</em>을<br/>떠올리고 있니?</h1>
           <div className="start">
             <div className="actions">
-              {features.memory && <button className="primary" disabled={busy || loadFailed}
+              {features.memory && <button className="primary" disabled={busy || loadFailed || (!letter && !accepting)}
                 onClick={() => go(letter ? 'sealed' : 'memory-intro')}>
                 <Mail size={20}/>{letter ? '내 편지 보기' : '기억 남기기'}
               </button>}
@@ -218,6 +239,7 @@ function PostOffice({ reset }: { reset: () => void }) {
                 : <button className="find-letter" onClick={findLetter} disabled={busy}>Google로 내 편지 찾기</button>}
               <p className="muted">처음 로그인하면 메리포스트에 가입돼요.</p>
             </>}
+            {paired && season && !accepting && !letter && <p>지금은 기억 접수 기간이 아니에요.</p>}
             {notice && <p role="status">{notice}</p>}
           </div>
         </div>
@@ -226,14 +248,14 @@ function PostOffice({ reset }: { reset: () => void }) {
         <Guide motion="TALK" />
         <h1>{isWish ? '크리스마스 소원을 카드에 담아 보세요.' : '함께했던 기억으로 다시 이야기하고 싶은 사람이 있는지 찾아볼게요.'}</h1>
         <p>{isWish ? '기억을 남기지 않아도 돼요. 소원은 카드에만 담겨요.' :
-          '일곱 가지 답변을 봉인하면 서로의 기억을 비교해요. 두 사람이 모두 원할 때만 익명으로 대화할 수 있어요.'}</p>
+          '여섯 가지 답변을 봉인하면 서로의 기억을 비교해요. 두 사람이 모두 원할 때만 익명으로 대화할 수 있어요.'}</p>
         <p className="muted">{isWish ? '공유할 문구에는 개인 정보를 적지 마세요.' :
           '가상 인물만 사용해 주세요. 첫 질문에서 예시를 채울 수 있어요. 답변을 모두 적고 봉인할 때 Google 계정이 필요해요.'}</p>
         <label><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} /> 성인입니다</label>
         <div className="actions"><button onClick={home}>이전</button>
           <button className="primary" disabled={!adult} onClick={() => go(isWish ? 'wish' : 'questions')}>시작하기</button>
         </div>
-      </section> : page === 'questions' ? <Questions actor={actor} signedIn={!!owner} busy={busy}
+      </section> : page === 'questions' ? <Questions paired={paired} expiresAt={season?.expires_at} actor={actor} signedIn={!!owner} busy={busy}
         onCancelLogin={operation === 'login' && !owner ? cancelGoogle : undefined}
         onBack={() => go('memory-intro')} onSeal={seal}/>
       : (page === 'sealed' || page === 'fresh') && letter && mailbox ? <section className="panel stack">
@@ -245,11 +267,17 @@ function PostOffice({ reset }: { reset: () => void }) {
           <p className="muted">봉인일 · <time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
         </div>
         {notice && <p role="status">{notice}</p>}
-        {!mailbox.released && <>
+        {!paired && !mailbox.released && <>
           <p>12월 25일 0시 공개 · 한국 시간</p>
           <Countdown />
         </>}
-        {!mailbox.letters[other] ? <>
+        {paired ? season?.state === 'open'
+          ? <button className="primary" disabled={busy} onClick={() => go('room')}>결과 보기</button>
+          : <>
+            {season?.opens_at && <p>{dateFormat.format(new Date(season.opens_at))} KST 공개 예정</p>}
+            <button disabled={busy} onClick={reset}>공개 상태 확인</button>
+          </>
+        : !mailbox.letters[other] ? <>
           <p className="muted">데모에서는 두 사람의 편지를 모두 봉인하면 바로 개봉할 수 있어요.</p>
           <button className="primary" disabled={busy} onClick={() => switchTo(other)}>{other}로 전환하기</button>
         </> : <button className="primary" disabled={busy} onClick={() => mailbox.released ? go('room') : updateLetter('release')}>
@@ -262,20 +290,26 @@ function PostOffice({ reset }: { reset: () => void }) {
         <button disabled={busy} onClick={() => remove.current?.showModal()}>편지 철회·삭제</button>
       </section> : page === 'wish' ? <Wish publicUrl={publicUrl} premium={features.premium}
         onBack={() => go(letter ? 'sealed' : 'home')}/>
-      : owner && <Room onHome={home} request={(action, preset, expected) => requestRoom(owner, actor, action, preset, expected)}/>}
+      : page === 'room' && owner && <Room paired={paired} onHome={home} request={(action, preset, expected) => paired
+        ? requestPaired(owner, action, preset, expected)
+        : requestRoom(owner, actor, action, preset, expected)}/>}
     </main>
     <footer>
-      가상 참여자 데모 <span>·</span> 편지 요약과 대화는 계정에 저장돼요
+      {paired ? '두 계정 시연 · 가상 인물 전용' : '가상 참여자 데모'} <span>·</span> 편지 요약과 대화는 계정에 저장돼요
       {owner && <button disabled={busy} onClick={logout}>로그아웃</button>}
     </footer>
     <dialog ref={help}>
       <button className="help" aria-label="닫기" onClick={() => help.current?.close()}><X /></button>
       <h2>두 사람으로 시연하기</h2>
-      <ol>
-        <li>A로 기억을 남기세요. 첫 질문에서 예시 입력을 누르면 일곱 답변을 채워 줘요.</li>
+      {paired ? <ol>
+        <li>두 사람이 서로 다른 Google 계정으로 참여해요.</li>
+        <li>첫 질문에서 한 사람은 A, 다른 사람은 B의 가상 예시를 골라 각각 봉인하세요.</li>
+        <li>공개 후 두 사람 모두 대화에 동의하고 상태를 확인하세요.</li>
+      </ol> : <ol>
+        <li>A로 기억을 남기세요. 첫 질문에서 예시 입력을 누르면 여섯 답변을 채워 줘요.</li>
         <li>Google로 로그인해 편지를 봉인하세요. 같은 계정으로 B로 전환해 한 번 더 봉인하세요.</li>
         <li>데모 결과를 공개하고 두 사람 모두 편지를 열어 대화에 동의하면 대화가 시작돼요.</li>
-      </ol>
+      </ol>}
       <p className="muted">같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.</p>
     </dialog>
     <dialog ref={remove}>
