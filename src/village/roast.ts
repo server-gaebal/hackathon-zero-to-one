@@ -108,7 +108,7 @@ export function drawRoast(ctx: CanvasRenderingContext2D, seconds: number, time: 
   ctx.restore()
   if (result === 'coal') {
     ctx.fillStyle = '#653223'
-    ctx.font = '700 .38px "Pretendard Variable", sans-serif'
+    ctx.font = '.38px Jua'
     ctx.fillText('!?', 1.16, -2.35)
   }
 }

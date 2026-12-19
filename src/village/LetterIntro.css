@@ -5,8 +5,7 @@
   overflow: hidden;
   background: linear-gradient(#121d3d 0%, #433d69 32%, #d88a91 61%, #ffe0af 73%);
   color: #fffbef;
-  font-family: var(--ds-font);
-  font-weight: 700;
+  font-family: Jua, sans-serif;
   text-align: center;
   pointer-events: none;
   --person: min(31vh, 37vw);

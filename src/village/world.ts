@@ -2,7 +2,6 @@ export type Hero = 'sol' | 'jun'
 export type Action =
   | 'train'
   | 'letters'
-  | 'wish'
   | 'inbox'
   | 'wardrobe'
   | 'bunny'
@@ -34,7 +33,6 @@ const people = [
 const places = [
   ...people.map((p) => ({ ...p, w: 0.68, h: 2.04 })),
   { name: 'snowman', x: 4.426, v: 0.278, w: 0.85, h: 1.93 },
-  { name: 'wish', x: -1.522, v: 1.513, w: 1.76, h: 5.62 },
   { name: 'train', x: 3.5, v: 1.78, w: 0.67, h: 3.56 },
   { name: 'inbox', x: 2.13, v: 1.78, w: 0.7, h: 3.56 },
   { name: 'inbox', x: 5.03, v: 1.78, w: 0.86, h: 3.56 },
@@ -182,7 +180,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.fill()
     ctx.stroke()
     ctx.fillStyle = '#fff5d4'
-    ctx.font = '700 24px "Pretendard Variable", sans-serif, sans-serif'
+    ctx.font = '24px Jua, sans-serif'
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'center'
     ctx.fillText('크리스마스역', 0, 2, 131)
@@ -228,7 +226,7 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.fill()
     ctx.stroke()
     ctx.fillStyle = '#fff8de'
-    ctx.font = '700 22px "Pretendard Variable", sans-serif, sans-serif'
+    ctx.font = '22px Jua, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.save()
@@ -545,12 +543,12 @@ export function createWorld(canvas: HTMLCanvasElement, game: Game, fail: () => v
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
     trail(t)
+    picture('near', 0, 0, 24, 10)
     signs.length = 0
     if (!game.paused) {
       signpost(-1)
       signpost(1)
     }
-    picture('near', 0, 0, 24, 10)
     for (const a of [-5.491, 5.491]) pool(a, 0.08, 1.06, '#ffb04a65')
     for (const p of people) {
       const beat = (t + p.x + 12) % 6

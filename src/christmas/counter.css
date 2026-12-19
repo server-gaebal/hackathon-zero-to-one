@@ -1,5 +1,7 @@
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
 .world.at-counter {
+  --ds-font: 'Pretendard Variable', Pretendard, 'IBM Plex Sans KR', sans-serif;
   --paper: #fffaf0;
   --ink: #432b26;
   --muted: #775d50;

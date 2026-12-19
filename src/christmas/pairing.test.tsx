@@ -25,14 +25,15 @@ function account(id: string) {
   session.mockResolvedValue({ data: { session: { user: { id }, access_token: 'session' } } })
 }
 
-it('keeps the independent card and closes memory participation without a schedule', async () => {
+it('keeps letter recovery available without a schedule and offers no wish card', async () => {
   user.mockResolvedValue(null)
   rpc.mockResolvedValue({ data: { state: 'disabled' } })
   render(<Christmas />)
   await screen.findByText('지금은 기억 접수 기간이 아니에요.')
   expect(screen.queryByRole('group', { name: '데모 참여자' })).toBeNull()
   expect(screen.getByText('기억 남기기')).toBeDisabled()
-  expect(screen.getByText('소원 카드 만들기')).toBeEnabled()
+  expect(screen.getByText('Google로 내 편지 찾기')).toBeEnabled()
+  expect(screen.queryByText('소원 카드 만들기')).toBeNull()
 })
 
 it('rechecks during collection and requires a confirmed match and both choices before chat', async () => {
@@ -51,6 +52,8 @@ it('rechecks during collection and requires a confirmed match and both choices b
     : { setHeader: () => ({ data: { room: 'room', ...rooms.shift() } }) })
   render(<Christmas />)
   await screen.findByText('김** · 이**')
+  expect(screen.queryByText('소원 카드 만들기')).toBeNull()
+  expect(screen.getByText('공용 링크 복사')).toBeEnabled()
   expect(eq).toHaveBeenCalledWith('owner_id', owner)
   expect(screen.getByRole('alert')).toHaveTextContent('매칭 여부를 확인하지 못했어요.')
   expect(screen.queryByText('현재 매칭된 편지가 없어요.')).toBeNull()

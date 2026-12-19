@@ -183,13 +183,6 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       setError('')
     } catch { setError(t('이 브라우저에 저장할 수 없어요.', 'Cannot save in this browser.', '保存できません。')) }
   }
-  function removeDraft() {
-    try {
-      localStorage.removeItem(draftKey)
-      setLocal(undefined)
-      setStored(false)
-    } catch { setError(t('삭제하지 못했어요.', 'Could not delete.', '削除できません。')) }
-  }
   const [data, setData] = useState(() => draft())
   const [step, setStep] = useState(0)
   const [beforeEdit, setBeforeEdit] = useState<typeof data>()
@@ -310,7 +303,6 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       </div>)}</div>
       {local && !beforeEdit && !listening && <div className="actions">
         <button type="button" onClick={() => patch(local)}>{t('저장한 답변 불러오기', 'Load saved answers', '保存した回答を読み込む')}</button>
-        <button type="button" onClick={removeDraft}>{t('저장한 답변 삭제', 'Delete saved answers', '保存した回答を削除')}</button>
       </div>}
       {saved && !local && !beforeEdit && !listening && <button type="button" onClick={() => patch(saved)}>
         {t('이 기기의 X 기억 불러오기', 'Import local X memories', 'この端末の記憶を読み込む')}
@@ -400,9 +392,9 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
           : <p>{t('편지함은 첫 봉인부터 30일 동안 보관해요. 매시간 만료된 데이터를 삭제해요.',
             'We keep your mailbox for 30 days after you seal your first letter. We delete expired records hourly.',
             '最初の手紙に封をした日から30日間、郵便箱を保管します。期限切れのデータは毎時削除します。')}</p>}
-        <p>{t('동의를 거부할 수 있어요. 이 경우 봉인과 매칭은 할 수 없지만 소원 카드는 만들 수 있어요. 대화 여부는 매칭 후 따로 선택해요.',
-            'You can decline and still make a wish card. Sealing and matching require consent. You decide whether to chat after a match.',
-            '同意しなくても願い事カードは作れます。封をして照合するには同意が必要です。チャットするかはマッチ後に改めて選べます。')}</p>
+        <p>{t('동의를 거부할 수 있어요. 동의하지 않으면 편지를 봉인하거나 매칭에 참여할 수 없어요. 대화 여부는 매칭 후 따로 선택해요.',
+            'You can decline. Sealing and matching require consent. You decide whether to chat after a match.',
+            '同意を拒否できます。同意しない場合、手紙に封をしたりマッチングに参加したりすることはできません。チャットするかはマッチ後に改めて選べます。')}</p>
         <div>
           <a href={'/privacy.html' + languageQuery} target="_blank" rel="noopener noreferrer">{t('개인정보 처리방침', 'Privacy Policy', 'プライバシーポリシー')}</a>
           {' · '}

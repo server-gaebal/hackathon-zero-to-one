@@ -181,7 +181,7 @@ export function createParty(place: Place) {
         ctx.save()
         ctx.translate(x, y - 2.63 * unit)
         const size = Math.max(unit * 0.206, 13)
-        ctx.font = '700 ' + size + 'px "Pretendard Variable", sans-serif'
+        ctx.font = size + 'px Jua'
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillStyle = '#155a4c'

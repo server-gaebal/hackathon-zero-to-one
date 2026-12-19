@@ -1,3 +1,14 @@
+@font-face {
+  font-family: Jua;
+  src: url('/village/jua-korean-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Jua;
+  src: url('/village/jua-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF;
+  font-display: swap;
+}
 .village,
 .village * {
   box-sizing: border-box;
@@ -12,7 +23,7 @@
   background: #b5c5e0;
   color: var(--ink);
   font:
-    700 20px var(--ds-font);
+    20px Jua, sans-serif;
   user-select: none;
   overflow: hidden;
   --edge: clamp(20px, 3.1vw, 60px);
@@ -169,8 +180,7 @@
   top: var(--edge);
   gap: 14px;
 }
-.village .v-round,
-.village .v-bag {
+.village .v-round {
   background: linear-gradient(#fffce9, #fff0ce);
   border: 3px solid #fffdf0;
   box-shadow:
@@ -186,8 +196,7 @@
   overflow: hidden;
   position: relative;
 }
-.v-round svg,
-.v-bag svg {
+.v-round svg {
   stroke-width: 2.6;
   width: 48%;
   height: 48%;
@@ -242,28 +251,6 @@
   height: 1.49em;
   width: 1.64em;
   filter: drop-shadow(0 3px 1px #692f2145);
-}
-.village .v-bag {
-  right: var(--edge);
-  bottom: 6.5%;
-  border-radius: 2em;
-  padding: 0.65em 1em;
-  font-size: 22px;
-}
-.v-bag svg {
-  width: 1.17em;
-  height: 1.17em;
-  color: #a5412d;
-}
-.v-bag i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #e04936;
-  position: absolute;
-  right: 2px;
-  top: 0;
-  border: 2px solid white;
 }
 .v-clock {
   bottom: 5.5%;
@@ -385,7 +372,7 @@
 }
 .v-sheet .v-note {
   font:
-    600 15px/1.6 var(--ds-font);
+    600 15px/1.6 system-ui, sans-serif;
   color: #795538;
   margin: 20px 0 0;
 }
@@ -409,11 +396,6 @@
 .v-sheet textarea {
   height: min(25vh, 175px);
   resize: none;
-}
-.v-sheet canvas {
-  width: 100%;
-  border-radius: 16px;
-  margin-bottom: 13px;
 }
 .v-letter {
   text-align: left;
@@ -500,12 +482,6 @@
   .v-clock svg {
     width: 16px;
   }
-  .village .v-bag {
-    bottom: 16%;
-    font-size: 16px;
-    border-width: 2px;
-    padding: 0.72em 0.85em;
-  }
   .v-sheet article {
     padding: 26px 17px 20px;
     font-size: 18px;
@@ -533,7 +509,6 @@
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
-  .village .v-bag,
   .v-clock {
     bottom: 5%;
     font-size: 16px;
@@ -753,4 +728,35 @@ dialog * {
 dialog::-webkit-scrollbar,
 dialog *::-webkit-scrollbar {
   display: none;
+}
+
+.mailbox-letter {
+  padding: 18px 12px 4px;
+  margin: 12px 0;
+  border: 1px solid #e9d7c0;
+  border-radius: 20px;
+  background: #fffdf5;
+}
+.mailbox-letter .v-back { color: #9c3429; }
+
+.village .v-round.v-frequency {
+  aspect-ratio: auto;
+  border-radius: 40px;
+  padding: 0 15px;
+  gap: 7px;
+  font-size: 19px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.v-frequency small { display: block; font-size: .76em; margin-top: 2px; }
+.v-frequency svg { width: 1.15em; height: 1.15em; }
+.village .v-frequency[aria-pressed="true"] {
+  background: #1d604d;
+  color: #fff6d9;
+}
+@media (max-width: 760px), (max-height: 620px) {
+  .village .v-round.v-frequency { padding: 0 9px; gap: 4px; font-size: 14px; }
+}
+@media (max-width: 365px) {
+  .v-frequency svg { display: none; }
 }
