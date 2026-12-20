@@ -40,14 +40,14 @@ import {
 import { hit, load, paint } from './paint'
 import './maker.css'
 
-function initial() {
+function initial(key: string, seed?: Plan) {
   try {
-    const raw = localStorage.getItem(storageKey)
+    const raw = localStorage.getItem(key)
     if (raw) return parsePlan(raw)
   } catch {
     /* Storage may be unavailable. */
   }
-  return sample()
+  return seed ?? sample()
 }
 function download(blob: Blob, filename: string) {
   const a = document.createElement('a')
@@ -64,8 +64,8 @@ const tools = [
   ['pin', '메모', MapPin],
 ] as const
 
-export function Maker() {
-  const [plan, set] = useState(initial)
+export function Maker({ seed, draftKey = storageKey }: { seed?: Plan; draftKey?: string } = {}) {
+  const [plan, set] = useState(() => initial(draftKey, seed))
   const [tool, choose] = useState<Tool>('move')
   const [selected, select] = useState(-1)
   const [grid, toggle] = useState(false)
@@ -114,12 +114,12 @@ export function Maker() {
   useEffect(() => {
     if (gesture.current) return
     try {
-      localStorage.setItem(storageKey, JSON.stringify(plan))
+      localStorage.setItem(draftKey, JSON.stringify(plan))
       save(true)
     } catch {
       save(false)
     }
-  }, [plan, history])
+  }, [plan, history, draftKey])
   useEffect(() => {
     if (!message) return
     const id = setTimeout(() => notify(''), 3500)
@@ -262,7 +262,9 @@ export function Maker() {
       line += char
     }
     ctx.fillText(line, 44, height + 99 + row * 31)
-    node.toBlob((blob) => (blob ? download(blob, name + '.png') : notify('이미지를 만들지 못했어요.')))
+    node.toBlob((blob) =>
+      blob ? download(blob, name + '.png') : notify('이미지를 만들지 못했어요.'),
+    )
   }
   const hint =
     tool === 'move'
@@ -354,7 +356,12 @@ export function Maker() {
                 {text}
               </button>
             ))}
-            <button aria-label="격자" title="격자" aria-pressed={grid} onClick={() => toggle(!grid)}>
+            <button
+              aria-label="격자"
+              title="격자"
+              aria-pressed={grid}
+              onClick={() => toggle(!grid)}
+            >
               <Grid3X3 />
             </button>
             <button
@@ -440,7 +447,9 @@ export function Maker() {
               <button
                 aria-label="복제"
                 title="복제"
-                onClick={() => add({ ...current, x: current.x + (current.x > width - 100 ? -96 : 96) })}
+                onClick={() =>
+                  add({ ...current, x: current.x + (current.x > width - 100 ? -96 : 96) })
+                }
               >
                 <Copy />
               </button>

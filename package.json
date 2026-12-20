@@ -17,6 +17,7 @@
     "db:push:dry": "supabase db push --dry-run",
     "db:push": "supabase db push",
     "db:types": "supabase gen types --lang typescript --linked --schema public > src/types/database.types.ts",
+    "maker": "node scripts/village/maker.mjs",
     "letter": "node scripts/letter.mjs",
     "places:model": "node scripts/places/model.mjs",
     "places:catalog": "node scripts/places/catalog.mjs"

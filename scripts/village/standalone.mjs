@@ -1,9 +1,21 @@
 // From the repository root: node scripts/village/standalone.mjs path/to/file.html
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { build } from 'vite'
+import { build, runnerImport } from 'vite'
+import { randomUUID } from 'node:crypto'
 
 const maker = process.argv.includes('--maker')
 const destination = process.argv[2]
+const seedIndex = process.argv.indexOf('--seed')
+let props = ''
+if (maker && seedIndex !== -1) {
+  const {
+    module: { parsePlan },
+  } = await runnerImport('./src/maker/plan.ts', { configFile: false })
+  const plan = parsePlan(readFileSync(process.argv[seedIndex + 1], 'utf8'))
+  // Keep labels and notes out of the generated JavaScript source.
+  const encoded = Buffer.from(JSON.stringify(plan)).toString('base64')
+  props = `seed={JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("${encoded}"), c => c.charCodeAt(0))))} draftKey="winter.preview.${randomUUID()}"`
+}
 if (!destination?.endsWith('.html')) throw Error('Pass the name of an HTML output file.')
 const data = (file, type) =>
   'data:' + type + ';base64,' + readFileSync('public/' + file).toString('base64')
@@ -33,7 +45,7 @@ const { output } = await build({
         import {createRoot} from 'react-dom/client'
         import {Maker} from './maker/Maker'
         import './village/village.css'
-        createRoot(document.getElementById('root')).render(<Maker/>)
+        createRoot(document.getElementById('root')).render(<Maker ${props}/>)
       `
             : `
         import {createRoot} from 'react-dom/client'
@@ -61,4 +73,4 @@ const html = `<!doctype html>
 <body><div id="root"></div>
 <script type="module">globalThis.villageImages=${JSON.stringify(photos)};globalThis.villageFilm='${maker ? '' : data('village/first-snow.mp4', 'video/mp4')}';\n${js}</script>
 </body></html>`
-writeFileSync(destination, html)
+writeFileSync(destination, html, { flag: props ? 'wx' : 'w' })

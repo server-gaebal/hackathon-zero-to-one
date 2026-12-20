@@ -75,39 +75,17 @@ def garland(x,y,z,w,n):
         a,b,c=path(i/(n+1))
         dot(['glow','trim','gold'][i%3],a,b,c-.046,.062)
 
-cherry_script=Path(__file__).with_name('cherry.py')
-exec(compile(cherry_script.read_text(),str(cherry_script),'exec'))
+for script_name in ('tree_geometry.py','cherry.py','trees.py','craft.py'):
+    tree_script=Path(__file__).with_name(script_name)
+    exec(compile(tree_script.read_text(),str(tree_script),'exec'))
 
 def season_tree(big):
     if season=='spring':
-        return cherry(big)
-    if season=='winter':
-        if big: spruce()
-        else: pine(0,0,1.5)
-        for i in range(3):
-            a=tau*i/3
-            shape('snow',(.29*cos(a),.29*sin(a),.06),(.46,.39,.1))
-        if big:
-            cord([(.87*(1-.65*i/96)*cos(i*.21),.87*(1-.65*i/96)*sin(i*.21),.51+i*.023) for i in range(97)],'gold',.021)
-            for j in range(5):
-                a=tau*j/5
-                shape('gold',(.13*sin(a),0,3.15+.13*cos(a)),(.083,.073,.2),rot=(0,a,0))
-        return
-    disc('wood',0,0,1,.19,1)
-    for i in range(7):
-        a=tau*i/7
-        cord([(0,0,.62),(.36*cos(a),.36*sin(a),1.17),(.67*cos(a),.67*sin(a),1.58)],'wood',.083)
-        k=['shade','canopy','canopy','lime'][i%4]
-        dot(k,.61*cos(a),.61*sin(a),1.74+.16*sin(4*a),.61)
-        dot('canopy',.41*cos(a+.38),.41*sin(a+.38),2.25,.65)
-        shape('lime',(.32*cos(a),.32*sin(a),.12),(.3,.21,.16))
-    dot('canopy',0,0,2.65,.58)
-    for i in range(12):
-        a=i*2.4
-        r=1.17-i*.026
-        if big:flower(r*cos(a),r*sin(a),1.58+.097*i,.112)
-        else:dot('accent',r*cos(a),r*sin(a),1.68+.086*i,.094)
-    if big:garland(0,-1.04,2.12,1.01,9)
+        cherry(big)
+    elif season=='winter':
+        norway_spruce(big)
+    else:
+        broadleaf(season,big)
 
 def mascot():
     if season=='winter':
@@ -233,7 +211,7 @@ def output(name,model):
     # Keep the render setup and the editable mesh scene together.
     def detailed():
         model()
-        if name in ('spring-pine','spring-spruce'):return
+        if name.endswith(('-pine','-spruce')):return
         add_details(name.split('-')[-1])
     render_piece(name,detailed,args.resolution)
     if args.originals:
@@ -385,8 +363,7 @@ def festival():
                 shape('snow',(x+.126*d,-.2,1.64),(.098,.087,.26),rot=(0,d*.16,0))
                 dot('coal',x+.115*d,-.478,1.235,.036)
     elif event=='christmas':
-        spruce()
-        star(0,0,3.26,.31,'gold')
+        norway_spruce(True,stand=True)
         for j in [-1,0,1]:
             box('trim',j*.556,-.644,.624,.234,.235,.225)
             box('gold',j*.556,-.644,.624,.046,.242,.24)

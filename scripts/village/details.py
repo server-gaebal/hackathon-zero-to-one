@@ -1,6 +1,5 @@
 """Fine modelling pass for themes.py. Coordinates are local to each prop."""
 from mathutils import Euler
-import random
 import bmesh
 
 # Combine small, repeated details by material, keeping the large parts editable.
@@ -43,54 +42,6 @@ def bloom(t,p,r,k='petal',tilt=.5):
         d=axis @ Vector((cos(a)*r,0,sin(a)*r))
         t.bead(k,origin+d,(.88*r,.48*r,.83*r),(-tilt,.2,a))
     t.bead('gold',origin+axis @ Vector((0,-.52*r,0)),r*.64)
-
-def grove(t,big):
-    rng=random.Random(172 if big else 71)
-    if season=='winter':
-        # Curved bough tips, snow shelves and glints between the branches.
-        for layer in range(3):
-            radius=.82-.163*layer
-            n=16-layer*3
-            for j in range(n):
-                a=tau*(j+.27*layer)/n
-                z=.43+layer*.6+.057*sin(3*a)
-                for i,(k,dr,dz) in enumerate([('pine',0,0),('leaf',-.035,.072),('snow',-.07,.15)]):
-                    t.bead(k,((radius+dr)*cos(a),(radius+dr)*sin(a),z+dz),(.255,.175,.108),(.03,.42,a))
-                if j%2==0:
-                    t.bead('glow' if big else 'gold',((radius+.099)*cos(a),(radius+.099)*sin(a),z-.052),.048)
-        return
-    # Small leaf sprays follow the exposed surface of each crown, not the trunk.
-    clusters=[]
-    for j in range(7):
-        a=tau*j/7
-        clusters.extend([(.61*cos(a),.61*sin(a),1.74+.16*sin(4*a),.61),
-                         (.41*cos(a+.38),.41*sin(a+.38),2.25,.65)])
-    clusters.append((0,0,2.65,.58))
-    shades={'summer':['canopy','lime','canopy','shade'],
-            'autumn':['petal','canopy','lime','accent']}[season]
-    for j,(x,y,z,r) in enumerate(clusters):
-        for m in range(33):
-            h=1-(m+.5)*2/33
-            a=m*2.39996+j*.61
-            d=math.sqrt(1-h*h)
-            v=Vector((cos(a)*d,sin(a)*d,h))
-            p=Vector((x,y,z))+v*(r*.938)
-            if any((p-Vector((cx,cy,cz))).length<cr*.92 for cx,cy,cz,cr in clusters):continue
-            k=rng.choice(shades)
-            size=rng.uniform(.11,.209)
-            t.bead(k,p,(size,size*.86,size*.78),(.3,a,h))
-            for side in [-1,1]:
-                tip=p+v*size*.69+Vector((-.057*side*sin(a),.057*side*cos(a),.02))
-                t.bead(rng.choice(shades),tip,(size*.84,size*.39,.054),(.19,-.55,a+side*.7))
-            if (m+j)%4==0 and v.y<.25:
-                t.bead('accent' if season=='summer' else 'gold',p+v*size,.078)
-    for i in range(11):
-        a=tau*i/11
-        t.bead('roof',(.29*cos(a),.29*sin(a),.167),(.25,.051,.073),(.12,.5,a))
-        if i%2:bloom(t,(.51*cos(a),.51*sin(a),.26),.066)
-    for i in range(7):
-        a=i*tau/7
-        cord([(.184*cos(a+.21*j),.184*sin(a+.21*j),.19+.18*j) for j in range(6)],'oak',.014)
 
 def chalet(t):
     # Staggered shingle courses, ridge caps and a carved front verge.
@@ -170,14 +121,17 @@ def furnishings(t,name):
             box('oak',x,-.978,1.56,.024,.032,.261)
             box('oak',x,-.978,1.56,.184,.032,.022)
     elif name=='xpost':
-        for obj in s.objects:
+        # Match the barrel vault of the letterbox.
+        for obj in list(s.objects):
             if obj.type=='MESH' and obj.location.z>2.85 and obj.scale.x>1:
-                obj.location.x=0
-                obj.scale=(1.12,.85,.243)
-                obj.location.z=2.96
-        for j in range(11):
-            x=(j-5)*.176
-            t.bead('snow' if season=='winter' else 'petal',(x,-.634,2.968-.16*x*x),(.137,.133,.105))
+                bpy.data.objects.remove(obj,do_unlink=True)
+        for j in range(-8,9):
+            a=j*.159
+            box('snow' if season=='winter' else 'roof',1.135*sin(a),0,1.9+1.135*cos(a),
+                .104,.774,.058,a,.024)
+            t.bead('gold',(1.149*sin(a),-.789,1.9+1.149*cos(a)),.042)
+        for y in (-.701,0,.701):
+            cord([(1.197*sin(i*.04),y,1.9+1.197*cos(i*.04)) for i in range(-33,34)],'gold',.027)
         for j in range(7):
             t.bead('gold',(-.63+.21*j,-.91,2.611),.03)
         for k in range(23):
@@ -298,10 +252,10 @@ def furnishings(t,name):
 
 def add_details(name):
     t=Trim()
-    if name in ('pine','spruce'):grove(t,name=='spruce')
-    elif name=='cabin':chalet(t)
+    if name=='cabin':chalet(t)
     elif name in ('arch','festival'):occasion(t,name)
     else:furnishings(t,name)
+    artisan(t,name)
     t.finish()
 
 def occasion(t,name):
@@ -393,8 +347,6 @@ def occasion(t,name):
                 t.bead('gold',(r*cos(a),r*sin(a),.531+layer*.54),.036)
         for x in [-.32,0,.32]:
             cord([(x+.049*cos(.56*j),.049*sin(.56*j),1.58+.015*j) for j in range(33)],'petal',.012)
-    elif event=='christmas':
-        grove_snow(t)
     elif event=='newyear':
         for j in [-1,0,1]:
             x=.69*j
@@ -419,14 +371,3 @@ def occasion(t,name):
             a=tau*j/24
             t.bead('snow',(.62*cos(a),.62*sin(a),1.291),.06)
             t.bead('snow',(.837*cos(a),.837*sin(a),.518),.041)
-
-def grove_snow(t):
-    for i in range(62):
-        a=.31*i
-        r=.886-.011*i
-        t.bead('gold' if i%3 else 'glow',(r*cos(a),r*sin(a),.64+.035*i),.053)
-    for k in range(3):
-        for j in range(14):
-            a=tau*j/14
-            r=.728-.154*k
-            t.bead('snow',(r*cos(a),r*sin(a),.596+.606*k),(.204,.156,.081),(0,.414,a))

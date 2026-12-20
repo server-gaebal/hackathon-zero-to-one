@@ -25,8 +25,15 @@ export function sorted(plan: Plan) {
       return depth(a) - depth(b)
     })
 }
-function isCherry(plan: Plan, kind: Item['kind']) {
-  return plan.season === 'spring' && (kind === 'pine' || kind === 'spruce')
+// Coordinates are relative to the sprite's ground anchor, including transparent margins.
+const treeProfiles = {
+  spring: { offset: 0.08, base: 0.32, top: 0.8, spread: 0.45 },
+  summer: { offset: 0.1, base: 0.33, top: 0.81, spread: 0.36 },
+  autumn: { offset: 0.09, base: 0.24, top: 0.73, spread: 0.46 },
+  winter: { offset: 0.01, base: 0.09, top: 0.91, spread: 0.31 },
+}
+function treeProfile(plan: Plan, kind: Item['kind']) {
+  return kind === 'pine' || kind === 'spruce' ? treeProfiles[plan.season] : undefined
 }
 export function hit(plan: Plan, p: Point) {
   return (
@@ -43,12 +50,18 @@ export function hit(plan: Plan, p: Point) {
         )
           return true
         if (kind === 'pin') return dx < 34 && Math.abs(dy) < 40
-        if (isCherry(plan, kind)) {
-          // Keep the space below the spreading branches free for nearby props.
+        const tree = treeProfile(plan, kind)
+        if (tree) {
           const h = dy / size
-          return h >= -0.02 && h <= 0.8 && dx < size * (h < 0.32 ? 0.12 : h > 0.67 ? 0.26 : 0.45)
+          if (h < -0.02 || h > tree.top) return false
+          if (h < tree.base) return dx < size * 0.12
+          const halfWidth =
+            plan.season === 'winter'
+              ? Math.max(0.07, tree.spread - 0.33 * (h - tree.base))
+              : tree.spread * (h > tree.top - 0.13 ? 0.61 : 1)
+          return dx < size * halfWidth
         }
-        const narrow = ['lamp', 'pine', 'spruce', 'lantern'].includes(kind)
+        const narrow = ['lamp', 'lantern'].includes(kind)
         const low = ['bench', 'rink', 'fence', 'sled'].includes(kind)
         return dx < size * (narrow ? 0.28 : 0.46) && dy >= -8 && dy <= size * (low ? 0.61 : 1)
       }) ?? -1
@@ -81,7 +94,7 @@ function stamp(c: Brush, i: Item, selected: boolean, plan: Plan) {
   const s = i.size
   if (i.kind !== 'pin') {
     const img = cache.get(source(i.kind, plan))
-    const cherry = isCherry(plan, i.kind)
+    const tree = treeProfile(plan, i.kind)
     c.save()
     if (i.flip) c.scale(-1, 1)
     c.fillStyle = '#45568433'
@@ -89,14 +102,14 @@ function stamp(c: Brush, i: Item, selected: boolean, plan: Plan) {
     c.ellipse(
       0,
       -s * 0.088,
-      s * (cherry ? 0.16 : ['lamp', 'pine', 'spruce'].includes(i.kind) ? 0.19 : 0.37),
+      s * (tree ? (plan.season === 'winter' ? 0.22 : 0.16) : i.kind === 'lamp' ? 0.19 : 0.37),
       s * 0.074,
       0,
       0,
       Math.PI * 2,
     )
     c.fill()
-    if (img) c.drawImage(img, -s / 2, cherry ? -s * 0.92 : -s, s, s)
+    if (img) c.drawImage(img, -s / 2, -s * (1 - (tree?.offset ?? 0)), s, s)
     c.restore()
   } else {
     c.fillStyle = '#dc4b37'

@@ -27,8 +27,8 @@ export const pieces = {
   camp: '모닥불',
   snow: '눈사람',
   rink: '빙판',
-  pine: '눈나무',
-  spruce: '트리',
+  pine: '눈 덮인 가문비',
+  spruce: '전구 가문비',
   lamp: '가로등',
   bench: '벤치',
   fence: '울타리',
@@ -74,7 +74,7 @@ export function pieceName(k: Piece, season: Season) {
   if (k === 'snow') return { spring: '토끼', summer: '곰', autumn: '여우' }[season]
   if (k === 'pine' || k === 'spruce')
     return (
-      { spring: '벚나무', summer: '녹음수', autumn: '단풍나무' }[season] +
+      { spring: '벚나무', summer: '느티나무', autumn: '단풍나무' }[season] +
       (k === 'spruce' ? ' 장식' : '')
     )
   if (k === 'rink') return '연못'

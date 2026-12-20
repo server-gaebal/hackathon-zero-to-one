@@ -65,3 +65,19 @@ it('selects spreading cherry branches but leaves empty space beside the trunk fr
     expect(hit({ ...alone, season: 'winter' }, { x, y: tree.y - 0.48 * tree.size })).toBe(-1)
   }
 })
+
+it('keeps the lower clearance and the distinct canopy widths of seasonal trees', () => {
+  const plan = sample()
+  for (const kind of ['pine', 'spruce'] as const) {
+    const tree = { ...plan.items[0], kind, x: 300, y: 300, size: 200 }
+    const pick = (season: Plan['season'], dx: number, h: number) =>
+      hit({ ...plan, season, items: [tree] }, { x: 300 + dx, y: 300 - h })
+    expect(pick('summer', 65, 105)).toBe(0)
+    expect(pick('summer', 65, 38)).toBe(-1)
+    expect(pick('autumn', 85, 73)).toBe(0)
+    expect(pick('autumn', 85, 30)).toBe(-1)
+    expect(pick('winter', 50, 39)).toBe(0)
+    expect(pick('winter', 50, 136)).toBe(-1)
+    expect(pick('winter', 4, 164)).toBe(0)
+  }
+})
