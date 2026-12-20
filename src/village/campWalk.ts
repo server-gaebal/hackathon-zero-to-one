@@ -1,4 +1,4 @@
-import type { SnowGame } from './snow'
+import { fieldFront, type SnowGame } from './snow'
 import { art, type Hero } from './world'
 import { avatar, createParty } from './party'
 const keys: Record<string, number[]> = {
@@ -24,7 +24,7 @@ export function campWalk(
 ) {
   const prop = {
     garden: { name: 'lantern', x: 1.65, y: 0.5, size: 1.65, width: 0.32, height: 0.48 },
-    snow: { name: 'sled', x: 2.08, y: 0.47, size: 1.95, width: 0.46, height: 0.33 },
+    snow: { name: 'sled', x: -2.16, y: 0.53, size: 1.8, width: 0.46, height: 0.33 },
     camp: { name: 'cocoa', x: first === 'jun' ? -2.06 : 2.06, y: 0.28, size: 1.3, width: 0.45, height: 0.48 },
     xpost: null,
   }[place]
@@ -84,7 +84,7 @@ export function campWalk(
     const a = (e.clientX * k - canvas.width / 2) / scale + offset,
       b = center - (e.clientY * k - canvas.height / 2) / scale
     if (e.type === 'pointerdown') {
-      if (prop && sprite?.naturalWidth && onProp &&
+      if ((!scene || scene.phase === 'idle') && prop && sprite?.naturalWidth && onProp &&
           Math.abs(a - prop.x) < prop.size * prop.width &&
           Math.abs(b - prop.y) < prop.size * prop.height) {
         clear()
@@ -174,9 +174,13 @@ export function campWalk(
         a *= 1.74 / (r || 1)
         b *= 1.74 / (r || 1)
       }
-      const edge = scene ? 6.6 : 5.96
+      const camp = place === 'camp'
+      const edge = scene ? 7.9 : camp ? 6.35 : 5.96
       a = Math.max(-edge, Math.min(edge, a))
-      b = Math.max(scene ? -1.15 : -1.82, Math.min(1.25, b))
+      // The tree line curves inward at the two ends of the clearing.
+      const front = scene ? fieldFront(a)
+        : camp ? -2.25 + Math.max(0, Math.abs(a) - 2.5) * 0.42 : -1.82
+      b = Math.max(front, Math.min(scene || camp ? 1.45 : 1.25, b))
       let sidestep = false
       if (scene) {
         if (active() && scene.phase === 'lifting' && scene.target) {
@@ -195,7 +199,7 @@ export function campWalk(
           sidestep = false
         }
       }
-      if (!scene && a <= -5.95) location.hash = exit
+      if (!scene && a <= -edge + 0.01) location.hash = exit
       const distance = Math.hypot(a - x, (b - v) * 1.9)
       const moving = distance > 0.001
       if (!moving || d < 0.05) goal = null
@@ -227,7 +231,7 @@ export function campWalk(
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit
           const Y = (n: number) => canvas.height / 2 + (mid - n) * unit
           ctx.save()
-          if (prop && sprite?.naturalWidth) {
+          if (prop && sprite?.naturalWidth && (!scene || scene.phase === 'idle')) {
             const size = prop.size * unit
             const left = X(prop.x), top = Y(prop.y)
             ctx.fillStyle = 'rgba(38, 27, 80, 0.22)'

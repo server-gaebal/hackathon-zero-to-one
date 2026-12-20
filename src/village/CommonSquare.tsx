@@ -6,10 +6,11 @@ import { createParty } from './party'
 import { art, type Hero } from './world'
 
 type Point = { x: number; v: number }
-const boundary = 7.45
+const boundary = 7.95
+const frontEdge = -3.55
 const gates = [
-  { x: -6.27, label: '← 크리스마스역', route: 'post' },
-  { x: 6.27, label: '모닥불 →', route: 'camp' },
+  { x: -6.78, label: '← 크리스마스역', route: 'post' },
+  { x: 6.78, label: '모닥불 →', route: 'camp' },
 ]
 const residents = [
   { id: 'deer', x: -2.78, v: 0.5, lines: ['안녕! 광장에 잘 왔어.', '분수를 눌러서 소원을 빌어 봐!'] },
@@ -129,7 +130,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: {
       node.width = width * dpr
       node.height = height * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      unit = Math.max(width / 23.8, height / 15.9, Math.min(height / 10.6, width / 7))
+      unit = Math.max(width / 23.8, height / 15.9, Math.min(height / 12.5, width / 8.2))
     }
     const X = (x: number) => width / 2 + unit * (x - midX)
     const Y = (v: number) => height / 2 - unit * (v - midV)
@@ -243,7 +244,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: {
         if (e.type === 'pointerup' && drag && !drag.active) {
           if (sign) return leave(sign.route)
           if (index >= 0 || fountain) interact(index)
-          else target = { x: clamp(x, -boundary, boundary), v: clamp(v, -2.69, 2.41) }
+          else target = { x: clamp(x, -boundary, boundary), v: clamp(v, frontEdge, 2.41) }
         }
         drag = null
       }
@@ -276,7 +277,7 @@ export function CommonSquare({ hero, paused, onAd, onStories }: {
       let x = clamp(player.x + (dx * delta) / distance, -boundary, boundary)
       if (Math.abs(x) >= boundary - 0.05) return leave(x < 0 ? 'post' : 'camp')
       const across = Math.abs(x)
-      const front = -2.69 + clamp((across - 2.6) * 0.7, 0, 1) * 1.34
+      const front = frontEdge + clamp((across - 2.3) * 0.52, 0, 1) * 2.05
       // Leave space for the circular fountain and the two benches.
       const back =
         across < 2.24

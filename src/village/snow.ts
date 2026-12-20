@@ -19,6 +19,10 @@ function ahead(player: Point, heading: number, reach: number) {
   }
 }
 
+export function fieldFront(x: number) {
+  return -2.45 + Math.max(0, Math.abs(x) - 4) * 0.47
+}
+
 export class SnowGame {
   phase: 'idle' | 'rolling' | 'ready' | 'lifting' = 'idle'
   growth = 0
@@ -75,7 +79,9 @@ export class SnowGame {
         range = d
       }
     }
-    this.blocked = !this.target && this.piles.some(p => distance(p, this.placement) < 2.2)
+    const { x, v } = this.placement
+    this.blocked = !this.target && (Math.abs(x) > 8 || v < fieldFront(x) || v > 1.65 ||
+      this.piles.some(p => distance(p, this.placement) < 2.2))
   }
 
   roll(player: Walker) {

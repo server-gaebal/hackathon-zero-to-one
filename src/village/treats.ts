@@ -59,3 +59,17 @@ export function giftHash(letter: Letter) {
   if (!letter.gift) return ''
   return '#' + new URLSearchParams({ gift: letter.gift, kind: letter.kind, message: letter.message })
 }
+
+// Each ticket narrows the highlighted band. Free roasting keeps its own leaderboard.
+export const orders = [
+  { id: 'soft', from: 1.2, to: golden, label: '말랑' },
+  { id: 'cocoa', from: endPerfect, to: burnt, label: '초코' },
+  { id: 'gold', from: 3.14, to: 3.46, label: '황금' },
+] as const
+
+export function serveOrder(index: number, seconds: number) {
+  const ticket = orders[index]
+  const hit = seconds >= ticket.from && seconds < ticket.to
+  const feedback = hit ? '주문 성공' : seconds < ticket.from ? '조금 더 구워 봐' : '더 일찍 꺼내 봐'
+  return { hit, feedback }
+}

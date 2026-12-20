@@ -2,7 +2,7 @@
   inset: 0;
   margin: auto;
   max-height: 94dvh;
-  width: min(510px, 95vw);
+  width: min(680px, 96vw);
 }
 .village .snow-game article {
   padding: 20px 22px 14px;
@@ -12,7 +12,7 @@
   font-size: 25px;
 }
 .village .snow-game canvas {
-  width: min(100%, 78dvh);
+  width: min(100%, 75dvh);
   height: auto;
   display: block;
   margin: 0 auto 10px;
@@ -22,6 +22,22 @@
   font-size: 16px;
   color: #785438;
 }
+.village .snow-game:has(.snow-done) { width: min(510px, 96vw); }
+.snow-course, .snow-splits {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.snow-course {
+  margin: 0 auto 8px;
+  max-width: 75dvh;
+  color: #23654e;
+  font-size: 17px;
+}
+.snow-course span { padding: 3px 12px; background: #215643; color: white; border-radius: 20px; }
+.snow-splits { justify-content: center; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.snow-splits span { padding: 4px 8px; background: #f2e6cd; border-radius: 12px; font-size: 14px; }
 .snow-wardrobe {
   display: grid;
   gap: 7px;
@@ -189,4 +205,20 @@
   background: #20634c;
   color: white;
   box-shadow: 0 2px 4px #162a1826;
+}
+@media (min-width: 640px) and (max-height: 510px) {
+  .village .snow-game article:not(.snow-done) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 225px;
+    gap: 5px 14px;
+    padding: 14px;
+    align-items: center;
+  }
+  .snow-game article:not(.snow-done) > :not(canvas, .v-close, .snow-course) { grid-column: 2; }
+  .snow-game article:not(.snow-done) .snow-course { grid-column: 1; grid-row: 1; width: 100%; margin: 0; }
+  .snow-game article:not(.snow-done) canvas { grid-column: 1; grid-row: 2 / 10; align-self: start; width: min(100%, 109dvh); }
+  .village .snow-game article:not(.snow-done) :is(h2, .snow-levels, .snow-rank, .v-note, .snow-progress) { margin-block: 0; }
+  .village .snow-game article:not(.snow-done) h2 { font-size: 19px; }
+  .village .snow-game .v-note { font-size: 14px; }
+  .village .snow-levels button { font-size: 14px; height: 31px; }
 }

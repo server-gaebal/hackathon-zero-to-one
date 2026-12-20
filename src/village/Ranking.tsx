@@ -7,7 +7,7 @@ function key(game: Game) {
   // Older snow bests included both field and two-tier runs.
   return 'post.best.' + (game === 'snow' ? 'snow-field' : game)
 }
-function best(game: Game) {
+export function best(game: Game) {
   try {
     const value = localStorage.getItem(key(game))
     if (value !== null && Number.isSafeInteger(Number(value))) return Number(value)

@@ -1,19 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { art } from './world'
-import { Ranking, submit } from './Ranking'
+import { best, Ranking, submit } from './Ranking'
 import { classic, describe, portrait, SnowWardrobe } from './SnowWardrobe'
 import { Camera, RotateCcw, Trophy, X } from 'lucide-react'
 
-const piles = [
-  [90, 240],
-  [180, 120],
-  [320, 100],
-  [475, 125],
-  [540, 245],
-  [460, 340],
-  [300, 365],
-  [160, 340],
-]
+import { courses, perStage, seconds } from './snowCourses'
+
 type Tiers = 2 | 3
 const board = { 2: 'snow2', 3: 'snow3' } as const
 const parts = { 2: ['몸통', '머리'], 3: ['아래 몸통', '가운데 몸통', '머리'] }
@@ -22,6 +14,8 @@ function start(tiers: Tiers = 2) {
     tiers,
     started: 0,
     elapsed: 0,
+    previousBest: best(board[tiers]),
+    splits: [] as number[],
     x: 310,
     y: 240,
     angle: 0,
@@ -111,7 +105,7 @@ function paint(ctx: CanvasRenderingContext2D, game: Snow, artwork: Artwork) {
     }
   }
   if (stage < tiers) {
-    piles.forEach(([px, py], i) => {
+    courses[stage].points.forEach(([px, py], i) => {
       if (!collected.has(i)) {
         shadow(px, py + 19, 33)
         dot(px, py, 23, '#fff2c8')
@@ -175,18 +169,21 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [ranking, show] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const game = useRef(start())
+  const [initial] = useState(() => start())
+  const game = useRef(initial)
   const artwork = useRef<Artwork>({})
   const [outfit, change] = useState(classic)
   const [loaded, setLoaded] = useState('')
   const [failed, setFailed] = useState('')
   const [retry, tryAgain] = useState(0)
+  const clock = useRef<HTMLSpanElement>(null)
   const [count, update] = useState(0)
   const [tiers, setTiers] = useState<Tiers>(2)
-  const done = count === piles.length * tiers
+  const done = count === perStage * tiers
   const src = portrait(outfit, tiers)
   function reset(next: Tiers) {
     game.current = start(next)
+    if (clock.current) clock.current.textContent = seconds(0)
     setTiers(next)
     artwork.current.popo = undefined
     setLoaded('')
@@ -222,6 +219,11 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
     sheet.showModal()
     const node = canvas.current!
     const ctx = node.getContext('2d')!
+    const timer = window.setInterval(() => {
+      const state = game.current
+      if (clock.current && state.started && !state.elapsed)
+        clock.current.textContent = seconds(performance.now() - state.started)
+    }, 80)
     let frame = 0
     const draw = () => {
       frame = 0
@@ -245,14 +247,14 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
       if (state.stage === state.tiers) return
       x = Math.max(25, Math.min(595, x))
       y = Math.max(25, Math.min(395, y))
-      const previous = state.stage * piles.length + state.collected.size
+      const previous = state.stage * perStage + state.collected.size
       const dx = x - state.x,
         dy = y - state.y
       const distance = Math.hypot(dx, dy)
       if (!distance) return
       if (!state.started) state.started = performance.now()
       // Sweep the segment so fast touch gestures do not skip snow.
-      piles.forEach(([px, py], i) => {
+      courses[state.stage].points.forEach(([px, py], i) => {
         const t = Math.max(
           0,
           Math.min(1, ((px - state.x) * dx + (py - state.y) * dy) / (distance * distance)),
@@ -268,10 +270,12 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
       state.x = x
       state.y = y
       state.angle += distance / 50
-      if (state.collected.size === piles.length) {
+      if (state.collected.size === perStage) {
+        const elapsed = Math.max(1, Math.round(performance.now() - state.started))
+        state.splits.push(elapsed - state.splits.reduce((sum, split) => sum + split, 0))
         state.stage++
         if (state.stage === state.tiers) {
-          state.elapsed = Math.max(1, Math.round(performance.now() - state.started))
+          state.elapsed = elapsed
           submit(board[state.tiers], state.elapsed)
           show(false)
           sheet.scrollTop = 0
@@ -281,7 +285,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
         state.x = 310
         state.y = state.stage === 2 ? 90 : 240
       }
-      const total = state.stage * piles.length + state.collected.size
+      const total = state.stage * perStage + state.collected.size
       if (previous !== total) update(total)
       if (!frame) frame = requestAnimationFrame(draw)
     }
@@ -313,6 +317,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
     return () => {
       active = false
       sheet.close()
+      clearInterval(timer)
       cancelAnimationFrame(frame)
       node.removeEventListener('pointerdown', roll)
       node.removeEventListener('pointermove', roll)
@@ -333,11 +338,15 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
                 if (n !== tiers) reset(n)
               }}
             >
-              {n}단 · 눈 {n * piles.length}개
+              {n}단 · 눈 {n * perStage}개
             </button>
           ))}
         </div>
       )}
+      {!done && <div className="snow-course">
+        <strong>{courses[Math.floor(count / perStage)].name}</strong>
+        <span ref={clock}>{seconds(0)}</span>
+      </div>}
       <canvas
         ref={canvas}
         width={1240}
@@ -350,13 +359,19 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
       />
       <div role="status" className="snow-record">
         {done
-          ? '완성 기록 · ' + (game.current.elapsed / 1000).toFixed(3) + '초'
-          : parts[tiers][Math.floor(count / piles.length)] +
+          ? (game.current.previousBest !== null && game.current.elapsed < game.current.previousBest
+            ? '개인 최고 기록 · ' : '완성 기록 · ') + (game.current.elapsed / 1000).toFixed(3) + '초'
+          : parts[tiers][Math.floor(count / perStage)] +
             ' · ' +
-            (count % piles.length) +
+            (count % perStage) +
             ' / ' +
-            piles.length}
+            perStage}
       </div>
+      {game.current.splits.length > 0 && (
+        <div className="snow-splits">
+          {game.current.splits.map((ms, i) => <span key={i}>{parts[tiers][i]} {seconds(ms)}</span>)}
+        </div>
+      )}
       {done ? (
         <>
           <SnowWardrobe outfit={outfit} change={change} />
@@ -387,15 +402,18 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <div className="snow-progress" aria-hidden>
-            {Array.from({ length: piles.length * tiers }, (_, i) => (
+            {Array.from({ length: perStage * tiers }, (_, i) => (
               <i key={i} className={i < count ? 'filled' : ''} />
             ))}
           </div>
           <p className="v-note">
-            손가락이나 마우스로 눈덩이를 굴려 작은 눈을 모두 모아 봐요. 방향키도 쓸 수 있어요.
+            드래그하거나 방향키로 눈 8개를 모으면 다음 코스가 열려요. 첫 이동부터 시간을 재요.
           </p>
         </>
       )}
+      {!done && <button className="v-back snow-rank" onClick={() => reset(tiers)}>
+        <RotateCcw size={16} /> 처음부터 다시
+      </button>}
       <button className="v-back snow-rank" aria-expanded={ranking} onClick={() => show(!ranking)}>
         <Trophy size={16} /> {tiers}단 눈사람 만들기 랭킹
       </button>

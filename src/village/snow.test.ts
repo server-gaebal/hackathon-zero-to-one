@@ -127,3 +127,16 @@ describe('눈동산마을', () => {
     expect(game.canStep(player, { x: -1.1, v: 0 })).toBe(true)
   })
 })
+
+it('keeps new snowmen inside the expanded clearing and allows turning back', () => {
+  const game = new SnowGame()
+  const edge = { ...player, x: 7.8 }
+  game.roll(edge)
+  game.update(3, edge, false)
+  game.stack()
+  expect(game.blocked).toBe(true)
+  expect(game.phase).toBe('ready')
+  game.update(1, { ...edge, heading: Math.PI }, false)
+  game.stack()
+  expect(game.phase).toBe('lifting')
+})

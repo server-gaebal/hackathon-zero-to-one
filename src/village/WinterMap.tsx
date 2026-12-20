@@ -149,7 +149,7 @@ export function WinterMap({
             Math.min(view.height / 10.6, view.width / 8),
           )
         : garden ? Math.max(view.width / 23, view.height / 10.6)
-        : Math.max(view.height / 14, Math.min(view.width / 7.5, view.height / 12.6))
+        : Math.max(view.width / 24, view.height / 14)
       if (post && last === 0) {
         walk.move(0, unit, 2, false)
         positionCourtyard(view.width / 2)

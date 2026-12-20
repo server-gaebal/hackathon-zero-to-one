@@ -760,3 +760,22 @@ dialog *::-webkit-scrollbar {
 @media (max-width: 365px) {
   .v-frequency svg { display: none; }
 }
+
+.village .camp-tools button.camp-challenge {
+  background: #ffe099;
+  color: #633019;
+}
+@media (max-width: 380px) {
+  .village .camp-tools :is(button, .camp-carol) { padding-inline: 6px; font-size: 14px; }
+  .village .camp-tools svg { display: none; }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .village .camp-tools { bottom: 17%; }
+}
+@media (max-height: 520px) and (min-width: 610px) {
+  .village .camp-tools { left: 12px; bottom: 15px; translate: none; flex-direction: column; gap: 6px; }
+  .village .camp-tools :is(button, .camp-carol) { font-size: 14px; padding: 7px 10px; justify-content: center; }
+  .village .camp-actions { bottom: 12px; }
+  .village .camp-actions button { height: 42px; font-size: 16px; }
+  .village .camp-note:not(:empty) { top: 22%; bottom: auto; max-width: 55vw; }
+}

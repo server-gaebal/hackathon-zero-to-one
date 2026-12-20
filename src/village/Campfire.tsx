@@ -13,6 +13,8 @@ import {
   endPerfect,
   golden,
   roastResult,
+  orders,
+  serveOrder,
   targetMs,
   perfect,
   timeout,
@@ -53,6 +55,8 @@ export function Campfire({
   const [error, setError] = useState(false)
   const [message, setMessage] = useState('')
   const [playing, setPlaying] = useState(false)
+  const tickets = useRef({ served: 0, hits: 0, active: false })
+  const [nextOrder, setNextOrder] = useState(false)
   const timer = useRef(-1)
   const started = useRef(0)
   const pausedAt = useRef(0)
@@ -71,6 +75,19 @@ export function Campfire({
     finish(true)
     timer.current = -1
     setPlaying(false)
+    const run = tickets.current
+    if (run.active) {
+      const order = serveOrder(run.served, elapsed)
+      run.served++
+      if (order.hit) run.hits++
+      const more = run.served < orders.length
+      setNextOrder(more)
+      const saved = collect(id)
+      setMessage((more ? '주문 ' : '도전 완료 · ') + run.hits + '/' + orders.length +
+        ' 성공 · ' + treats[id].name + ' · ' + order.feedback + (saved ? '' : ' · 저장 실패'))
+      if (order.hit && audioEnabled.current) chime()
+      return
+    }
     submit('camp', score)
     const item = treats[id]
     setMessage(
@@ -83,14 +100,19 @@ export function Campfire({
     )
     if (id === 'gold' && audioEnabled.current) chime()
   }
-  function toast() {
+  function toast(challenge = false) {
     if (timer.current >= 0) return stop()
+    if (!nextOrder) tickets.current = { served: 0, hits: 0, active: challenge }
+    const run = tickets.current
+    const ticket = run.active ? orders[run.served] : null
     result.current = null
     finish(false)
     started.current = performance.now()
     timer.current = 0
     setPlaying(true)
-    setMessage('')
+    setMessage(ticket
+      ? (run.served + 1) + '/3 · ' + ticket.label + ' 주문 · 금색 칸에 꺼내기'
+      : '금색 칸 한가운데 ' + targetMs / 1000 + '초에 꺼내 봐!')
   }
   useEffect(() => {
     const canvas = view.current!
@@ -209,7 +231,7 @@ export function Campfire({
       }
       const w = canvas.width,
         h = canvas.height
-      const scale = Math.max(w / 24, h / 16, Math.min(w / 7.14, h / 11.9))
+      const scale = Math.max(w / 24, h / 16, Math.min(w / 7.8, h / 13.4))
       const center = Math.min(2.79, 10 - h / (2 * scale))
       const roasting = timer.current >= 0 || !!result.current
       if (roasting) walk.clear()
@@ -270,17 +292,21 @@ export function Campfire({
       if (timer.current >= 0) {
         const u = Math.min(w * 0.72, h * 0.42)
         front.save()
-        front.translate((w - u) / 2, h * 0.775)
+        front.translate((w - u) / 2, h * (canvas.clientHeight < 520 ? 0.72 : 0.775))
         front.fillStyle = '#583625'
         front.beginPath()
         front.roundRect(-4, -4, u + 8, u * 0.061 + 8, 10)
         front.fill()
         front.fillStyle = '#fff4d4'
         front.fillRect(0, 0, u, u * 0.061)
-        front.fillStyle = '#2ba467'
+        const run = tickets.current
+        const ticket = run.active ? orders[run.served] : null
+        front.fillStyle = ticket ? '#c9b799' : '#2ba467'
         front.fillRect((u * golden) / timeout, 0, (u * (burnt - golden)) / timeout, u * 0.061)
         front.fillStyle = '#ffbd38'
-        front.fillRect((u * perfect) / timeout, 0, (u * (endPerfect - perfect)) / timeout, u * 0.061)
+        const from = ticket?.from ?? perfect
+        const to = ticket?.to ?? endPerfect
+        front.fillRect((u * from) / timeout, 0, (u * (to - from)) / timeout, u * 0.061)
         front.fillStyle = '#cb3418'
         front.fillRect((u * timer.current) / timeout - u * 0.012, -u * 0.015, u * 0.024, u * 0.091)
         front.restore()
@@ -330,7 +356,7 @@ export function Campfire({
       {!playing && !finished && <Billboards place="camp" boards={boards} onSelect={onAd} />}
       <canvas ref={actors} className="v-actors" aria-hidden="true" />
       <div className="camp-note" role="status">
-        {error ? '광장을 불러오지 못했어요.' : playing ? '금색 칸 한가운데 ' + targetMs / 1000 + '초에 꺼내 봐!' : message}
+        {error ? '광장을 불러오지 못했어요.' : message}
       </div>
       {ready && !playing && (
         <div className="camp-tools">
@@ -338,6 +364,7 @@ export function Campfire({
             <button
               onClick={() => {
                 result.current = null
+                setNextOrder(false)
                 finish(false)
                 setMessage('')
               }}
@@ -345,6 +372,7 @@ export function Campfire({
               산책
             </button>
           )}
+          {!finished && <button className="camp-challenge" onClick={() => toast(true)}>주문 도전</button>}
           {location.protocol !== 'file:' && <a className="camp-carol" href="/carol/">
             <Mic2 aria-hidden="true" />캐롤 부르기
           </a>}
@@ -362,9 +390,9 @@ export function Campfire({
         </div>
       )}
       <div className="v-actions camp-actions">
-        <button disabled={!ready} onClick={toast}>
+        <button disabled={!ready} onClick={() => toast()}>
           <Flame />
-          {playing ? '꺼내기' : finished ? '다시 굽기' : '마시멜로 굽기'}
+          {playing ? '꺼내기' : nextOrder ? '다음 주문' : finished ? '다시 굽기' : '마시멜로 굽기'}
         </button>
         <button disabled={!ready || playing} onClick={save}>
           <Camera />

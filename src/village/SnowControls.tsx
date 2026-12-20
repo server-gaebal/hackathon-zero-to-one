@@ -43,8 +43,11 @@ export function controlSnow(game: SnowGame, active: () => boolean, update: (hint
       if (stack) game.stack()
       stack = false
       if (score) submit('snow', score)
-      if (game.hint !== previous || score) {
-        previous = game.hint
+      const label = game.phase === 'rolling'
+        ? (1 + (game.target?.count ?? 0)) + '단 · ' + Math.floor(game.growth * 10) * 10 + '%'
+        : game.hint
+      if (label !== previous || score) {
+        previous = label
         update(previous, score)
       }
     },
