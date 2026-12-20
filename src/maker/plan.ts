@@ -99,9 +99,10 @@ export function empty(): Plan {
   }
 }
 export function sample(): Plan {
-  const trees = [85, 198, 339, 491, 624, 799, 963, 1093, 1247, 1370].map((x, i) =>
-    item('pine', x, 190 + (i % 3) * 30, 190 + (i % 3) * 39),
-  )
+  const trees = [94, 282, 464, 636, 838, 1024, 1170, 1350].map((x, i) => ({
+    ...item('pine', x, 190 + (i % 3) * 30, 198 + (i % 3) * 32),
+    flip: i % 2 === 1,
+  }))
   return {
     ...empty(),
     title: '마을 축제 광장',

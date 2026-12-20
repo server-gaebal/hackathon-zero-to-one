@@ -66,7 +66,7 @@ def grove(t,big):
         clusters.extend([(.61*cos(a),.61*sin(a),1.74+.16*sin(4*a),.61),
                          (.41*cos(a+.38),.41*sin(a+.38),2.25,.65)])
     clusters.append((0,0,2.65,.58))
-    shades={'spring':['petal','canopy','petal','shade'],'summer':['canopy','lime','canopy','shade'],
+    shades={'summer':['canopy','lime','canopy','shade'],
             'autumn':['petal','canopy','lime','accent']}[season]
     for j,(x,y,z,r) in enumerate(clusters):
         for m in range(33):
@@ -83,8 +83,7 @@ def grove(t,big):
                 tip=p+v*size*.69+Vector((-.057*side*sin(a),.057*side*cos(a),.02))
                 t.bead(rng.choice(shades),tip,(size*.84,size*.39,.054),(.19,-.55,a+side*.7))
             if (m+j)%4==0 and v.y<.25:
-                if season=='spring':bloom(t,p+v*size,.059,'snow' if m%3 else 'petal')
-                else:t.bead('accent' if season=='summer' else 'gold',p+v*size,.078)
+                t.bead('accent' if season=='summer' else 'gold',p+v*size,.078)
     for i in range(11):
         a=tau*i/11
         t.bead('roof',(.29*cos(a),.29*sin(a),.167),(.25,.051,.073),(.12,.5,a))

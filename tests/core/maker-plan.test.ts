@@ -54,3 +54,14 @@ it('selects the figure above a pond and keeps pin labels selectable', () => {
   expect(plan.items[hit(plan, { x: pin.x, y: pin.y - 50 })]).toEqual(pin)
   expect(plan.items[hit(plan, { x: 1244, y: 570 })].kind).toBe('snow')
 })
+
+it('selects spreading cherry branches but leaves empty space beside the trunk free', () => {
+  const plan = sample()
+  for (const tree of plan.items.filter((i) => ['pine', 'spruce'].includes(i.kind))) {
+    const alone = { ...plan, items: [tree] }
+    const x = tree.x + 0.38 * tree.size
+    expect(hit(alone, { x, y: tree.y - 0.48 * tree.size })).toBe(0)
+    expect(hit(alone, { x, y: tree.y - 0.16 * tree.size })).toBe(-1)
+    expect(hit({ ...alone, season: 'winter' }, { x, y: tree.y - 0.48 * tree.size })).toBe(-1)
+  }
+})

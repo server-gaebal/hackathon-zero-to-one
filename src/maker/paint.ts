@@ -25,6 +25,9 @@ export function sorted(plan: Plan) {
       return depth(a) - depth(b)
     })
 }
+function isCherry(plan: Plan, kind: Item['kind']) {
+  return plan.season === 'spring' && (kind === 'pine' || kind === 'spruce')
+}
 export function hit(plan: Plan, p: Point) {
   return (
     sorted(plan)
@@ -40,6 +43,11 @@ export function hit(plan: Plan, p: Point) {
         )
           return true
         if (kind === 'pin') return dx < 34 && Math.abs(dy) < 40
+        if (isCherry(plan, kind)) {
+          // Keep the space below the spreading branches free for nearby props.
+          const h = dy / size
+          return h >= -0.02 && h <= 0.8 && dx < size * (h < 0.32 ? 0.12 : h > 0.67 ? 0.26 : 0.45)
+        }
         const narrow = ['lamp', 'pine', 'spruce', 'lantern'].includes(kind)
         const low = ['bench', 'rink', 'fence', 'sled'].includes(kind)
         return dx < size * (narrow ? 0.28 : 0.46) && dy >= -8 && dy <= size * (low ? 0.61 : 1)
@@ -73,6 +81,7 @@ function stamp(c: Brush, i: Item, selected: boolean, plan: Plan) {
   const s = i.size
   if (i.kind !== 'pin') {
     const img = cache.get(source(i.kind, plan))
+    const cherry = isCherry(plan, i.kind)
     c.save()
     if (i.flip) c.scale(-1, 1)
     c.fillStyle = '#45568433'
@@ -80,14 +89,14 @@ function stamp(c: Brush, i: Item, selected: boolean, plan: Plan) {
     c.ellipse(
       0,
       -s * 0.088,
-      s * (['lamp', 'pine', 'spruce'].includes(i.kind) ? 0.19 : 0.37),
+      s * (cherry ? 0.16 : ['lamp', 'pine', 'spruce'].includes(i.kind) ? 0.19 : 0.37),
       s * 0.074,
       0,
       0,
       Math.PI * 2,
     )
     c.fill()
-    if (img) c.drawImage(img, -s / 2, -s, s, s)
+    if (img) c.drawImage(img, -s / 2, cherry ? -s * 0.92 : -s, s, s)
     c.restore()
   } else {
     c.fillStyle = '#dc4b37'

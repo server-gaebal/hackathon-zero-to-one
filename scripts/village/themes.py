@@ -75,7 +75,12 @@ def garland(x,y,z,w,n):
         a,b,c=path(i/(n+1))
         dot(['glow','trim','gold'][i%3],a,b,c-.046,.062)
 
+cherry_script=Path(__file__).with_name('cherry.py')
+exec(compile(cherry_script.read_text(),str(cherry_script),'exec'))
+
 def season_tree(big):
+    if season=='spring':
+        return cherry(big)
     if season=='winter':
         if big: spruce()
         else: pine(0,0,1.5)
@@ -92,16 +97,16 @@ def season_tree(big):
     for i in range(7):
         a=tau*i/7
         cord([(0,0,.62),(.36*cos(a),.36*sin(a),1.17),(.67*cos(a),.67*sin(a),1.58)],'wood',.083)
-        k=['shade','canopy','canopy','lime'][i%4] if season!='spring' else ['shade','canopy','petal'][i%3]
+        k=['shade','canopy','canopy','lime'][i%4]
         dot(k,.61*cos(a),.61*sin(a),1.74+.16*sin(4*a),.61)
         dot('canopy',.41*cos(a+.38),.41*sin(a+.38),2.25,.65)
         shape('lime',(.32*cos(a),.32*sin(a),.12),(.3,.21,.16))
-    dot('petal' if season=='spring' else 'canopy',0,0,2.65,.58)
+    dot('canopy',0,0,2.65,.58)
     for i in range(12):
         a=i*2.4
         r=1.17-i*.026
         if big:flower(r*cos(a),r*sin(a),1.58+.097*i,.112)
-        else:dot('petal' if season=='spring' else 'accent',r*cos(a),r*sin(a),1.68+.086*i,.094)
+        else:dot('accent',r*cos(a),r*sin(a),1.68+.086*i,.094)
     if big:garland(0,-1.04,2.12,1.01,9)
 
 def mascot():
@@ -228,11 +233,12 @@ def output(name,model):
     # Keep the render setup and the editable mesh scene together.
     def detailed():
         model()
+        if name in ('spring-pine','spring-spruce'):return
         add_details(name.split('-')[-1])
     render_piece(name,detailed,args.resolution)
     if args.originals:
         for o in s.objects:
-            if o.type=='MESH':o.name=name+' · '+o.active_material.name
+            if o.type=='MESH':o.name=name+' · '+(o.data.name if len(o.data.materials)>1 else o.active_material.name)
         for m in mats.values():
             m.diffuse_color=m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
         for area in bpy.context.screen.areas:
