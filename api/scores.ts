@@ -13,7 +13,7 @@ function limited(res: ServerResponse, seconds: number) {
 
 // Like plaza rooms, these casual leaderboards live for one server instance.
 type Row = { player: string; name: string; score: number }
-const boards: Record<'camp' | 'snow' | 'snow3', Row[]> = { camp: [], snow: [], snow3: [] }
+const boards: Record<'camp' | 'snow' | 'snow2' | 'snow3', Row[]> = { camp: [], snow: [], snow2: [], snow3: [] }
 export function scores(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Cache-Control', 'no-store')
   const ip = clientIp(req)
@@ -22,7 +22,7 @@ export function scores(req: IncomingMessage, res: ServerResponse) {
   const game = new URL(req.url || '/', 'http://localhost').searchParams.get('game')
   const player = req.headers['x-player']
   if (
-    (game !== 'camp' && game !== 'snow' && game !== 'snow3') ||
+    (game !== 'camp' && game !== 'snow' && game !== 'snow2' && game !== 'snow3') ||
     typeof player !== 'string' ||
     !/^[a-f0-9-]{36}$/.test(player)
   ) {

@@ -15,7 +15,13 @@ const wishes = [
 export function Garden({ hero, paused, find }: { hero: Hero; paused: boolean; find: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [choosing, choose] = useState(false)
+  const [draft, setDraft] = useState('')
   const [wish, release] = useState('')
+  function sendLantern(text: string) {
+    if (!text.trim()) return
+    dialog.current?.close()
+    release(text.trim())
+  }
   useEffect(() => {
     if (!wish) return
     const timer = setTimeout(() => release(''), 6200)
@@ -41,14 +47,18 @@ export function Garden({ hero, paused, find }: { hero: Hero; paused: boolean; fi
           마음등 띄우기
         </button>
         <button onClick={find}>
-          <Mail />{xMatchingEnabled ? 'X 찾기' : 'X 매칭 · 추후 예정'}
+          <Mail />
+          {xMatchingEnabled ? 'X 찾기' : 'X 매칭 · 추후 예정'}
         </button>
       </div>
       <dialog
         ref={dialog}
         className="v-sheet"
         aria-labelledby="lantern-title"
-        onClose={() => choose(false)}
+        onClose={() => {
+          choose(false)
+          setDraft('')
+        }}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close()
         }}
@@ -59,15 +69,27 @@ export function Garden({ hero, paused, find }: { hero: Hero; paused: boolean; fi
           </button>
           <h2 id="lantern-title">마음등에 담을 말</h2>
           <p>여기서는 나만 볼 수 있어. 상대에게 전송되지 않아.</p>
+          <form
+            className="garden-compose"
+            onSubmit={(event) => {
+              event.preventDefault()
+              sendLantern(draft)
+            }}
+          >
+            <input
+              aria-label="직접 쓴 마음"
+              placeholder="직접 써도 좋아요 (40자)"
+              maxLength={40}
+              autoComplete="off"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <button type="submit" disabled={!draft.trim()}>
+              띄우기
+            </button>
+          </form>
           {wishes.map((text) => (
-            <button
-              key={text}
-              className="v-choice green"
-              onClick={() => {
-                dialog.current?.close()
-                release(text)
-              }}
-            >
+            <button key={text} className="v-choice green" onClick={() => sendLantern(text)}>
               <Flame size={19} />
               {text}
             </button>

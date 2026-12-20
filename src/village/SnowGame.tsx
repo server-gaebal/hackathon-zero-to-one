@@ -15,6 +15,7 @@ const piles = [
   [160, 340],
 ]
 type Tiers = 2 | 3
+const board = { 2: 'snow2', 3: 'snow3' } as const
 const parts = { 2: ['몸통', '머리'], 3: ['아래 몸통', '가운데 몸통', '머리'] }
 function start(tiers: Tiers = 2) {
   return {
@@ -271,7 +272,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
         state.stage++
         if (state.stage === state.tiers) {
           state.elapsed = Math.max(1, Math.round(performance.now() - state.started))
-          submit(state.tiers === 3 ? 'snow3' : 'snow', state.elapsed)
+          submit(board[state.tiers], state.elapsed)
           show(false)
           sheet.scrollTop = 0
         }
@@ -398,7 +399,7 @@ export function SnowGame({ onClose }: { onClose: () => void }) {
       <button className="v-back snow-rank" aria-expanded={ranking} onClick={() => show(!ranking)}>
         <Trophy size={16} /> {tiers}단 눈사람 만들기 랭킹
       </button>
-      {ranking && <Ranking key={tiers + String(done)} game={tiers === 3 ? 'snow3' : 'snow'} />}
+      {ranking && <Ranking key={tiers + String(done)} game={board[tiers]} />}
     </>
   )
   return (

@@ -1,3 +1,24 @@
+.garden-compose {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.village .garden-compose input {
+  min-width: 0;
+  padding: 10px;
+  font-size: 16px;
+}
+.village .garden-compose button {
+  border-radius: 18px;
+  background: #9c303a;
+  color: white;
+  padding: 0 15px;
+  font-size: 17px;
+  min-height: 44px;
+}
+.village .garden-compose button:disabled {
+  opacity: .55;
+}
 .village .garden-flight {
   pointer-events: none;
   inset: 0;
@@ -17,7 +38,7 @@
   box-shadow: 0 4px 15px #55210b4f;
   width: max-content;
   max-width: 90%;
-  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .garden-lantern {
   position: absolute;
@@ -75,12 +96,6 @@
 }
 .story-garden span {
   font-size: 19px;
-}
-.v-map a:last-child:nth-child(odd) {
-  grid-column: 1/-1;
-}
-.v-map a:last-child:nth-child(odd) img {
-  height: clamp(50px, 10vh, 90px);
 }
 @media (max-width: 520px) {
   .village[data-place='garden'] .v-actions button {

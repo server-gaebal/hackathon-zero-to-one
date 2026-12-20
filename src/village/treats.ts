@@ -11,6 +11,15 @@ export const golden = 2.4,
   endPerfect = 3.6,
   burnt = 4.2,
   timeout = 5.5
+// Keep the score target aligned with the center of the gold band.
+export const targetMs = Math.round((perfect + endPerfect) * 500)
+export function roastResult(seconds: number) {
+  const delta = Math.round(seconds * 1000) - targetMs
+  const score = Math.abs(delta)
+  const feedback = delta === 0 ? '정확해요!' : score + 'ms ' + (delta < 0 ? '빨랐어요' : '늦었어요')
+  return { id: grade(seconds), score, feedback }
+}
+
 export function grade(seconds: number): Treat {
   if (seconds < golden) return 'soft'
   if (seconds >= burnt) return 'coal'

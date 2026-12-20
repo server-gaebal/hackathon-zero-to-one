@@ -46,11 +46,11 @@ export function WinterMap({
   const enter = useRef<() => void>(() => {})
   const post = !!onNotifications
   const garden = !!onLantern
-  const state = useRef({ hero, paused, onNotifications, onEnter, onLantern, onStories })
+  const state = useRef({ hero, paused, onNotifications, onEnter, onLantern, onBuild, onStories })
   useEffect(() => {
-    state.current = { hero, paused, onNotifications, onEnter, onLantern, onStories }
+    state.current = { hero, paused, onNotifications, onEnter, onLantern, onBuild, onStories }
     if (!paused) canvas.current?.focus({ preventScroll: true })
-  }, [hero, paused, onNotifications, onEnter, onLantern, onStories])
+  }, [hero, paused, onNotifications, onEnter, onLantern, onBuild, onStories])
   useLayoutEffect(() => {
     const view = canvas.current!
     const actorCanvas = actors.current!
@@ -113,6 +113,7 @@ export function WinterMap({
       view,
       active,
       state.current.hero,
+      post ? undefined : () => (garden ? state.current.onLantern : state.current.onBuild)?.(),
       garden ? 'garden' : post ? 'xpost' : 'snow',
       garden ? () => state.current.onLantern?.() : post ? () => state.current.onNotifications?.() : undefined,
       post ? begin : undefined,

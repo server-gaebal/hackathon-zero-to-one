@@ -1,5 +1,5 @@
 import type { SnowGame } from './snow'
-import { type Hero } from './world'
+import { art, type Hero } from './world'
 import { avatar, createParty } from './party'
 const keys: Record<string, number[]> = {
   KeyW: [0, 1],
@@ -15,12 +15,21 @@ export function campWalk(
   canvas: HTMLCanvasElement,
   active: () => boolean,
   first: Hero,
+  onProp: (() => void) | undefined,
   place: 'camp' | 'snow' | 'garden' | 'xpost' = 'camp',
   writeLetter?: () => void,
   enterOffice?: () => void,
   scene?: SnowGame,
   readBoard?: () => void,
 ) {
+  const prop = {
+    garden: { name: 'lantern', x: 1.65, y: 0.5, size: 1.65, width: 0.32, height: 0.48 },
+    snow: { name: 'sled', x: 2.08, y: 0.47, size: 1.95, width: 0.46, height: 0.33 },
+    camp: { name: 'cocoa', x: first === 'jun' ? -2.06 : 2.06, y: 0.28, size: 1.3, width: 0.45, height: 0.48 },
+    xpost: null,
+  }[place]
+  const sprite = prop && onProp ? new Image() : null
+  if (sprite && prop) sprite.src = art('prop-' + prop.name)
   const party = place === 'xpost' || place === 'garden' ? null : createParty(place)
   const exit = place === 'xpost' ? 'post' : 'common'
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -75,6 +84,13 @@ export function campWalk(
     const a = (e.clientX * k - canvas.width / 2) / scale + offset,
       b = center - (e.clientY * k - canvas.height / 2) / scale
     if (e.type === 'pointerdown') {
+      if (prop && sprite?.naturalWidth && onProp &&
+          Math.abs(a - prop.x) < prop.size * prop.width &&
+          Math.abs(b - prop.y) < prop.size * prop.height) {
+        clear()
+        onProp()
+        return
+      }
       if (
         writeLetter &&
         (place === 'garden'
@@ -211,6 +227,15 @@ export function campWalk(
           const X = (n: number) => canvas.width / 2 + (n - offset) * unit
           const Y = (n: number) => canvas.height / 2 + (mid - n) * unit
           ctx.save()
+          if (prop && sprite?.naturalWidth) {
+            const size = prop.size * unit
+            const left = X(prop.x), top = Y(prop.y)
+            ctx.fillStyle = 'rgba(38, 27, 80, 0.22)'
+            ctx.beginPath()
+            ctx.ellipse(left, top + size * (prop.height - 0.05), size * prop.width, size * 0.09, 0, 0, 2 * Math.PI)
+            ctx.fill()
+            ctx.drawImage(sprite, left - size / 2, top - size / 2, size, size)
+          }
           ctx.translate(X(scene ? -6.4 : -5.43), Y(1.18))
           ctx.scale(unit, unit)
           ctx.fillStyle = '#81472d'

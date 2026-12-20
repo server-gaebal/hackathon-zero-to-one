@@ -12,6 +12,8 @@
   font-size: 25px;
 }
 .village .snow-game canvas {
+  width: min(100%, 78dvh);
+  height: auto;
   display: block;
   margin: 0 auto 10px;
   touch-action: none;

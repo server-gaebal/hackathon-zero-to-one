@@ -15,68 +15,6 @@
 .v-travel svg {
   width: 21px;
 }
-.v-map {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.v-map a {
-  display: flex;
-  position: relative;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 20px;
-  padding: 16px 3px 12px;
-  gap: 7px;
-  text-decoration: none;
-  color: #633828;
-  background: #ffedcb;
-  box-shadow: 0 3px #dbb984;
-}
-.v-map a {
-  overflow: hidden;
-  padding-top: 4px;
-}
-.v-map img {
-  display: block;
-  width: calc(100% - 4px);
-  border-radius: 16px 16px 7px 7px;
-  height: clamp(68px, 15vh, 125px);
-  object-fit: cover;
-  object-position: center 40%;
-}
-@media (max-height: 500px) {
-  .village .v-map a {
-    padding: 3px 3px 6px;
-  }
-  .v-map img {
-    height: 14vh;
-  }
-}
-.v-map a[href]:is(:hover, :focus-visible) {
-  outline: 3px solid #efaa46;
-}
-.v-map a[aria-disabled] {
-  cursor: not-allowed;
-  color: #655346;
-  background: #efe6d8;
-  box-shadow: 0 3px #c8b8a3;
-}
-.v-map a[aria-disabled] img {
-  filter: saturate(.45) brightness(.85);
-}
-.v-map .v-soon {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  border-radius: 16px;
-  padding: 4px 10px;
-  background: #493425ed;
-  color: #fff8e6;
-  font-size: 14px;
-  font-weight: 700;
-}
 .village .v-mail-hint {
   left: 0;
   top: 0;
@@ -109,18 +47,6 @@
   .village .v-mail-hint {
     font-size: 15px;
   }
-  .v-map {
-    gap: 12px;
-  }
-}
-@media (max-height: 500px) {
-  .v-map {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    font-size: 16px;
-  }
-  .v-map a {
-    padding: 12px 2px 8px;
-  }
 }
 .v-sheet article:has(.post-memories input) > p {
   font-size: 15px;
@@ -136,44 +62,6 @@
   gap: 8px;
   margin: 10px 0;
 }
-.travel-links {
-  display: flex;
-  justify-content: center;
-  margin-top: 15px;
-  gap: 8px;
-}
-.village .travel-links button {
-  flex: 1;
-  min-height: 44px;
-  font-size: 16px;
-  border: 1px solid #dbb984;
-  border-radius: 24px;
-  background: #fffdf5;
-  color: #195844;
-}
-@media (max-height: 710px) {
-  .v-sheet article:has(.v-map) {
-    padding: 15px;
-  }
-  .v-sheet article:has(.v-map) h2 {
-    margin-bottom: 10px;
-  }
-  .village .v-map a {
-    padding: 3px 2px 8px;
-    gap: 4px;
-    font-size: 16px;
-  }
-  .village .v-map a img {
-    height: 12dvh;
-  }
-  .village .v-map a:last-child:nth-child(odd) img {
-    height: 8dvh;
-  }
-  .village .travel-links button {
-    font-size: 15px;
-  }
-}
-
 /* Keep the sign above the space used by the rolling and lifting animation. */
 @media (min-aspect-ratio: 1/1) {
   .village[data-place='snow'] .v-billboards {
@@ -189,6 +77,20 @@
   bottom: max(3.5%, env(safe-area-inset-bottom));
   left: 50%;
   translate: -50%;
+}
+.village .snow-dress {
+  background: #fff4d7;
+  border: 2px solid #fff;
+  box-shadow: 0 3px #a87845;
+  border-radius: 24px;
+  padding: 0 12px;
+  font-size: 17px;
+  min-height: 44px;
+}
+@media (max-width: 380px) {
+  .village .snow-controls { gap: 5px; }
+  .village .snow-dress { padding: 0 6px; font-size: 15px; }
+  .village .snow-controls .snow-hint { padding: 0 6px; font-size: 15px; }
 }
 .village .snow-hint {
   border: 3px solid #fff8de;

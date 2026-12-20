@@ -1,0 +1,175 @@
+.village .v-sheet:has(.atlas) {
+  width: min(94vw, 870px, 112dvh);
+  max-height: 95dvh;
+  max-width: 96vw;
+  inset: 0;
+  margin: auto;
+  background: #152c49;
+  box-shadow: 0 18px 80px #05132494;
+}
+.v-sheet:has(.atlas)::backdrop {
+  background: #071531a3;
+}
+.village .v-sheet article:has(.atlas) {
+  background:
+    radial-gradient(circle at 16% 21%, #ffecb0 0 1px, transparent 1.65px) 0 0/97px 83px,
+    radial-gradient(circle at 83% 67%, #bedaff99 0 1px, transparent 1.4px) 0 0/63px 89px,
+    radial-gradient(ellipse at 50% 55%, #315f79, transparent 71%),
+    linear-gradient(155deg, #10223d, #263963 65%, #193b4e);
+  color: #fff6dd;
+  padding: clamp(16px, 2.8dvh, 30px) 4%;
+  border: 2px solid #ffe3a8;
+  box-shadow:
+    inset 0 0 0 6px #112644,
+    inset 0 0 0 7px #fff2cb40;
+}
+.village .v-sheet:has(.atlas) .v-close {
+  background: #ffffff17;
+  color: #fff8e3;
+  z-index: 2;
+}
+.atlas-eyebrow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.21em;
+  font: 700 11px system-ui;
+  color: #ffd884;
+}
+.village .atlas h2 {
+  color: #fff6de;
+  font-size: clamp(24px, 4dvh, 36px);
+  margin: 3px auto 0;
+  text-shadow: 0 3px 0 #102842;
+}
+.atlas-islands {
+  --height: clamp(104px, 21dvh, 195px);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 0;
+  isolation: isolate;
+}
+.atlas-islands::before {
+  content: '';
+  position: absolute;
+  inset: 22% 6% 28%;
+  border: 3px dashed #ffe5a691;
+  border-radius: 70px;
+  z-index: -1;
+}
+.atlas a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 24px;
+}
+.atlas img {
+  display: block;
+  width: 100%;
+  height: var(--height);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 5px #07163266);
+}
+.atlas a span {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: -9px;
+  border-radius: 22px;
+  padding: 5px 14px;
+  font-size: clamp(17px, 2.6dvh, 22px);
+  background: #112c48;
+  box-shadow: 0 2px 6px #09173655;
+  border: 1px solid #ffffff40;
+}
+.atlas small {
+  margin-top: 5px;
+  font-size: 15px;
+  color: #d3e7f7;
+}
+.atlas a[aria-current] img {
+  filter: drop-shadow(0 0 14px #ffd363bb);
+}
+.atlas a[aria-current] span,
+.atlas a:is(:hover, :focus-visible) span {
+  color: #4d2b1b;
+  background: #ffda80;
+}
+.atlas a:focus-visible {
+  outline: 3px solid #fff4cb;
+}
+.atlas-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: clamp(12px, 2.6dvh, 24px);
+}
+.village .atlas-actions button {
+  min-height: 44px;
+  border-radius: 24px;
+  background: #fff4d8;
+  color: #163f47;
+  padding: 0 23px;
+  font-size: 17px;
+  box-shadow: 0 3px #d7ae75;
+}
+.atlas-actions button:last-child svg {
+  color: #c2414e;
+}
+@media (max-width: 630px) and (orientation: portrait) {
+  .village .v-sheet:has(.atlas) {
+    width: min(94vw, 480px);
+  }
+  .atlas-islands {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --height: clamp(74px, calc(23dvh - 61px), 158px);
+  }
+  .atlas-islands::before {
+    inset: 14% 2% 19%;
+  }
+  .atlas a span {
+    font-size: 17px;
+    padding: 4px 10px;
+  }
+  .atlas small {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+  .village .atlas-actions button {
+    padding: 0 12px;
+    font-size: 15px;
+    gap: 5px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .village .v-sheet:has(.atlas) {
+    width: min(94vw, 730px);
+  }
+  .atlas-eyebrow,
+  .atlas small {
+    display: none;
+  }
+  .atlas-islands {
+    --height: max(62px, calc(45dvh - 81px));
+  }
+  .atlas a span {
+    font-size: 15px;
+    padding: 3px 9px;
+  }
+  .village .atlas-actions button {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .atlas img {
+    transition: transform 0.22s ease-out;
+  }
+  .atlas a:is(:hover, :focus-visible) img {
+    transform: translateY(-5px) scale(1.04);
+  }
+}

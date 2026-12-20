@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Gift, Link2 } from 'lucide-react'
-import { isComingSoon } from './plazas'
 import { art } from './world'
 import { collection, flavors, giftHash, treats, type Letter, type Treat } from './treats'
 
@@ -36,9 +35,7 @@ export function TreatBox({ choose, selected }: { choose: (id: Treat) => void; se
         {owned.length}/4 수집 ·{' '}
         {owned.length
           ? '선물을 골라 편지에 넣어 보세요. 여러 번 선물할 수 있어요.'
-          : isComingSoon('camp')
-            ? '모닥불 광장은 준비 중이에요.'
-            : '모닥불 광장에서 구우면 여기에 모여요.'}
+          : '모닥불 광장에서 구운 간식은 이 기기에 모여요.'}
       </p>
     </>
   )

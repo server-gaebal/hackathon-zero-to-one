@@ -12,7 +12,8 @@ import {
   collect,
   endPerfect,
   golden,
-  grade,
+  roastResult,
+  targetMs,
   perfect,
   timeout,
   treats,
@@ -39,10 +40,12 @@ export function Campfire({
   const boards = useBillboards()
   const result = useRef<{ id: Treat; seconds: number } | null>(null)
   const [finished, finish] = useState(false)
+  const audioEnabled = useRef(sound)
   const chosen = useRef(hero)
   useEffect(() => {
     chosen.current = hero
-  }, [hero])
+    audioEnabled.current = sound
+  }, [hero, sound])
   const photoGuests = useRef<((ctx: CanvasRenderingContext2D) => void) | null>(null)
   const view = useRef<HTMLCanvasElement>(null)
   const actors = useRef<HTMLCanvasElement>(null)
@@ -54,6 +57,8 @@ export function Campfire({
   const started = useRef(0)
   const pausedAt = useRef(0)
   const syncPlayback = useRef<(() => void) | null>(null)
+  const openBox = useRef(onBox)
+  useEffect(() => { openBox.current = onBox }, [onBox])
   const frozen = useRef(paused)
   useEffect(() => {
     frozen.current = paused
@@ -61,24 +66,22 @@ export function Campfire({
   }, [paused])
   function stop() {
     const elapsed = Math.min(timeout, (performance.now() - started.current) / 1000)
-    const id = grade(elapsed)
+    const { id, score, feedback } = roastResult(elapsed)
     result.current = { id, seconds: elapsed }
     finish(true)
     timer.current = -1
     setPlaying(false)
-    const score = Math.abs(Math.round(elapsed * 1000) - 3300)
     submit('camp', score)
     const item = treats[id]
     setMessage(
       item.stars +
         ' ' +
         item.name +
-        ' · 오차 ' +
-        score +
-        'ms' +
+        ' · ' +
+        feedback +
         (collect(id) ? (item.sticker ? ' + ' + item.sticker + ' 스티커' : ' 수집!') : ' · 저장 실패'),
     )
-    if (id === 'gold' && sound) chime()
+    if (id === 'gold' && audioEnabled.current) chime()
   }
   function toast() {
     if (timer.current >= 0) return stop()
@@ -107,6 +110,7 @@ export function Campfire({
       canvas,
       () => !frozen.current && timer.current < 0 && !result.current,
       chosen.current,
+      () => openBox.current?.(),
     )
     photoGuests.current = walk.drawPhotoGuests
     let frame = 0,
@@ -326,7 +330,7 @@ export function Campfire({
       {!playing && !finished && <Billboards place="camp" boards={boards} onSelect={onAd} />}
       <canvas ref={actors} className="v-actors" aria-hidden="true" />
       <div className="camp-note" role="status">
-        {error ? '광장을 불러오지 못했어요.' : playing ? '초록 칸은 초코, 금색 칸은 황금!' : message}
+        {error ? '광장을 불러오지 못했어요.' : playing ? '금색 칸 한가운데 ' + targetMs / 1000 + '초에 꺼내 봐!' : message}
       </div>
       {ready && !playing && (
         <div className="camp-tools">
@@ -341,9 +345,9 @@ export function Campfire({
               산책
             </button>
           )}
-          <a className="camp-carol" href="/carol/">
+          {location.protocol !== 'file:' && <a className="camp-carol" href="/carol/">
             <Mic2 aria-hidden="true" />캐롤 부르기
-          </a>
+          </a>}
           {onBox && (
             <button onClick={onBox}>
               <Gift />내 선물

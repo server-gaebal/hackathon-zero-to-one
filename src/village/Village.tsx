@@ -1,5 +1,6 @@
 import { xMatchingEnabled } from '../config/x-matching'
-import { isComingSoon, plazas, type Plaza } from './plazas'
+import { plazaFromHash, plazas, type Plaza } from './plazas'
+import { TravelMap } from './TravelMap'
 import { NicknameForm } from './NicknameForm'
 import { readNickname, saveNickname } from './nickname'
 import { MailboxFeed } from '../christmas/Notifications'
@@ -8,7 +9,6 @@ import {
   Check,
   Map as VillageMap,
   ChevronRight,
-  Heart,
   Mail,
   MailOpen,
   Music2,
@@ -43,15 +43,6 @@ const accountInbox = location.protocol !== 'file:' && readSupabaseConfig({
   VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
   VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 }).mode === 'live'
-
-function currentPlaza(): Plaza {
-  const id = location.hash.slice(1)
-  return Object.hasOwn(plazas, id) ? id as Plaza : 'post'
-}
-
-function pendingNotice(id: Plaza) {
-  return plazas[id] + '은 준비 중이에요.'
-}
 
 type Panel =
   | 'nickname'
@@ -254,9 +245,8 @@ function VillageEntry() {
   }
   if (intro) return <Welcome finish={finishIntro} />
   if (!nickname) {
-    const target = currentPlaza()
     return <main className="winter-gate">
-      <NicknameForm submit={chooseName} notice={isComingSoon(target) ? pendingNotice(target) : undefined} />
+      <NicknameForm submit={chooseName} />
     </main>
   }
   return <VillageGame nickname={nickname} chooseName={chooseName} temporary={temporary} />
@@ -281,10 +271,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
     window.addEventListener('plaza-count', update)
     return () => window.removeEventListener('plaza-count', update)
   }, [])
-  const [place, go] = useState<Plaza>(() => {
-    const target = currentPlaza()
-    return isComingSoon(target) ? 'post' : target
-  })
+  const [place, go] = useState<Plaza>(() => plazaFromHash(location.hash))
   const [trip, travel] = useState<'welcome' | 'arrival' | null>(null)
   const riding = trip !== null
   const isOffice = place === 'xpost'
@@ -305,15 +292,8 @@ function VillageGame({ nickname, chooseName, temporary }: {
   const loadPost = place === 'post' && (!trip || (trip === 'arrival' && nearStation))
   useEffect(() => {
     function change() {
-      const target = currentPlaza()
-      if (isComingSoon(target)) {
-        history.replaceState(history.state, '', '#' + place)
-        open(null)
-        notify(pendingNotice(target))
-        return
-      }
       setInside(false)
-      go(target)
+      go(plazaFromHash(location.hash))
       const incoming = sharedLetter(location.hash)
       receive(incoming)
       open(incoming ? 'received' : null)
@@ -321,10 +301,9 @@ function VillageGame({ nickname, chooseName, temporary }: {
       selectGift(undefined)
       travel(null)
     }
-    if (isComingSoon(currentPlaza())) change()
     window.addEventListener('hashchange', change)
     return () => window.removeEventListener('hashchange', change)
-  }, [place])
+  }, [])
   const [received, receive] = useState(() => sharedLetter(location.hash))
   const [panel, open] = useState<Panel | null>(received ? 'received' : null)
   const [gift, selectGift] = useState<Treat>()
@@ -473,7 +452,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
           piles={snowPiles} onBuild={() => open('buildSnow')} onRank={() => open('ranking')}
         />
       ) : place === 'common' ? (
-        <CommonSquare onCampClosed={() => notify(pendingNotice('camp'))} onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
+        <CommonSquare onStories={() => open('stories')} onAd={inspectPromotion} hero={hero} paused={riding || !!panel} />
       ) : (
         <canvas
           className="v-scene"
@@ -566,45 +545,14 @@ function VillageGame({ nickname, chooseName, temporary }: {
           {panel === 'stories' && <Stories garden={place === 'garden' ? undefined : () => { location.hash = 'garden' }} find={findX} />}
           {panel === 'dates' && <Dates hero={hero} />}
           {panel === 'travel' && (
-            <>
-              <h2 id="panel-title">어디로 갈까?</h2>
-              <div className="v-map" role="navigation" aria-label="마을 이동">
-                {(Object.keys(plazas) as Plaza[])
-                  .filter((id) => id !== place)
-                  .map((id) => {
-                    const locked = isComingSoon(id)
-                    const preview = {
-                      post: 'square',
-                      xpost: 'xpost',
-                      garden: 'garden',
-                      common: 'common',
-                      camp: 'camp-empty',
-                      snow: 'snowfield',
-                    }[id]
-                    return (
-                      <a key={id} href={locked ? undefined : '#' + id}
-                        role={locked ? 'link' : undefined} aria-disabled={locked || undefined}>
-                        <img alt="" src={art('map-' + preview)} />
-                        {plazas[id]}
-                        {locked && <span className="v-soon">준비 중</span>}
-                      </a>
-                    )
-                  })}
-              </div>
-              <div className="travel-links">
-                <button onClick={() => open('stories')}><MailOpen size={18}/> 사연 게시판</button>
-                {location.protocol !== 'file:' && (
-                  <button aria-label="새로운 인연 · 소개팅" onClick={() => open('dates')}><Heart size={18}/> 소개팅</button>
-                )}
-              </div>
-            </>
+            <TravelMap place={place} close={close} stories={() => open('stories')} dates={() => open('dates')} />
           )}
           {panel === 'promotion' && promotion && place !== 'post' && place !== 'xpost' && place !== 'garden' && (
             <PromotionCard ad={promotion} place={place} title={plazas[place]} />
           )}
           {panel === 'ranking' && (
             <>
-              <h2 id="panel-title">{place === 'snow' ? '눈사람 만들기' : '마시멜로 굽기'} 랭킹</h2>
+              <h2 id="panel-title">{place === 'snow' ? '들판에서 눈 쌓기' : '마시멜로 굽기'} 랭킹</h2>
               <Ranking game={place === 'snow' ? 'snow' : 'camp'} />
             </>
           )}
@@ -668,7 +616,7 @@ function VillageGame({ nickname, chooseName, temporary }: {
                 마을에서 만난 친구를 누르면 말을 걸 수 있어.
               </p>
               <p>
-                이동을 눌러 목적지를 골라 봐. X우체국 안에서 구구를 누르면 기억을 기록할 수 있어. X 매칭과 알림은 추후 제공할 예정이야. 중앙 광장 시계탑 앞 게시판에서 X를 찾는 사연을 읽고 댓글을 남길 수 있어.
+                이동을 눌러 마을 지도를 열어 봐. 정원에서 하트 랜턴을 누르면 마음등을 띄울 수 있어. 모닥불에선 마시멜로를 굽고 코코아 잔을 눌러 내 선물을 확인해 봐. 들판의 썰매를 누르면 눈사람을 꾸밀 수 있어. X우체국 안에서 구구를 누르면 기억을 기록할 수 있어. 중앙 광장 시계탑 앞 게시판에서 X를 찾는 사연을 읽고 댓글을 남길 수 있어.
               </p>
               {location.protocol !== 'file:' && (
                 <p>

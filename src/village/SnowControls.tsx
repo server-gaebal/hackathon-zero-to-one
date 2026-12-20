@@ -84,7 +84,7 @@ export function SnowControls({ canvas, actors, hint, shortcut, action, photo, on
   }
   return (
     <div className="snow-controls">
-      <button className="v-round" aria-label="눈사람 만들기 랭킹" title="눈사람 만들기 랭킹" onClick={onRank}>
+      <button className="v-round" aria-label="들판에서 눈 쌓기 랭킹" title="들판에서 눈 쌓기 랭킹" onClick={onRank}>
         <Trophy />
       </button>
       <button className="snow-hint" aria-live="polite" disabled={!shortcut}
@@ -92,7 +92,7 @@ export function SnowControls({ canvas, actors, hint, shortcut, action, photo, on
         {shortcut && <kbd>{shortcut === 'F' ? 'E / F' : hint === '눈 굴리기' ? '방향키 + E' : shortcut}</kbd>}
         {hint}
       </button>
-      <button className="v-round" onClick={onBuild} aria-label="눈사람 꾸미기" title="눈사람 꾸미기">☃</button>
+      <button className="snow-dress" onClick={onBuild} aria-label="눈사람 꾸미기" title="눈사람 꾸미기">☃ 꾸미기</button>
       {photo && (
         <button className="v-round" onClick={save} aria-label="들판 사진 저장" title="들판 사진 저장">
           <Camera />

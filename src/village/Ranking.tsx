@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 
-type Game = 'camp' | 'snow' | 'snow3'
+type Game = 'camp' | 'snow' | 'snow2' | 'snow3'
 type Row = { name: string; score: number; mine: boolean }
 let player = ''
 function key(game: Game) {
-  return 'post.best.' + game
+  // Older snow bests included both field and two-tier runs.
+  return 'post.best.' + (game === 'snow' ? 'snow-field' : game)
 }
 function best(game: Game) {
   try {
@@ -19,8 +20,14 @@ const pending: Partial<Record<Game, Promise<Row[]>>> = {}
 async function request(game: Game, score?: number): Promise<Row[]> {
   if (!location.protocol.startsWith('http')) throw Error()
   if (!player) {
-    player = localStorage.getItem('post.player') || crypto.randomUUID()
-    localStorage.setItem('post.player', player)
+    player = crypto.randomUUID()
+    try {
+      const saved = localStorage.getItem('post.player')
+      if (saved && /^[a-f0-9-]{36}$/.test(saved)) player = saved
+      else localStorage.setItem('post.player', player)
+    } catch {
+      // The in-memory identity still lets this tab participate.
+    }
   }
   const headers: Record<string, string> = { 'x-player': player }
   if (score !== undefined) headers['x-score'] = String(score)
@@ -71,7 +78,9 @@ export function Ranking({ game }: { game: Game }) {
       <p className="v-note">
         {game === 'camp'
           ? '3.300초와의 차이가 작을수록 높은 순위예요.'
-          : '밑동을 굴리기 시작해 머리를 쌓을 때까지 빠른 순서예요.'}
+          : game === 'snow'
+            ? '들판에서 밑동부터 머리까지 쌓은 시간이 짧을수록 좋아요.'
+            : '작은 눈을 모두 모아 완성한 시간이 짧을수록 좋아요.'}
         <br />
         {personal !== null && '내 최고 기록 · ' + format(personal)}
       </p>
