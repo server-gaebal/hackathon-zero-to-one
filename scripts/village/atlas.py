@@ -110,6 +110,11 @@ def base():
 
 def build(place):
     base()
+    landmark(place)
+    s.render.filepath=str(out/('atlas-'+place+'.png'))
+    b.render.render(write_still=True)
+
+def landmark(place):
     if place=='common':
         disc('ice',0,0,.2,1.33,.17)
         disc('cream',0,0,.39,1.14,.09)
@@ -189,8 +194,6 @@ def build(place):
             dot('red',1.51*i,0,1.76,.205)
         shape('oak',(0,-.97,2.23),(.14,.14,.34),'cone',.02,(math.pi/2,0,0))
         dot('pine',0,.04,2.83,.63);disc('mint',0,0,2.82,.78,.129);dot('snow',0,.04,3.49,.19)
-    s.render.filepath=str(out/('atlas-'+place+'.png'))
-    b.render.render(write_still=True)
 
 def heart(x,y,z,k):
     for side in [-1,1]:
@@ -269,7 +272,95 @@ def render_prop(name,model,width,center):
     s.render.filepath=str(out/('prop-'+name+'.png'))
     b.render.render(write_still=True)
 
-if '--props' in sys.argv:
+def cabin():
+    box('red',0,0,.97,1.3,.94,.95,r=.1)
+    for side in (-1,1):
+        x=side*.8
+        for z in (.33,1.7):
+            box('cream',x,-.966,z,.5,.065,.06)
+        box('wood',x,-.99,1,.36,.075,.47)
+        box('glow',x,-1.05,1,.3,.06,.4)
+        for w,h in [(.32,.035),(.035,.43)]:
+            box('oak',x,-1.13,1,w,.03,h)
+        box('wood',side*.73,0,2.19,.91,1.21,.12,side*.48)
+        box('snow',side*.73,0,2.34,.93,1.23,.15,side*.48,r=.12)
+    box('red',0,0,2,.68,.94,.52)
+    box('wood',.93,.36,2.65,.21,.24,.61)
+    box('snow',.93,.36,3.23,.27,.29,.093)
+    box('pine',0,-1,.75,.37,.12,.76)
+    dot('gold',.21,-1.14,.74,.064)
+    hoop('leaf',(0,-1.16,1.24),.19,.062,True)
+    heart(0,-1.18,1.87,'gold')
+    for i in range(3):
+        box('oak',0,-1.17-i*.17,.25-i*.08,.54,.14,.06)
+
+def bench():
+    for x in [-1,1]:
+        for y in [-.3,.3]:
+            box('pine',x,y,.31,.09,.09,.31)
+        box('pine',x,.32,.95,.08,.08,.58)
+    for i in range(3):
+        box('oak',0,i*.29-.29,.6,1.36,.13,.082)
+        box('oak',0,.29,.86+i*.28,1.36,.086,.125)
+    box('snow',0,.29,1.58,1.42,.135,.081,r=.078)
+    for x in [-1,1]:
+        dot('gold',x,.18,1.41,.053)
+
+def fence():
+    for x in [-1.22,0,1.22]:
+        box('wood',x,0,.61,.145,.155,.61)
+        box('snow',x,0,1.26,.19,.19,.1,r=.09)
+    for z in [.36,.86]:
+        box('oak',0,0,z,1.36,.093,.106)
+    for i in range(9):
+        dot(['gold','red','glow'][i%3],i*.28-1.12,-.16,.85+.16*math.cos(i*math.pi/2),.092)
+
+def spruce():
+    pine(0,0,1.5)
+    for i in range(13):
+        a=i*2.4
+        radius=.84-.036*i
+        dot('red' if i%2 else 'gold',radius*math.cos(a),radius*math.sin(a),.48+i*.15,.102)
+    dot('glow',0,0,3.14,.143)
+
+def rink():
+    disc('snow',0,0,.11,1.85,.1)
+    disc('ice',0,0,.22,1.68,.034)
+    for i in range(14):
+        a=math.pi*i/13
+        shape('snow',(1.68*math.cos(a),1.68*math.sin(a),.26),(.32,.29,.16))
+    for x,y in [(-.8,.2),(.55,-.37),(.98,.1)]:
+        for a in [-.78,.78]:
+            box('snow',x,y,.27,.016,.02,.16,a)
+
+def render_piece(name,model,resolution=480):
+    studio()
+    model()
+    bpy.context.view_layer.update()
+    cam=s.camera
+    # Fit each standalone piece to its projected bounds, including the roof and snow.
+    axes=cam.rotation_euler.to_matrix()
+    points=[axes.transposed() @ (o.matrix_world @ Vector(v))
+            for o in s.objects if o.type=='MESH' for v in o.bound_box]
+    xs,ys=[p.x for p in points],[p.y for p in points]
+    w=max(xs)-min(xs)
+    h=max(ys)-min(ys)
+    cam.data.ortho_scale=max(w,h)*1.045
+    cam.location=axes @ Vector(((min(xs)+max(xs))/2,min(ys)+cam.data.ortho_scale*.47,18))
+    s.render.resolution_x=s.render.resolution_y=resolution
+    s.render.filepath=str(out/('piece-'+name+'.png'))
+    b.render.render(write_still=True)
+
+if '--themes' in sys.argv:
+    themes = Path(__file__).with_name('themes.py')
+    exec(compile(themes.read_text(), str(themes), 'exec'))
+elif '--pieces' in sys.argv:
+    for name,model in [('cabin',cabin),('bench',bench),('fence',fence),('spruce',spruce),
+                       ('lamp',lambda:lamp(0,0)),('rink',rink),('pine',lambda:pine(0,0,1))]:
+        render_piece(name,model)
+    for name in ('post','common','xpost','garden','camp','snow'):
+        render_piece(name,lambda:landmark(name))
+elif '--props' in sys.argv:
     render_prop('lantern',lantern,3.5,1.44)
     render_prop('cocoa',cocoa,3.28,1.02)
     render_prop('sled',sled,3.95,1.06)

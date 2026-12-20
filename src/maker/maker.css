@@ -1,0 +1,329 @@
+body:has(.maker) {
+  margin: 0;
+  overflow: auto;
+  background: #e8efee;
+}
+.maker,
+.maker * {
+  box-sizing: border-box;
+}
+.maker {
+  color: #183f40;
+  font:
+    16px Jua,
+    sans-serif;
+  min-height: 100dvh;
+  background: radial-gradient(#aec6c566 1px, transparent 1px) 0 0/18px 18px;
+}
+.maker :is(input, textarea, select, button) {
+  color: inherit;
+  font: inherit;
+  accent-color: #196757;
+}
+.maker :is(button, a, h1, .toolbar, .inspect, header, h2) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.maker :is(button, a) {
+  cursor: pointer;
+  text-decoration: none;
+  justify-content: center;
+  color: inherit;
+  border: 0;
+  border-radius: 11px;
+  min-height: 39px;
+  padding: 7px 12px;
+  background: #edf3f1;
+  white-space: nowrap;
+}
+.maker button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px #589b88;
+}
+.maker button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.maker svg {
+  width: 18px;
+  height: 18px;
+}
+.maker :is(button[aria-pressed='true'], .share) {
+  color: white;
+  background: #1a635a;
+}
+.maker header {
+  padding: 15px 2.1vw;
+  background: #153e40;
+  color: #fff9e6;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.maker header :is(button, a) {
+  background: #ffffff16;
+}
+.maker header .primary {
+  background: #ffcf81;
+  color: #48381e;
+}
+.maker h1 {
+  font-size: 23px;
+  margin: 0 8px;
+}
+.maker h1 svg {
+  width: 26px;
+  height: 26px;
+  color: #ffcf81;
+}
+.maker header small {
+  margin-right: auto;
+  color: #b9dcd4;
+  font-size: 14px;
+}
+.maker h2 {
+  font-size: 21px;
+  margin: 0 0 14px;
+  justify-content: space-between;
+}
+.maker h2 small {
+  font-size: 14px;
+  color: #637878;
+}
+.maker .studio {
+  max-width: 1840px;
+  margin: auto;
+  padding: 22px 2vw;
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr) 265px;
+  gap: 20px;
+  align-items: start;
+}
+.maker aside,
+.maker .toolbar,
+.maker .inspect {
+  background: #fffefa;
+  border: 1px solid #d1dcda;
+  border-radius: 19px;
+  box-shadow: 0 4px 12px #183f4010;
+  padding: 18px;
+}
+.maker .library {
+  padding: 16px 12px;
+}
+.maker .library h2 {
+  padding: 0 5px;
+}
+.maker .library div {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  max-height: calc(100dvh - 204px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.maker .library button {
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 2px;
+  font-size: 14px;
+  background: #eef3f5;
+  color: #335257;
+}
+.maker .library button[aria-pressed='true'] {
+  background: #fff0ce;
+  box-shadow: inset 0 0 0 2px #d8953a;
+}
+.maker .library img {
+  width: clamp(48px, 6.9dvh, 80px);
+  pointer-events: none;
+}
+.maker .workspace {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.maker .toolbar,
+.maker .inspect {
+  padding: 7px;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-radius: 15px;
+}
+.maker .toolbar button:nth-child(4) {
+  margin-left: auto;
+}
+.maker canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 22px;
+  box-shadow: 0 8px 18px #29425122;
+  touch-action: none;
+  cursor: crosshair;
+}
+.maker canvas[data-tool='move'] {
+  cursor: grab;
+}
+.maker canvas[data-tool='move']:active {
+  cursor: grabbing;
+}
+.maker .hint {
+  text-align: center;
+  font-size: 15px;
+  color: #456560;
+  min-height: 20px;
+}
+.maker :is(input:not([type='range']), textarea, select) {
+  background: #f5f7f5;
+  border: 1px solid #d8e2de;
+  border-radius: 10px;
+  padding: 10px;
+  width: 100%;
+  line-height: 1.5;
+}
+.maker textarea {
+  resize: vertical;
+}
+.maker .inspect input {
+  min-width: 84px;
+  flex: 1;
+}
+.maker .inspect strong {
+  padding-inline: 7px;
+}
+.maker .instructions label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #526b66;
+}
+.maker .instructions :is(input, textarea, select) {
+  font-size: 16px;
+  color: #163b37;
+}
+.maker .instructions div {
+  display: flex;
+  gap: 6px;
+}
+.maker .instructions button {
+  width: 100%;
+}
+.maker .instructions p {
+  font: 14px/1.65 system-ui;
+  color: #57726d;
+  word-break: keep-all;
+}
+@media (max-width: 1100px) {
+  .maker .studio {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .maker .instructions {
+    grid-column: 2;
+  }
+  .maker .library {
+    grid-row: 1/3;
+  }
+}
+@media (max-width: 760px) {
+  .maker header {
+    padding: 10px;
+    gap: 6px;
+  }
+  .maker header small {
+    margin-left: auto;
+    margin-right: 0;
+    font-size: 12px;
+  }
+  .maker h1 {
+    font-size: 18px;
+    margin: 0;
+  }
+  .maker header button {
+    flex: 1;
+  }
+  .maker .studio {
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+  }
+  .maker .studio > * {
+    width: 100%;
+  }
+  .maker .workspace {
+    order: -1;
+    gap: 7px;
+  }
+  .maker .library {
+    padding: 10px;
+  }
+  .maker .library h2 {
+    margin-bottom: 7px;
+    font-size: 17px;
+  }
+  .maker .library div {
+    display: flex;
+    overflow-x: auto;
+  }
+  .maker .library button {
+    min-width: 73px;
+  }
+  .maker :is(button, a) {
+    padding: 6px 8px;
+    font-size: 14px;
+  }
+  .maker .toolbar {
+    gap: 3px;
+    padding: 4px;
+  }
+  .maker .toolbar button {
+    padding: 5px;
+    gap: 3px;
+    flex: 1;
+  }
+  .maker .toolbar svg {
+    width: 16px;
+  }
+  .maker .hint {
+    font-size: 13px;
+  }
+  .maker .inspect input[type='range'] {
+    max-width: 100px;
+  }
+  .maker .inspect {
+    gap: 4px;
+  }
+}
+.maker .themes {
+  display: grid;
+  grid-template-columns: minmax(65px, 1fr) minmax(140px, 2fr);
+}
+.maker .themes select {
+  padding-inline: 6px;
+  min-width: 0;
+}
+.maker .instructions small {
+  display: block;
+  margin-bottom: 12px;
+  color: #80552b;
+  line-height: 1.4;
+}
+.maker .detail {
+  border: 0;
+  border-radius: 22px;
+  padding: 18px;
+  background: #e7f2f1;
+  color: #16423e;
+}
+.maker .detail::backdrop {
+  background: #071426aa;
+}
+.maker .detail img {
+  display: block;
+  width: min(768px, 80vw, 74vh);
+}
+.maker .detail button {
+  margin: auto;
+  background: #16423e;
+  color: white;
+}

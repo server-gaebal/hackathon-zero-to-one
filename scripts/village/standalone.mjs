@@ -2,13 +2,22 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { build } from 'vite'
 
+const maker = process.argv.includes('--maker')
 const destination = process.argv[2]
 if (!destination?.endsWith('.html')) throw Error('Pass the name of an HTML output file.')
 const data = (file, type) =>
   'data:' + type + ';base64,' + readFileSync('public/' + file).toString('base64')
 const photos = Object.fromEntries(
   readdirSync('public/village')
-    .filter((file) => file.endsWith('.webp'))
+    .filter(
+      (file) =>
+        file.endsWith('.webp') &&
+        (maker
+          ? /^(piece-(spring|summer|autumn|winter|event)-|(?:square|common|xpost|garden|camp-empty|snowfield)\.webp$)/.test(
+              file,
+            )
+          : !file.startsWith('piece-')),
+    )
     .map((file) => [file.slice(0, -5), data('village/' + file, 'image/webp')]),
 )
 
@@ -19,7 +28,14 @@ const { output } = await build({
       enforce: 'pre',
       load(id) {
         if (id.endsWith('/src/main.tsx'))
-          return `
+          return maker
+            ? `
+        import {createRoot} from 'react-dom/client'
+        import {Maker} from './maker/Maker'
+        import './village/village.css'
+        createRoot(document.getElementById('root')).render(<Maker/>)
+      `
+            : `
         import {createRoot} from 'react-dom/client'
         import {Village} from './village/Village'
         createRoot(document.getElementById('root')).render(<Village/>)
@@ -43,6 +59,6 @@ const html = `<!doctype html>
 <!-- ${license} -->
 <style>${css}</style></head>
 <body><div id="root"></div>
-<script type="module">globalThis.villageImages=${JSON.stringify(photos)};globalThis.villageFilm='${data('village/first-snow.mp4', 'video/mp4')}';\n${js}</script>
+<script type="module">globalThis.villageImages=${JSON.stringify(photos)};globalThis.villageFilm='${maker ? '' : data('village/first-snow.mp4', 'video/mp4')}';\n${js}</script>
 </body></html>`
 writeFileSync(destination, html)

@@ -40,6 +40,9 @@ export function TravelMap({ place, close, stories, dates }: Props) {
         ))}
       </div>
       <div className="atlas-actions">
+        {import.meta.env.DEV && location.protocol !== 'file:' && (
+          <button onClick={() => window.open('./?maker', '_blank', 'noopener')}>맵 메이커</button>
+        )}
         <button onClick={stories}>
           <MailOpen size={18} /> 사연 게시판
         </button>

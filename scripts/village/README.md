@@ -109,3 +109,17 @@ done
 ```
 
 소품 일부만 렌더링할 때는 keepsakes 대신 gifts(마시멜로, 매칭 소품, 동전) 또는 post(안내새, 우체통, 마음등)를 지정한다.
+
+### 맵 메이커
+
+개발 서버에서 `/?maker`를 열면 브라우저에 저장되는 배치 시안을 편집할 수 있다. 소품을 끌어 놓거나 선택한 뒤 화면을 누른다. 길은 드래그하고 메모 핀은 터치로 배치한다. 시안은 한 기기에 한 개만 자동 저장되므로 다른 시안으로 바꾸기 전 JSON을 내려받아 둔다. PNG에는 배치와 기획 문구가 함께 들어간다. 플레이 맵을 교체하거나 서버에 업로드하지 않는다.
+
+계절마다 16종, 기념일과 기본 테마마다 2종의 소품이 있다. 계절 들판은 계절과 함께 바뀌고 기존 장소 사진은 겨울 배경을 유지한다. 소품의 기준점은 아래쪽 중앙이며 좌표계는 왼쪽 위에서 시작하는 1440 × 960이다.
+
+```sh
+node scripts/village/standalone.mjs Map-Maker.html --maker
+sh scripts/village/render-atlas.sh --themes --originals /tmp/Models
+blender -b --factory-startup --python-exit-code 1 -P scripts/village/assemble.py -- plan.json /tmp/Models draft.blend
+```
+
+Blender 5.2와 cwebp로 WebP와 편집용 원본을 생성한다. `--only event-white`처럼 이름을 지정하면 일치하는 소품만 다시 렌더링한다. 원본은 배포 폴더 밖의 새 디렉터리에 생성한다. 조립 스크립트는 새 파일명으로 실행한다. 경로와 배치물은 3D 초안으로 만들고 메모와 기획 문구는 Blender의 `Map brief.json` 텍스트에 보존한다. 기존 장소의 배경 사진은 입체로 복원하지 않는다. 실제 게임에 반영하기 전 조형물 사이 간격, 캐릭터 이동과 충돌 경계, 카메라 범위, 상호작용을 별도로 조정한다.
