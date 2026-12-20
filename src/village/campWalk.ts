@@ -29,7 +29,7 @@ export function campWalk(
     xpost: null,
   }[place]
   const sprite = prop && onProp ? new Image() : null
-  if (sprite && prop) sprite.src = art('prop-' + prop.name)
+  if (sprite && prop) sprite.src = art('piece-winter-' + prop.name)
   const party = place === 'xpost' || place === 'garden' ? null : createParty(place)
   const exit = place === 'xpost' ? 'post' : 'common'
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -238,7 +238,8 @@ export function campWalk(
             ctx.beginPath()
             ctx.ellipse(left, top + size * (prop.height - 0.05), size * prop.width, size * 0.09, 0, 0, 2 * Math.PI)
             ctx.fill()
-            ctx.drawImage(sprite, left - size / 2, top - size / 2, size, size)
+            // Maker sprites are bottom aligned, while hit areas use the visual center.
+            ctx.drawImage(sprite, left - size / 2, top - size * (0.98 - prop.height), size, size)
           }
           ctx.translate(X(scene ? -6.4 : -5.43), Y(1.18))
           ctx.scale(unit, unit)

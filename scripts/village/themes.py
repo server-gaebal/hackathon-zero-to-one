@@ -220,13 +220,26 @@ def decorate(name):
     elif name=='lantern':flower(0,-.77,2.19,.148)
     elif name=='cocoa':flower(.85,-1.1,.42,.122)
 
+details=Path(__file__).with_name('details.py')
+exec(compile(details.read_text(),str(details),'exec'))
+
 def output(name,model):
-    if args.only and args.only not in name:return
+    if args.only and not any(part in name for part in args.only.split(',')):return
     # Keep the render setup and the editable mesh scene together.
-    render_piece(name,model,args.resolution)
+    def detailed():
+        model()
+        add_details(name.split('-')[-1])
+    render_piece(name,detailed,args.resolution)
     if args.originals:
         for o in s.objects:
             if o.type=='MESH':o.name=name+' · '+o.active_material.name
+        for m in mats.values():
+            m.diffuse_color=m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value
+        for area in bpy.context.screen.areas:
+            if area.type=='VIEW_3D':
+                area.spaces.active.region_3d.view_perspective='CAMERA'
+                area.spaces.active.overlay.show_overlays=False
+                area.spaces.active.shading.color_type='MATERIAL'
         bpy.data.orphans_purge(do_recursive=True)
         b.wm.save_as_mainfile(filepath=str((args.originals/(name+'.blend')).resolve()),compress=True,copy=True)
 

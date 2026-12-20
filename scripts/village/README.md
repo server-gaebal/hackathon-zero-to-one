@@ -38,7 +38,7 @@ done
 - 크리스마스역 `/#post`, 중앙 광장 `/#common`, X우체국 `/#xpost`로 바로 입장할 수 있다. 상단 이동 메뉴나 길 끝 이정표를 이용한다. 중앙 광장의 분수를 누르면 소원 동전을 던진다.
 - 모닥불 광장 `/#camp`, 눈사람 들판 `/#snow`, 재회의 정원 `/#garden`도 바로 입장할 수 있다. 이동 지도에는 여섯 장소가 모두 표시된다. 현재 위치를 다시 선택하면 지도가 닫힌다.
 - 지도 미니어처는 저장소 루트에서 Blender 5.2와 cwebp로 `sh scripts/village/render-atlas.sh`를 실행해 갱신한다. macOS에서는 `BLENDER=/Applications/Blender.app/Contents/MacOS/Blender sh scripts/village/render-atlas.sh`를 사용한다. `plazas.ts`의 장소 ID와 `public/village/atlas-{id}.webp`가 일치해야 한다.
-- 하트 랜턴, 코코아 잔, 선물 썰매는 `sh scripts/village/render-atlas.sh --props`로 480px 투명 WebP 파일을 다시 생성한다.
+- 게임과 메이커가 공유하는 하트 랜턴, 코코아 잔, 선물 썰매는 `sh scripts/village/render-atlas.sh --themes --only winter-lantern,winter-cocoa,winter-sled`로 768px 투명 WebP 파일을 다시 생성한다. 작은 장식은 `details.py`에서 재질별 메시로 묶는다.
 - `npm run dev` 또는 빌드 후 `npm run preview`에서 같은 주소를 두 브라우저로 열고 같은 광장에 들어가면 인원과 이동이 동기화된다. 실시간 통신 경로는 `/api/plaza`다. Vercel용 진입점은 `api/plaza.ts`다. 배포 시 저장소 루트에서 Vite 정적 자산과 Node 함수가 함께 제공되어야 한다.
 - 월드 서버는 같은 프로세스에 연결된 사람끼리만 광장, 좌표, 캐릭터, 동작을 공유한다. 여러 인스턴스가 동시에 요청을 처리한다면 인스턴스 간 메시지를 공유할 별도 서비스가 필요하다. 편지 내용은 위치 서버로 보내지 않는다. 정적 파일만 올린 경우와 단일 HTML 파일은 혼자 플레이한다.
 - 모닥불 배경은 render.py의 camp, camp-empty 모드로 각각 렌더링한다. 중앙 광장은 같은 인자 형식으로 square.py에 common 모드를 지정한다.

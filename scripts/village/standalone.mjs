@@ -16,7 +16,7 @@ const photos = Object.fromEntries(
           ? /^(piece-(spring|summer|autumn|winter|event)-|(?:square|common|xpost|garden|camp-empty|snowfield)\.webp$)/.test(
               file,
             )
-          : !file.startsWith('piece-')),
+          : !file.startsWith('piece-') || /^piece-winter-(lantern|cocoa|sled)\.webp$/.test(file)),
     )
     .map((file) => [file.slice(0, -5), data('village/' + file, 'image/webp')]),
 )
