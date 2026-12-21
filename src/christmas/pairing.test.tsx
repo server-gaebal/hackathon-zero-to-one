@@ -41,7 +41,7 @@ it('rechecks during collection and requires a confirmed match and both choices b
   account(owner)
   const row = {
     owner_id: owner, sealed_at: '2026-12-22T00:00:00Z',
-    answers: { self: { name: '김**' }, partner: { name: '이**' }, meetingPlace: { type: 'cafe' } },
+    answers: { matchVersion: 2, self: { name: '김**' }, partner: { name: '이**' }, meetingPlace: { type: 'cafe' } },
   }
   const eq = vi.fn(() => ({ maybeSingle: () => ({ data: row }) }))
   from.mockReturnValue({ select: () => ({ eq }) })
@@ -76,20 +76,41 @@ it('does not seal answers under a different session', async () => {
   expect(rpc).not.toHaveBeenCalled()
 })
 
-it('seals the canonical meeting place without changing the answers on screen', async () => {
+it('sends only the chosen meeting category', async () => {
   account(owner)
   const input = exampleAnswers('A')
-  input.meetingPlace = { type: 'work', detail: 'NAVER Green Factory 2층' }
+  input.meetingPlace = { type: 'work' }
   const row = {
     owner_id: owner, sealed_at: '2026-12-22T00:00:00Z',
-    answers: { self: { name: '김**' }, partner: { name: '이**' }, meetingPlace: { type: 'work' } },
+    answers: { matchVersion: 2, self: { name: '김**' }, partner: { name: '이**' }, meetingPlace: { type: 'work' } },
   }
   from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: () => ({ data: row }) }) }) })
   rpc.mockReturnValue({ setHeader: () => ({ data: { state: 'unavailable' } }) })
   await sealPaired(owner, input)
   expect(rpc).toHaveBeenCalledWith('seal_memory', {
-    answers: { ...input, meetingPlace: { type: 'work', detail: '그린팩토리' } },
+    answers: input,
     adult: true, processing: true, reconnect: true,
   })
-  expect(input.meetingPlace.detail).toBe('NAVER Green Factory 2층')
+})
+
+it.each(['unavailable', 'connected'])('shows previous rules only for unmatched legacy letters (%s)', async state => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  account(owner)
+  const row = {
+    owner_id: owner, sealed_at: '2026-12-19T00:00:00Z',
+    answers: { self: { name: '김**' }, partner: { name: '이**' }, meetingPlace: { type: 'cafe' } },
+  }
+  from.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: () => ({ data: row }) }) }) })
+  rpc.mockImplementation(name => name === 'memory_config' ? { data: { ...schedule, state: 'collecting' } }
+    : { setHeader: () => ({ data: { room: 'room', state, messages: [] } }) })
+  render(<Christmas />)
+  await screen.findByText('김** · 이**')
+  if (state === 'connected') {
+    expect(screen.queryByText(/이전 매칭 기준/)).toBeNull()
+    expect(screen.getByText('대화 열기')).toBeEnabled()
+  } else {
+    expect(screen.getByText(/이전 매칭 기준/)).toBeVisible()
+    expect(screen.getByText('편지 철회·삭제')).toBeEnabled()
+    expect(screen.queryByText(/자동으로 확인|매칭 이메일 알림|매칭 다시 확인/)).toBeNull()
+  }
 })

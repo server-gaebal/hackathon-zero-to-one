@@ -172,9 +172,6 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.memory-person .memory-picks {
-  margin-top: 8px;
-}
 .at-counter .memory-picks button.ds-chip {
   background: #fff1db;
   color: #774223;

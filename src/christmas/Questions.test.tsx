@@ -45,21 +45,52 @@ it('imports compatible local memories only on request and does not submit birthd
     await user.type(screen.getByLabelText('나의 이름'), '하은')
     await click('다음')
     await click('카페')
-    expect(screen.getByLabelText('세부 정보')).toHaveValue('달빛 카페')
+    expect(screen.queryByRole('textbox')).toBeNull()
     await click('다음')
     await user.click(screen.getAllByText('학생')[0])
-    await user.type(screen.getByLabelText('나의 학교명'), '눈꽃대학교')
-    await user.click(screen.getAllByText('직업')[1])
+    await user.click(screen.getAllByText('직장인')[1])
+    expect(screen.queryByRole('textbox')).toBeNull()
     for(let i=0;i<3;i++) await click('다음')
     await click('답변 확인')
     for (const checkbox of screen.getAllByRole('checkbox')) await user.click(checkbox)
     await click('기억 봉인하기')
     expect(onSeal).toHaveBeenCalledExactlyOnceWith({
-      type:'A',self:{name:'하은',occupation:{type:'student',name:'눈꽃대학교'}},
-      partner:{name:'봄이',ageRelation:'same',occupation:{type:'job',name:'작가'}},
-      meetingPlace:{type:'cafe',detail:'달빛 카페'},
-      relationship:{startedAt:'2023-12-25',durationYears:1,durationMonths:6},
+      type:'A',self:{name:'하은',occupation:{type:'student'}},
+      partner:{name:'봄이',ageRelation:'same',occupation:{type:'job'}},
+      meetingPlace:{type:'cafe'},
+      relationship:{startedAt:'2023-12',durationYears:1,durationMonths:6},
     })
+  } finally {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  }
+})
+
+it('imports old drafts and saves only the categories and start month on confirmation', async () => {
+  const categories = {
+    self: { name: '하은', role: 'student' }, partner: { name: '봄이', role: 'job' },
+    place: 'introduction', age: 'older', start: '2023-12', years: '1', months: '6',
+  }
+  const previous = JSON.stringify({
+    ...categories, location: '카페', gap: '2', start: '2023-12-25',
+    self: { ...categories.self, detail: '학교명' }, partner: { ...categories.partner, detail: '직업명' },
+  })
+  const setItem = vi.fn()
+  vi.stubGlobal('localStorage', { getItem: () => previous, setItem })
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  try {
+    const user = userEvent.setup()
+    render(<Questions actor="A" signedIn={false} paired busy={false} onBack={vi.fn()} onSeal={vi.fn()} />)
+    const click = (name: string) => user.click(screen.getByRole('button', { name }))
+    await click('저장한 답변 불러오기')
+    for (let i = 0; i < 5; i++) await click('다음')
+    await click('답변 확인')
+    expect(screen.getByText('지인 소개')).toBeVisible()
+    expect(screen.getByText('2023-12')).toBeVisible()
+    expect(setItem).not.toHaveBeenCalled()
+    await click('이 기기에만 저장하기')
+    expect(setItem).toHaveBeenCalledOnce()
+    expect(JSON.parse(setItem.mock.calls[0][1])).toEqual(categories)
   } finally {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()

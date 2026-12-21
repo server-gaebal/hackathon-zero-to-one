@@ -59,8 +59,10 @@ function PostOffice({ reset }: { reset: () => void }) {
   const other = actor === 'A' ? 'B' : 'A'
   const letter = mailbox?.letters[actor]
   const room = mailbox?.room
+  const legacyUnmatched = paired && letter?.legacy === true && room?.state === 'unavailable'
+  const canWithdraw = inbox || legacyUnmatched
   useReadPosition(owner, actor, page === 'room' ? viewed : undefined)
-  useRoomSync(xMatchingEnabled && !!owner && !!letter && !busy && (page === 'sealed' || page === 'fresh'), 6000, async active => {
+  useRoomSync(xMatchingEnabled && !!owner && !!letter && !legacyUnmatched && !busy && (page === 'sealed' || page === 'fresh'), 6000, async active => {
     if (!owner) return
     try {
       const next = paired ? await requestPaired(owner) : await requestRoom(owner, actor)
@@ -206,7 +208,7 @@ function PostOffice({ reset }: { reset: () => void }) {
   }
 
   async function withdraw() {
-    if (!inbox || !owner || !letter) return
+    if (!canWithdraw || !owner || !letter) return
     remove.current?.close()
     setOperation('change')
     try {
@@ -214,6 +216,7 @@ function PostOffice({ reset }: { reset: () => void }) {
         ? await deletePaired(owner, letter.sealedAt)
         : await deleteLetter(owner, actor, letter.id)
       setMailbox(box)
+      if (legacyUnmatched && accepting) return go('questions')
       home()
       setNotice(t('편지와 연결된 대화를 삭제했어요.', 'Your letter and its chat were deleted.', '手紙と関連するチャットを削除しました。'))
     } catch {
@@ -292,7 +295,7 @@ function PostOffice({ reset }: { reset: () => void }) {
         </div>
         <div className="scene"><img src={art('post-desk')} alt={t('눈 덮인 크리스마스 우체통', 'A snowy Christmas mailbox', '雪をかぶったクリスマスのポスト')} /></div>
       </> : page === 'questions' ? <Questions fromPost={fromPost} paired={paired}
-        matchGap={!paired || (season?.state === 'collecting' && season.questions?.ageGapMax === 99)} expiresAt={season?.expires_at} actor={actor} signedIn={!!owner} busy={busy}
+        expiresAt={season?.expires_at} actor={actor} signedIn={!!owner} busy={busy}
         onCancelLogin={operation === 'login' && !owner ? cancelGoogle : undefined}
         onBack={home} canMatch={xMatchingEnabled && accepting && !loadFailed} onSeal={seal}/>
       : (page === 'sealed' || page === 'fresh') && letter && mailbox ? <section className="panel stack">
@@ -304,7 +307,14 @@ function PostOffice({ reset }: { reset: () => void }) {
           <p className="muted">{t('봉인일 · ', 'Sealed · ', '封をした日時 · ')}<time dateTime={letter.sealedAt}>{dateFormat.format(new Date(letter.sealedAt))}</time> KST</p>
         </div>
         {notice && <p role="status">{notice}</p>}
-        {!xMatchingEnabled ? <strong role="status">{matchNotice}</strong> : <>
+        {!xMatchingEnabled ? <strong role="status">{matchNotice}</strong> : legacyUnmatched ? <>
+          <strong role="status">{t('이 편지는 이전 매칭 기준으로 봉인했어요.', 'This letter uses the previous matching rules.', 'この手紙は以前の条件で封をしました。')}</strong>
+          <p>{accepting
+            ? t('새 기준으로 매칭하려면 기존 편지를 철회·삭제한 뒤 다시 작성해 주세요.',
+              'To use the new matching rules, withdraw and delete this letter, then write a new one.',
+              '新しい条件でマッチするには、この手紙を取り下げて削除し、もう一度書いてください。')
+            : t('현재 새 편지 접수가 끝났어요.', 'New submissions are closed.', '新しい手紙の受付は終了しました。')}</p>
+        </> : <>
         {!room ? <p className="error" role="alert">{t('편지는 저장돼 있어요. 매칭 여부를 확인하지 못했어요.',
           'Your letter is saved. We couldn’t check for a match.', '手紙は保存済みです。マッチ状況を確認できませんでした。')}</p>
         : room.state === 'unavailable' ? <>
@@ -339,7 +349,7 @@ function PostOffice({ reset }: { reset: () => void }) {
             ? t('재회의 정원 · 준비 중', 'Reunion garden · Coming soon', '再会の庭 · 準備中')
             : t('재회의 정원으로', 'Visit the reunion garden', '再会の庭へ')}
         </button>}
-        {inbox && <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>}
+        {canWithdraw && <button disabled={busy} onClick={() => remove.current?.showModal()}>{t('편지 철회·삭제', 'Withdraw and delete letter', '手紙を取り下げて削除')}</button>}
       </section> : xMatchingEnabled && page === 'room' && owner && room && <Room actor={actor} onViewed={setViewed} initial={room} paired={paired} onInbox={refresh} onHome={home}
         onSwitch={paired ? undefined : () => switchTo(other)} request={(action, preset, expected, sender) => paired
         ? requestPaired(owner, action, preset, expected)
@@ -374,12 +384,14 @@ function PostOffice({ reset }: { reset: () => void }) {
       <p className="muted">{t('같은 Google 계정으로 다시 로그인하면 봉인한 편지의 요약과 대화를 확인할 수 있어요. 실제 개인정보는 입력하지 마세요.', 'Sign in again with the same Google account to see letter summaries and chats. Never enter real personal information.', '同じ Google アカウントで再度ログインすると、手紙の概要とチャットを確認できます。実際の個人情報は入力しないでください。')}</p>
       </>}
     </dialog>
-    {inbox && <dialog ref={remove}>
+    {canWithdraw && <dialog ref={remove}>
       <h2>{t('편지를 삭제할까요?', 'Delete your letter?', '手紙を削除しますか？')}</h2>
       <p>{t('후보에서 제외되고 연결된 대화도 지워져요.', 'Your letter will leave matching and its chat will be deleted.', 'マッチングの対象から外れ、関連するチャットも削除されます。')}</p>
       <div className="actions">
         <button onClick={() => remove.current?.close()}>{t('취소', 'Cancel', 'キャンセル')}</button>
-        <button className="primary" onClick={withdraw}>{t('삭제하기', 'Delete', '削除する')}</button>
+        <button className="primary" onClick={withdraw}>{legacyUnmatched && accepting
+          ? t('삭제하고 다시 작성', 'Delete and rewrite', '削除して書き直す')
+          : t('삭제하기', 'Delete', '削除する')}</button>
       </div>
     </dialog>}
   </div>
