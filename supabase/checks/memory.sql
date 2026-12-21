@@ -15,6 +15,10 @@ declare
   late_duplicate uuid := gen_random_uuid();
   different_date uuid := gen_random_uuid();
   different_duration uuid := gen_random_uuid();
+  ambiguous uuid := gen_random_uuid();
+  different_role uuid := gen_random_uuid();
+  different_name uuid := gen_random_uuid();
+  different_place uuid := gen_random_uuid();
   gap_a uuid := gen_random_uuid();
   gap_b uuid := gen_random_uuid();
   gap_c uuid := gen_random_uuid();
@@ -24,10 +28,10 @@ declare
   summary jsonb;
   answers_a jsonb := '{
     "type":"A",
-    "self":{"name":"김가람","occupation":{"type":"student","name":"가상학교"}},
-    "partner":{"name":"이봄날","occupation":{"type":"job","name":"작가"},"ageRelation":"older"},
-    "meetingPlace":{"type":"cafe","detail":"가상점"},
-    "relationship":{"startedAt":"2023-04-12","durationYears":1,"durationMonths":2}
+    "self":{"name":"김가람","occupation":{"type":"student"}},
+    "partner":{"name":"이봄날","occupation":{"type":"job"},"ageRelation":"older"},
+    "meetingPlace":{"type":"cafe"},
+    "relationship":{"startedAt":"2023-04","durationYears":1,"durationMonths":2}
   }';
   answers_b jsonb := answers_a || jsonb_build_object(
     'self', (answers_a->'partner') - 'ageRelation',
@@ -44,7 +48,8 @@ begin
   assert not has_function_privilege('anon','public.memory_room(text,uuid,text)','EXECUTE');
   assert to_regprocedure('memory_private.assign_pairs()') is null;
   assert not exists (select from cron.job where jobname = 'merry-post-match');
-  assert not has_function_privilege('authenticated','memory_private.pair_group(bytea,bytea,bytea)','EXECUTE');
+  assert to_regprocedure('memory_private.pair_group(bytea,bytea,bytea)') is null;
+  assert not has_function_privilege('authenticated','memory_private.match_sealed_letter()','EXECUTE');
   assert not has_table_privilege('authenticated','memory_private.rooms','SELECT');
   assert not has_table_privilege('authenticated','memory_private.reports','SELECT');
   assert not has_table_privilege('authenticated','memory_private.action_limits','SELECT');
@@ -53,7 +58,8 @@ begin
   assert not has_any_column_privilege('authenticated','public.memory_letters','INSERT');
   assert not has_function_privilege('anon','public.seal_memory(jsonb,boolean,boolean,boolean)','EXECUTE');
 
-  foreach person in array array[a,b,c,d,e,f,outsider,g,h,late_duplicate,different_date,different_duration,gap_a,gap_b,gap_c,gap_d] loop
+  foreach person in array array[a,b,c,d,e,f,outsider,g,h,late_duplicate,different_date,different_duration,
+    ambiguous,different_role,different_name,different_place,gap_a,gap_b,gap_c,gap_d] loop
     insert into auth.users(id) values (person);
     insert into auth.sessions(id,user_id,created_at) values(person,person,now());
   end loop;
@@ -70,7 +76,9 @@ begin
     values (now() + interval '1 hour', now() + interval '1 day', now() + interval '2 days');
   set local role anon;
   assert public.memory_config() ->> 'state' = 'collecting';
-  assert public.memory_config() #> '{questions,ageGapMax}' = '99'::jsonb;
+  assert public.memory_config() #> '{questions,ageGapMax}' is null;
+  assert public.memory_config() #> '{questions,matchVersion}' = '2'::jsonb;
+  assert public.memory_config() #> '{questions,placeTypes}' ? 'introduction';
   assert public.memory_config() #>> '{questions,type}' = 'A';
   assert public.memory_config() #> '{questions,placeTypes}' ? 'cafe';
   set local role authenticated;
@@ -87,18 +95,17 @@ begin
   exception when invalid_parameter_value then null;
   end;
   foreach payload in array array[
-    jsonb_set(answers_a,'{partner,ageGap}','0'),
-    jsonb_set(answers_a,'{partner,ageGap}','-1'),
-    jsonb_set(answers_a,'{partner,ageGap}','100'),
-    jsonb_set(answers_a,'{partner,ageGap}','1.5'),
-    jsonb_set(answers_a,'{partner,ageGap}','"2"'),
-    jsonb_set(answers_a,'{partner,ageGap}','null'),
-    jsonb_set(answers_a,'{self,ageGap}','2'),
-    jsonb_set(jsonb_set(answers_a,'{partner,ageRelation}','"same"'),'{partner,ageGap}','1'),
+    jsonb_set(answers_a,'{partner,ageGap}','2'),
     answers_a #- '{self,name}',
-    answers_a #- '{self,occupation,name}',
-    jsonb_set(answers_a,'{partner,occupation,name}','"  "'),
-    answers_a #- '{meetingPlace,detail}',
+    answers_a #- '{self,occupation,type}',
+    jsonb_set(answers_a,'{partner,occupation,name}','"작가"'),
+    jsonb_set(answers_a,'{partner,occupation,type}','"unknown"'),
+    jsonb_set(answers_a,'{meetingPlace,detail}','"가상점"'),
+    jsonb_set(answers_a,'{meetingPlace,type}','"unknown"'),
+    jsonb_set(answers_a,'{relationship,startedAt}','"2023-01-01"'),
+    jsonb_set(answers_a,'{relationship,startedAt}','"2023-13"'),
+    jsonb_set(answers_a,'{relationship,startedAt}','"0000-11"'),
+    jsonb_set(answers_a,'{relationship,startedAt}','"9999-01"'),
     jsonb_set(answers_a,'{partner,ageRelation}','"unknown"'),
     jsonb_set(answers_a,'{relationship,startedAt}','"2023-02-29"'),
     jsonb_set(answers_a,'{relationship,durationMonths}','12'),
@@ -128,35 +135,44 @@ begin
   assert not exists (select from memory_private.action_limits where owner_id = a);
   set local role authenticated;
   for person, payload in values
-    (a, answers_a), (b, answers_b),
-    -- Same identities and relationship as a/b. Gap 1 matches, 98 vs 99 does not.
-    (gap_a, jsonb_set(answers_a,'{partner,ageGap}','1')),
-    (gap_b, jsonb_set(answers_b,'{partner,ageGap}','1')),
-    (gap_c, jsonb_set(answers_a,'{partner,ageGap}','98')),
-    (gap_d, jsonb_set(answers_b,'{partner,ageGap}','99')),
+    (a, answers_a),
+    -- Each near miss is otherwise a valid reciprocal letter for a.
+    (different_date, jsonb_set(answers_b,'{relationship,startedAt}','"2023-05"')),
+    (different_duration, jsonb_set(answers_b,'{relationship,durationMonths}','5')),
+    (different_role, jsonb_set(answers_b,'{partner,occupation,type}','"job"')),
+    (different_name, jsonb_set(answers_b,'{partner,name}','"김가연"')),
+    (different_place, jsonb_set(answers_b,'{meetingPlace,type}','"other"')),
+    (b, answers_b),
+    -- 11 vs 13 months matches. 14 vs 11 does not.
+    (gap_a, answers_a || '{"meetingPlace":{"type":"introduction"},"relationship":{"startedAt":"2023-04","durationYears":0,"durationMonths":11}}'::jsonb),
+    (gap_b, answers_b || '{"meetingPlace":{"type":"introduction"},"relationship":{"startedAt":"2023-04","durationYears":1,"durationMonths":1}}'::jsonb),
+    (gap_c, jsonb_set(answers_a,'{meetingPlace,type}','"school"')),
+    (gap_d, answers_b || '{"meetingPlace":{"type":"school"},"relationship":{"startedAt":"2023-04","durationYears":0,"durationMonths":11}}'::jsonb),
     -- A later duplicate cannot displace a previously created pair.
     (late_duplicate, answers_b),
-    (different_date, jsonb_set(answers_a,'{relationship,startedAt}','"2023-04-13"')),
-    (different_duration, jsonb_set(answers_a,'{relationship,durationMonths}','3')),
+    -- The same tolerance applies when the second duration is shorter.
     (c, jsonb_set(answers_a,'{partner,ageRelation}','"same"')),
-    (d, jsonb_set(answers_b,'{partner,ageRelation}','"same"')),
+    (d, jsonb_set(jsonb_set(answers_b,'{partner,ageRelation}','"same"'),'{relationship,durationMonths}','0')),
     -- Two identical sides arrive first. The third letter must not break the tie.
     (f, jsonb_set(answers_b,'{meetingPlace,type}','"park"')),
     (outsider, jsonb_set(answers_b,'{meetingPlace,type}','"park"')),
     (e, jsonb_set(answers_a,'{meetingPlace,type}','"park"')),
-    (g, jsonb_set(answers_a,'{meetingPlace,detail}','"다른점"')),
-    (h, jsonb_set(jsonb_set(answers_b,'{meetingPlace,detail}','"다른점"'),'{partner,ageRelation}','"older"'))
+    -- The new letter sees only e, but e has multiple eligible partners.
+    (ambiguous, jsonb_set(jsonb_set(answers_b,'{meetingPlace,type}','"park"'),'{relationship,durationMonths}','4')),
+    (g, jsonb_set(answers_a,'{meetingPlace,type}','"online"')),
+    (h, jsonb_set(jsonb_set(answers_b,'{meetingPlace,type}','"online"'),'{partner,ageRelation}','"older"'))
   loop
     perform set_config('request.jwt.claims',(google || jsonb_build_object('sub',person,'session_id',person))::text,true);
     perform public.seal_memory(payload,true,true,true);
     select answers into strict summary from public.memory_letters;
-    assert summary::text !~ 'ageGap|김가람|이봄날|작가|가상학교|가상점|다른점';
+    assert summary->'matchVersion' = '2'::jsonb;
+    assert summary::text !~ 'ageGap|김가람|이봄날|occupation|duration|startedAt|detail';
     if person = a then
       assert public.memory_room() = '{"state":"unavailable"}'::jsonb;
       assert summary #>> '{self,name}' = '김**';
       assert summary #>> '{partner,name}' = '이**';
       assert summary #>> '{meetingPlace,type}' = 'cafe';
-      assert (select consent_version = '2026-12-19' and adult and processing and reconnect
+      assert (select consent_version = '2026-12-21' and adult and processing and reconnect
               from public.memory_letters);
     elsif person = b then
       assert public.memory_config()->>'state' = 'collecting';
@@ -166,8 +182,8 @@ begin
   end loop;
   reset role;
   perform memory_private.purge_expired();
-  assert (select count(*) = 16 from public.memory_letters);
-  assert (select bool_and(to_jsonb(fact) - array['owner_id','self_token','partner_token','place_token','paired'] = '{}')
+  assert (select count(*) = 20 from public.memory_letters);
+  assert (select bool_and(to_jsonb(fact) - array['owner_id','self_token','partner_token','place_token','paired','duration_tokens'] = '{}')
           from memory_private.a_facts fact);
   assert exists (select from memory_private.rooms where id = pair_id
     and a in (first_id,second_id) and b in (first_id,second_id));
