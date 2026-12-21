@@ -1,9 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { OccupationInput } from './OccupationInput'
 import { Guide } from './Guide'
-import { PlaceSuggestions } from './PlaceSuggestions'
 import { locale, t } from './locale'
-import { ChoiceIcon, DurationPicker, MemoryPair, MemoryTree, MemorySteps, Suggestions } from './MemoryChoices'
+import { ChoiceIcon, DurationPicker, MemoryPair, MemoryTree, MemorySteps } from './MemoryChoices'
 import './questions.css'
 
 export const places = {
@@ -17,25 +15,14 @@ export const places = {
   park: t('공원', 'Park', '公園'),
   other: t('기타', 'Other', 'その他'),
 }
-const placeDetails: Record<keyof typeof places, string[]> = {
-  school: ['도서관', '강의실', '교실', '운동장', '학생식당', '동아리방'],
-  work: ['사무실', '회의실', '휴게실', '구내식당'],
-  introduction: ['소개팅', '친구 모임', '결혼식'],
-  gathering: ['동아리', '스터디', '동호회', '동창회'],
-  online: ['게임', 'SNS', '오픈채팅', '커뮤니티'],
-  cafe: ['동네 카페', '북카페', '스터디 카페'],
-  restaurant: ['분식집', '고깃집', '파스타집', '구내식당'],
-  park: ['산책로', '벤치', '분수대', '잔디밭'],
-  other: [],
-}
 const ages = { older: t('연상', 'Older', '年上'), same: t('동갑', 'Same age', '同い年'), younger: t('연하', 'Younger', '年下') }
-const roles = { student: t('학생', 'Student', '学生'), job: t('직업', 'Working', '社会人') }
-type Person = { name: string; occupation: { type: keyof typeof roles; name: string } }
+const roles = { student: t('학생', 'Student', '学生'), job: t('직장인', 'Working', '社会人') }
+type Person = { name: string; occupation: { type: keyof typeof roles } }
 export type Answers = {
   type: 'A'
   self: Person
-  partner: Person & { ageRelation: keyof typeof ages; ageGap?: number }
-  meetingPlace: { type: Exclude<keyof typeof places, 'introduction'>; detail: string }
+  partner: Person & { ageRelation: keyof typeof ages }
+  meetingPlace: { type: keyof typeof places }
   relationship: { startedAt: string; durationYears: number; durationMonths: number }
 }
 
@@ -44,7 +31,6 @@ type Props = {
   fromPost?: boolean
   paired?: boolean
   canMatch?: boolean
-  matchGap?: boolean
   expiresAt?: string
   signedIn: boolean
   busy: boolean
@@ -54,16 +40,16 @@ type Props = {
 }
 
 export function exampleAnswers(actor: Props['actor']): Answers {
-  const a: Person = { name: '김가람', occupation: { type: 'student', name: '가상학교' } }
-  const b: Person = { name: '이봄날', occupation: { type: 'job', name: '작가' } }
+  const a: Person = { name: '김가람', occupation: { type: 'student' } }
+  const b: Person = { name: '이봄날', occupation: { type: 'job' } }
   return {
     type: 'A',
     self: actor === 'A' ? a : b,
     partner: actor === 'A'
-      ? { ...b, ageRelation: 'older', ageGap: 2 }
-      : { ...a, ageRelation: 'younger', ageGap: 2 },
-    meetingPlace: { type: 'cafe', detail: '가상점' },
-    relationship: { startedAt: '2023-04-12', durationYears: 1, durationMonths: 3 },
+      ? { ...b, ageRelation: 'older' }
+      : { ...a, ageRelation: 'younger' },
+    meetingPlace: { type: 'cafe' },
+    relationship: { startedAt: '2023-04', durationYears: 1, durationMonths: 3 },
   }
 }
 
@@ -72,7 +58,7 @@ const prompts = [
   t('두 사람은 어디에서 처음 만났나요?', 'Where did you first meet?', '二人が初めて会った場所はどこですか？'),
   t('그때 두 사람은 무슨 일을 하고 있었나요?', 'What were you each doing at the time?', '当時、二人は何をしていましたか？'),
   t('그 사람은 나보다 나이가 많았나요?', 'Were they older or younger than you?', '相手はあなたより年上でしたか？'),
-  t('두 사람이 연인이 된 날은 언제인가요?', 'When did you start dating?', '付き合い始めたのはいつですか？'),
+  t('두 사람이 연인이 된 건 몇 년 몇 월인가요?', 'What year and month did you start dating?', '付き合い始めたのは何年何月ですか？'),
   t('두 사람은 얼마나 함께했나요?', 'How long were you together?', 'どのくらい付き合っていましたか？'),
 ]
 const people = ['self', 'partner'] as const
@@ -80,8 +66,8 @@ const labels = { self: t('나', 'You', 'あなた'), partner: t('상대', 'Your 
 const review = prompts.length
 const languageQuery = locale === 'ko' ? '' : '?lang=' + locale
 const reviewLabels = [
-  t('이름', 'Names', '名前'), t('첫 만남', 'First meeting', '出会い'), t('학교·직업', 'School or job', '学校・職業'),
-  t('나이 관계', 'Age', '年齢関係'), t('시작일', 'Start date', '交際開始日'), t('기간', 'Duration', '期間'),
+  t('이름', 'Names', '名前'), t('첫 만남', 'First meeting', '出会い'), t('학생·직장인', 'Student or working', '学生・社会人'),
+  t('나이 관계', 'Age', '年齢関係'), t('시작 연월', 'Start month', '交際開始月'), t('기간', 'Duration', '期間'),
 ]
 
 function clean(value: string) {
@@ -113,13 +99,12 @@ function choices<T extends string>(options: Record<T, string>, value: T | '', ch
 
 function draft(sample?: Answers) {
   function person(value?: Person) {
-    return { name: value?.name ?? '', role: value?.occupation.type ?? '' as const, detail: value?.occupation.name ?? '' }
+    return { name: value?.name ?? '', role: value?.occupation.type ?? '' as const }
   }
   return {
     self: person(sample?.self), partner: person(sample?.partner),
     place: sample?.meetingPlace.type ?? '' as keyof typeof places | '',
-    location: sample?.meetingPlace.detail ?? '', age: sample?.partner.ageRelation ?? '' as const,
-    gap: String(sample?.partner.ageGap ?? ''),
+    age: sample?.partner.ageRelation ?? '' as const,
     start: sample?.relationship.startedAt ?? '',
     years: String(sample?.relationship.durationYears ?? ''),
     months: String(sample?.relationship.durationMonths ?? ''),
@@ -133,16 +118,13 @@ function localMemory() {
     const values = letter?.memories
     if (letter?.kind !== 'red' || !Array.isArray(values) || !values[0] ||
       !values.every(v => typeof v === 'string' && v.length <= 38)) return
-    const [name, location = '', occupation = '', age = '', date = '', duration = ''] = values as string[]
+    const [name, , , age = '', date = '', duration = ''] = values as string[]
     const initial = draft()
     initial.partner.name = name
-    initial.partner.detail = occupation
-    initial.location = location
     const relative = /^(?:([1-9]\d?)\s*살\s*)?(연상|연하)$/.exec(age.trim())
     initial.age = age === '동갑' ? 'same' : relative?.[2] === '연상' ? 'older' : relative ? 'younger' : ''
-    initial.gap = relative?.[1] ?? ''
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
-      new Date(date).toISOString().startsWith(date)) initial.start = date
+      new Date(date).toISOString().startsWith(date)) initial.start = date.slice(0, 7)
     const parts = /^(?:(\d{1,4})년)?\s*(?:(\d{1,4})개월|([반]))?$/.exec(duration.trim())
     if (parts && (parts[1] || parts[2])) {
       const total = Number(parts[1] ?? 0) * 12 + Number(parts[2] ?? (parts[3] ? 6 : 0))
@@ -163,14 +145,19 @@ function readDraft(): ReturnType<typeof draft> | undefined {
     const d = JSON.parse(localStorage.getItem(draftKey) ?? 'null')
     if (!d || !Object.hasOwn(places, d.place) || !Object.hasOwn(ages, d.age)) return
     if (![d.self, d.partner].every(person => person && Object.hasOwn(roles, person.role)
-      && typeof person.name === 'string' && typeof person.detail === 'string')) return
-    if (![d.place, d.age, d.self.role, d.partner.role, d.location, d.gap, d.start, d.years, d.months]
+      && typeof person.name === 'string')) return
+    if (![d.place, d.age, d.self.role, d.partner.role, d.start, d.years, d.months]
       .every(value => typeof value === 'string')) return
-    return d
+    // Keep older drafts usable without carrying their detailed answers into a new save.
+    const { self, partner, place, age, start, years, months } = d
+    return {
+      self: { name: self.name, role: self.role }, partner: { name: partner.name, role: partner.role },
+      place, age, start: start.slice(0, 7), years, months,
+    }
   } catch { return }
 }
 
-export function Questions({ actor, fromPost, paired = false, canMatch = true, matchGap = true, expiresAt, signedIn, busy, onCancelLogin, onBack, onSeal }: Props) {
+export function Questions({ actor, fromPost, paired = false, canMatch = true, expiresAt, signedIn, busy, onCancelLogin, onBack, onSeal }: Props) {
   const [saved] = useState(() => fromPost ? localMemory() : undefined)
   const [local, setLocal] = useState(readDraft)
   const [stored, setStored] = useState(false)
@@ -191,7 +178,7 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
   const [processing, setProcessing] = useState(false)
   const [matching, setMatching] = useState(false)
   const [error, setError] = useState('')
-  const { self, partner, place, location, age, gap, start } = data
+  const { self, partner, place, age, start } = data
   const examples: Props['actor'][] = paired ? ['A', 'B'] : [actor]
   const join = step === review && !signedIn
   const nextLabel = beforeEdit || step === review - 1 ? t('답변 확인', 'Review answers', '回答を確認') : t('다음', 'Next', '次へ')
@@ -199,14 +186,13 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
   const total = Number(data.years) * 12 + Number(data.months)
   const durationYears = Math.floor(total / 12)
   const durationMonths = total % 12
-  const today = new Date().toISOString().slice(0, 10)
+  const currentMonth = new Date().toISOString().slice(0, 7)
   const expiry = expiresAt && new Date(expiresAt).toLocaleString(locale)
-  const locationLimit = place === 'introduction' ? 152 : 160
   const summary = [
     [mask(self.name), mask(partner.name)].join(' / '),
-    place && places[place] + ' · ' + clean(location),
-    people.map(id => clean(data[id].detail)).join(' / '),
-    age && (age === 'same' ? ages.same : t(`${gap}살 ${ages[age]}`, `${gap} ${gap === '1' ? 'year' : 'years'} ${ages[age].toLowerCase()}`, `${gap}歳${ages[age]}`)),
+    place && places[place],
+    [self.role, partner.role].map(role => role && roles[role]).join(' / '),
+    age && ages[age],
     start,
     t(`${durationYears}년 ${durationMonths}개월`, `${durationYears} yr ${durationMonths} mo`, `${durationYears}年${durationMonths}か月`),
   ]
@@ -238,13 +224,11 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
 
   const issues = [
       (!clean(self.name) || !clean(partner.name)) && t('두 사람의 이름을 입력해 주세요.', 'Enter both names.', '二人の名前を入力してください。'),
-      (!place || !clean(location)) ? t('장소를 선택하고 세부 정보를 적어 주세요.', 'Choose a place and add details.', '場所を選んで詳細を入力してください。')
-        : clean(location).length > locationLimit && t(`세부 정보를 ${locationLimit}자 이내로 적어 주세요.`,
-          `Keep details to ${locationLimit} characters or fewer.`, `詳細は${locationLimit}文字以内で入力してください。`),
-      people.some(id => !data[id].role || !clean(data[id].detail)) && t('두 사람의 학교명이나 직업명을 적어 주세요.', 'Enter a school or job for each person.', 'それぞれの学校名または職業を入力してください。'),
-      !age ? t('나이 관계를 선택해 주세요.', 'Select an age option.', '相手との年齢関係を選んでください。')
-        : age !== 'same' && !/^[1-9]\d?$/.test(gap) && t('나이 차이를 1살부터 99살까지 숫자로 적어 주세요.', 'Enter an age difference of 1 to 99 years.', '年齢差は1〜99歳で入力してください。'),
-      (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start > today) && t('오늘까지의 날짜를 선택해 주세요.', 'Choose today or an earlier date.', '今日以前の日付を選んでください。'),
+      !place && t('장소를 선택해 주세요.', 'Choose a place.', '場所を選んでください。'),
+      people.some(id => !data[id].role) && t('두 사람 모두 선택해 주세요.', 'Select an option for each person.', '二人それぞれの項目を選んでください。'),
+      !age && t('나이 관계를 선택해 주세요.', 'Select an age option.', '相手との年齢関係を選んでください。'),
+      (!/^\d{4}-(0[1-9]|1[0-2])$/.test(start) || start < '0001-01' || start > currentMonth)
+        && t('이번 달까지의 연월을 선택해 주세요.', 'Choose this month or an earlier month.', '今月以前の年月を選んでください。'),
       (![data.years, data.months].every(v => /^\d{1,4}$/.test(v)) || durationYears > 9999) && t('년과 개월에 0 이상의 정수를 입력해 주세요.', 'Enter whole numbers of zero or more for years and months.', '年と月に0以上の整数を入力してください。'),
   ]
   const completed = issues.filter(issue => !issue).length
@@ -259,15 +243,12 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
     setError('')
     const failure = await onSeal({
       type: 'A',
-      self: { name: clean(self.name), occupation: { type: self.role, name: clean(self.detail) } },
+      self: { name: clean(self.name), occupation: { type: self.role } },
       partner: {
-        name: clean(partner.name), occupation: { type: partner.role, name: clean(partner.detail) },
+        name: clean(partner.name), occupation: { type: partner.role },
         ageRelation: age,
-        ...(matchGap && age !== 'same' && { ageGap: Number(gap) }),
       },
-      meetingPlace: place === 'introduction'
-        ? { type: 'other', detail: '지인 소개 · ' + clean(location) }
-        : { type: place, detail: clean(location) },
+      meetingPlace: { type: place },
       relationship: { startedAt: start, durationYears, durationMonths },
     })
     if (failure) setError(failure)
@@ -290,7 +271,7 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       '둘이 처음 눈을 마주친 곳은 어디였어?',
       '그때 너희는 어떤 하루를 보내고 있었어?',
       'X는 너보다 나이가 많았어, 아니면 적었어?',
-      '처음으로 우리라고 부른 날, 기억나?',
+      '사귀기 시작한 건 몇 년 몇 월이었어?',
       '둘이 함께 보낸 시간은 얼마나 돼?',
     ][step] : prompts[step]) ?? (canMatch ? t('봉인하기 전에 확인해 주세요', 'Review before sealing', '封をする前に確認してください') : t('저장하기 전에 확인해 주세요', 'Review before saving', '保存する前に確認してください'))}</h2>
     </div>
@@ -313,39 +294,14 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
           {t(`예시 입력 · ${id}의 답변 ${review}개`, `Use ${id}’s ${review} sample answers`, `${id}の回答例を${review}件入力`)}
         </button>)}</div>}
     </>}
-    {step === 1 && <>
-      <div className="memory-places">{choices(places, place, next => patch({ place: next, location: place && next !== place ? '' : location }), fromPost)}</div>
-      {place && <label>{t('세부 정보', 'Place details', '場所の詳細')}
-        <input maxLength={locationLimit} value={location}
-          onChange={e => patch({ location: e.target.value })} placeholder={t('직접 입력', 'Enter details', '直接入力')} />
-      </label>}
-      {canMatch && place && !['online', 'gathering', 'introduction'].includes(place) &&
-        <PlaceSuggestions key={place + ':' + location} query={clean(location)} choose={location => patch({ location })} />}
-      {fromPost && locale === 'ko' && place && placeDetails[place].length > 0 && <Suggestions
-        items={placeDetails[place]} value={location}
-        choose={location => patch({location})} />}
-    </>}
+    {step === 1 && <div className="memory-places">{choices(places, place, place => patch({ place }), fromPost)}</div>}
     {step === 2 && people.map(id => <fieldset key={id}>
       <legend>{labels[id]}</legend>
-      {choices(roles, data[id].role, role => patch({ [id]: {
-        ...data[id], role, detail: !data[id].role || role === data[id].role ? data[id].detail : '',
-      } }), fromPost)}
-      {data[id].role && <OccupationInput key={data[id].role} role={data[id].role}
-        label={data[id].role === 'student'
-          ? t(labels[id] + '의 학교명', id === 'self' ? 'Your school' : 'Their school', labels[id] + 'の学校名')
-          : t(labels[id] + '의 직업명', id === 'self' ? 'Your job' : 'Their job', labels[id] + 'の職業')}
-        value={data[id].detail} change={detail => patch({ [id]: { ...data[id], detail } })} />}
+      {choices(roles, data[id].role, role => patch({ [id]: { ...data[id], role } }), fromPost)}
     </fieldset>)}
-    {step === 3 && <>
-      {choices(ages, age, next => patch({ age: next, gap: next === age ? gap : '' }), fromPost)}
-      {age && age !== 'same' && <label>
-        {age === 'older' ? t('몇 살 연상인가요?', 'How many years older?', '何歳年上ですか？')
-          : t('몇 살 연하인가요?', 'How many years younger?', '何歳年下ですか？')}
-        <input inputMode="numeric" maxLength={2} value={gap} onChange={e => patch({ gap: e.target.value })} />
-      </label>}
-    </>}
-    {step === 4 && <label>{t('사귀기 시작한 날', 'Relationship start date', '交際開始日')}
-      <input type="date" max={today} value={start} onChange={e => patch({ start: e.target.value })} />
+    {step === 3 && choices(ages, age, age => patch({ age }), fromPost)}
+    {step === 4 && <label>{t('사귀기 시작한 연월', 'Relationship start month', '交際開始月')}
+      <input type="month" max={currentMonth} placeholder="YYYY-MM" value={start} onChange={e => patch({ start: e.target.value })} />
     </label>}
     {step === 5 && fromPost && <DurationPicker years={data.years} months={data.months}
       change={(years,months) => patch({years,months})} />}
@@ -373,9 +329,9 @@ export function Questions({ actor, fromPost, paired = false, canMatch = true, ma
       </button>}
       {canMatch && showMatching && <>
       <div className="question-notice muted">
-        {!matchGap && age !== 'same' && <p>{t('이번 시즌에는 연상·연하 여부만 비교해요. 몇 살 차이인지는 서버에 보내지 않아요.',
-          'This season compares only older or younger. The number of years stays on this device.',
-          '今季は年上・年下のみ比較し、年齢差の数字は送信しません。')}</p>}
+        {paired && <p>{t('장소와 직업은 선택한 분류만 비교하고, 함께한 기간은 두 달까지 차이가 나도 괜찮아요.',
+          'We compare place and occupation categories. Durations can differ by up to two months.',
+          '出会った場所と職業は選んだ分類で照合します。交際期間は2か月までずれていても大丈夫です。')}</p>}
         <strong>{t('가상 정보만 봉인해 주세요.', 'Use only fictional details.', '架空の情報だけを使ってください。')}</strong>
         <p>{paired
           ? t('위 여섯 답변의 원문을 서버에 보내 매칭용 비교값을 만들어요. 원문은 편지함에 저장하지 않아요.',

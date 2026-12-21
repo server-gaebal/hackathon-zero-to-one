@@ -1,13 +1,12 @@
 import { xMatchingEnabled } from '../config/x-matching'
 import type { Mailbox } from './demo'
 import { client } from './google'
-import { normalizeMeetingPlace } from './meetingPlace'
 import { places, type Answers } from './Questions'
 import { roomState, type Action } from './Room'
 
 export type Season =
   | { state: 'disabled'; expires_at?: never }
-  | { state: 'collecting' | 'sealed' | 'open' | 'expired'; expires_at: string; mail_enabled?: boolean; questions?: { ageGapMax?: number } }
+  | { state: 'collecting' | 'sealed' | 'open' | 'expired'; expires_at: string; mail_enabled?: boolean }
 
 export async function readSeason() {
   if (!client) throw new Error('Missing configuration')
@@ -37,7 +36,7 @@ export async function readPaired(owner: string): Promise<Mailbox> {
   const box: Mailbox = { letters: {}, room: { state: 'unavailable' } }
   if (!data) return box
   const summary = data.answers as {
-    self: { name: string }; partner: { name: string }; meetingPlace: { type: keyof typeof places }
+    matchVersion?: number; self: { name: string }; partner: { name: string }; meetingPlace: { type: keyof typeof places }
   }
   const masked = /^(?:\*|.\*\*)$/u
   const place = summary?.meetingPlace?.type
@@ -46,7 +45,7 @@ export async function readPaired(owner: string): Promise<Mailbox> {
     throw new Error('Invalid letter')
   }
   box.letters.A = {
-    id: data.sealed_at, sealedAt: data.sealed_at,
+    legacy: summary.matchVersion !== 2, id: data.sealed_at, sealedAt: data.sealed_at,
     self: summary.self.name, partner: summary.partner.name, place,
   }
   // A failed status lookup must not be presented as a failed seal or an empty match.
@@ -58,7 +57,7 @@ export async function sealPaired(owner: string, answers: Answers) {
   if (!client) throw new Error('Missing configuration')
   const token = await authorization(owner)
   const { error } = await client.rpc('seal_memory', {
-    answers: { ...answers, meetingPlace: normalizeMeetingPlace(answers.meetingPlace) },
+    answers,
     adult: true, processing: true, reconnect: true,
   })
     .setHeader('Authorization', token)

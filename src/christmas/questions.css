@@ -169,28 +169,3 @@
     }
   }
 }
-
-.place-search,
-.place-results:not(:empty) {
-  display: grid;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 15px;
-}
-.place-search button {
-  min-height: 40px;
-  padding: 6px 12px;
-  color: var(--green-700);
-  overflow-wrap: anywhere;
-}
-.place-search > button {
-  justify-self: start;
-}
-.place-results:empty {
-  display: none;
-}
-.place-results button {
-  justify-content: start;
-  text-align: start;
-  background: #eef6f2;
-}

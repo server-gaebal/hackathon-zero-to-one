@@ -2,18 +2,13 @@
 
 가상 데이터로 두 사용자 흐름을 검증하는 Supabase 백엔드입니다. 일정이 없으면 `memory_config()`는 `disabled`를 반환하고 편지 접수가 닫힙니다. 기존 공개 게시판 `demo_entries`는 사용하지 않습니다.
 
-Google 편지함은 `migrations/`의 20261219190000_place_vectors.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
+Google 편지함은 `migrations/`의 20261221000000_category_matching.sql까지 순서대로 적용합니다. [학교 목록 검색](SCHOOLS.md)은 공개 참고 데이터를 사용합니다. 팀의 [빨간 편지 점수 실험](rehearsal/README.md)은 로컬용입니다. 이 프로젝트에 적용하지 마세요.
 
-## 비슷한 장소 찾기
+## X 찾기 대분류 매칭
 
-사용자가 검색을 누르면 앱 서버가 장소명만 받아 [multilingual-e5-small](https://huggingface.co/Xenova/multilingual-e5-small)로 384차원 벡터를 만듭니다. Supabase의 `search_place_vectors`는 이 벡터로 공개 장소 목록을 검색합니다. 검색어와 검색 벡터를 테이블에 저장하지 않습니다. 사용자가 직접 고른 표기만 입력란에 반영하며 유사도 점수는 편지 매칭에 쓰지 않습니다.
+두 계정 모드의 새 편지는 `questions.matchVersion`이 2인 서버에서 봉인합니다. 이전 화면이 보내는 상세 답변은 거부합니다. 새로고침한 다음 여섯 질문을 확인하고 다시 봉인하세요.
 
-1. [pgvector 마이그레이션](migrations/20261219190000_place_vectors.sql)을 적용합니다. [권한과 정렬 검증](checks/place_vectors.sql)은 빈 테스트 DB에서 실행합니다.
-2. 저장소 루트에서 `npm run places:model`로 고정된 버전의 모델을 받아 체크섬을 검증합니다. Vercel 빌드는 이 단계를 자동으로 실행합니다.
-3. `node scripts/places/catalog.mjs > places.sql`로 공개 장소와 별칭을 변환합니다. 대상 DB를 확인하고 관리자 권한으로 `psql -v ON_ERROR_STOP=1 -1 -f places.sql`을 실행합니다. HTTP로 적용할 경우 한 요청에 SQL 문 4개 이하로 나눕니다. 생성한 파일은 커밋하지 않습니다.
-4. 로컬에서는 서버 프로세스에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`를 설정하고 `npm run dev`를 실행합니다. 카페 세부 정보에서 `스벅 홍대2호점`을 검색하면 지점이 유지되는지 확인할 수 있습니다.
-
-목록 재실행은 같은 종류·표준명·별칭의 벡터를 갱신합니다. 삭제한 별칭은 DB에서도 별도로 정리합니다. 모델을 바꾸면 같은 버전으로 전체 목록을 다시 생성해야 합니다.
+장소 임베딩 검색을 중단했습니다. 기존 장소 사전은 유지하고 [검색 권한 차단](checks/place_vectors.sql)을 확인합니다. 앱과 Vercel 빌드는 모델 파일을 내려받지 않습니다.
 
 ## X우체국 앱 내 알림
 
@@ -70,16 +65,16 @@ Google 편지함은 `migrations/`의 20261219190000_place_vectors.sql까지 순�
     "type": "A",
     "self": {
       "name": "김가람",
-      "occupation": { "type": "student", "name": "가상학교" }
+      "occupation": { "type": "student" }
     },
     "partner": {
       "name": "이봄날",
-      "occupation": { "type": "job", "name": "작가" },
+      "occupation": { "type": "job" },
       "ageRelation": "older"
     },
-    "meetingPlace": { "type": "cafe", "detail": "가상점" },
+    "meetingPlace": { "type": "cafe" },
     "relationship": {
-      "startedAt": "2023-04-12",
+      "startedAt": "2023-04",
       "durationYears": 1,
       "durationMonths": 2
     }
@@ -93,31 +88,28 @@ Google 편지함은 `migrations/`의 20261219190000_place_vectors.sql까지 순�
 | 순서 | answers 경로 | 필수 입력 |
 | --- | --- | --- |
 | Q1 | self.name, partner.name | 본인과 상대 이름 각 1~80자. 입력 원문은 본인에게도 다시 반환하지 않습니다. |
-| Q2 | meetingPlace.type, meetingPlace.detail | `questions.placeTypes`에서 유형을 선택하고 세부 장소 1~160자를 입력합니다. |
-| Q3 | self.occupation, partner.occupation | 두 사람 각각 `type`과 `name`이 필요합니다. `student`는 당시 학교명, `job`은 당시 직업명 1~120자입니다. |
+| Q2 | meetingPlace.type | `questions.placeTypes`에서 유형을 선택합니다. 지인 소개는 `introduction`으로 구분합니다. |
+| Q3 | self.occupation.type, partner.occupation.type | 두 사람 각각 `student` 또는 `job`을 선택합니다. |
 | Q4 | partner.ageRelation | 나를 기준으로 상대가 연상이면 `older`, 동갑이면 `same`, 연하면 `younger`입니다. |
-| Q4 | partner.ageGap | 선택 항목입니다. `memory_config()`의 `questions.ageGapMax`가 99일 때 연상·연하에 한해 1~99 정수를 보냅니다. 동갑이거나 모르면 필드를 생략합니다. |
-| Q5 | relationship.startedAt | 연인이 된 날짜 `YYYY-MM-DD`입니다. 시간대 변환 없이 전송합니다. UTC 기준 미래 날짜는 거부합니다. |
+| Q5 | relationship.startedAt | 교제 시작 연월 `YYYY-MM`을 입력합니다. 미래 연월은 거부합니다. |
 | Q6 | relationship.durationYears, relationship.durationMonths | 0 이상 정수 년과 0~11 정수 개월을 받습니다. 1년 2개월은 총 14개월로 비교합니다. 한 달 미만은 둘 다 0으로 전송합니다. |
 
-`memory_config()`가 반환하는 `questions`에서 유형과 선택지 코드 목록을 확인하세요. 기본 장소 코드는 `school`, `work`, `cafe`, `restaurant`, `park`, `gathering`, `online`, `other`입니다. 모든 키가 필수이며 목록 밖의 키는 거부합니다. 문자열 길이는 유니코드 NFKC 정규화와 공백 정리 후 계산합니다.
+`memory_config()`가 반환하는 `questions`에서 유형과 선택지 코드 목록을 확인하세요. 기본 장소 코드는 `school`, `work`, `cafe`, `restaurant`, `park`, `introduction`, `gathering`, `online`, `other`입니다. 모든 키가 필수이며 목록 밖의 키는 거부합니다. 문자열 길이는 유니코드 NFKC 정규화와 공백 정리 후 계산합니다.
 
 성공 시 반환 본문이 없습니다. `error.code`가 `22023`이면 입력과 동의, `42501`이면 인증과 접수 상태, `23505`이면 기존 편지를 확인하세요. 재방문 조회의 `answers`에는 아래 요약만 남습니다. 한 글자 이름은 `*`로 가립니다.
 
 ```json
-{"type":"A","self":{"name":"김**"},"partner":{"name":"이**"},"meetingPlace":{"type":"cafe"}}
+{"type":"A","matchVersion":2,"self":{"name":"김**"},"partner":{"name":"이**"},"meetingPlace":{"type":"cafe"}}
 ```
 
 ### 비교 기준과 보관
 
-- 나이 차이는 양쪽이 같은 값을 입력하거나 둘 다 생략해야 일치합니다. 이전 편지는 생략으로 처리합니다.
-- 이름·직업 또는 학교·나이 방향과 차이를 각 사람별로 묶어 서버의 비공개 키로 HMAC을 계산합니다. 장소 유형과 세부 장소도 비교용 값으로 변환합니다. 해당 텍스트 원문은 테이블에 남기지 않습니다. 요청 본문을 URL, 분석 이벤트, 로그에 기록하지 마세요.
-- 본인과 상대가 서로 뒤바뀌어야 합니다. 연상은 연하와, 동갑은 동갑과 대응합니다. 장소 유형과 정규화한 세부 장소, 시작일, 총 개월 수가 모두 같아야 합니다.
-- 웹에서 새 편지를 봉인할 때 [장소 정규화 함수](../src/christmas/meetingPlace.ts)가 등록된 건물 별칭과 일부 층수 표기를 정리합니다. 같은 유형의 `그린팩토리`, `그린 팩토리 2층`, `NAVER Green Factory`는 모두 `그린팩토리`로 비교합니다. 지점명과 건물 번호는 유지합니다. 온라인·모임·지인 소개에는 건물 규칙을 적용하지 않습니다.
-- 두 계정 모드에서는 웹이 정리한 값을 `seal_memory`에 전달합니다. 한 계정 데모에서는 같은 규칙을 비교값 생성 전에 적용합니다. 기존 편지는 원문이 없어 일괄 변환할 수 없으므로, 예전 표기로 봉인한 편지와 새 편지가 일치하지 않을 수 있습니다.
+- 두 계정이 서로를 지목해야 합니다. 각 사람의 이름과 당시 학생·직장인 구분이 일치하고, 연상은 연하와, 동갑은 동갑과 대응해야 합니다.
+- 첫 만남 유형과 교제 시작 연월은 같아야 합니다. 교제 기간은 총 개월 수 차이가 2 이하면 일치합니다. 예를 들어 11개월과 1년 1개월은 일치하고 11개월과 1년 2개월은 불일치합니다.
+- 서버는 비공개 키로 계산한 HMAC으로 비교합니다. 이름은 가리고 장소 유형만 요약에 남깁니다. 요청 본문을 URL, 분석 이벤트, 로그에 기록하지 마세요.
+- 기존 편지의 비교값은 변환할 수 없습니다. 이전 버전과 새 버전을 서로 매칭하지 않습니다. 기존 연결과 대화는 유지합니다. 미연결 사용자가 새 기준으로 참여하려면 기존 편지를 철회하고 다시 작성해야 합니다.
+- 한 계정 시연 모드에서는 두 역할이 같은 교제 기간을 입력해야 합니다.
 - 서로 구분되는 두 사람의 답변이 한 쌍만 있을 때 후보로 배정합니다. 봉인 시점에 같은 방향으로 작성했거나 해당 조합의 등록이 세 건 이상이면 새로 연결하지 않습니다. 기존 쌍은 유지하며, 상대가 삭제해도 이미 배정됐던 편지를 재배정하지 않습니다.
-- 시작일과 총 개월 수는 장소와 함께 HMAC 입력에만 사용합니다. 일자·기간 원문은 저장하지 않습니다. 상대 생일 키는 거부합니다.
-
 
 ### 결과와 대화
 
@@ -158,7 +150,7 @@ values (now() + interval '10 minutes', now() + interval '11 minutes', now() + in
 
 ## 실제 사용자 접수 전
 
-가상 데이터로만 시연합니다. 정보 일치만으로 실제 관계를 확인할 수 없습니다. 이름, 학교 등 상대방 정보 수집과 보관의 필요성 및 동의 절차를 검토하세요. 실제 접수 전 오매칭 평가, 인증·복구, 요청 폭주 방어, 신고 처리와 보존 정책, 예약 작업 실패 알림을 준비하세요. `memory_private`는 Data API에 노출하지 않습니다. 현재 신고는 해당 방이 삭제되면 함께 지워집니다.
+가상 데이터로만 시연합니다. 정보 일치만으로 실제 관계를 확인할 수 없습니다. 이름 등 상대방 정보 수집과 보관의 필요성 및 동의 절차를 검토하세요. 실제 접수 전 오매칭 평가, 인증·복구, 요청 폭주 방어, 신고 처리와 보존 정책, 예약 작업 실패 알림을 준비하세요. `memory_private`는 Data API에 노출하지 않습니다. 현재 신고는 해당 방이 삭제되면 함께 지워집니다.
 
 ## 성별 설정
 

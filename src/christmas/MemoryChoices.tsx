@@ -41,32 +41,6 @@ export function ChoiceIcon({ value }: { value: string }) {
   return <Icon aria-hidden size={22} strokeWidth={2.1} />
 }
 
-export function Suggestions({
-  items,
-  value,
-  choose,
-}: {
-  items: string[]
-  value: string
-  choose: (item: string) => void
-}) {
-  return (
-    <div className="memory-picks">
-      {items.map((item) => (
-        <button
-          className="ds-chip"
-          type="button"
-          key={item}
-          aria-pressed={item === value}
-          onClick={() => choose(item)}
-        >
-          {item}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export function MemorySteps({ step, count }: { step: number; count: number }) {
   return (
     <div className="memory-steps" aria-hidden>

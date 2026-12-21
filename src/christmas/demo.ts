@@ -1,6 +1,5 @@
 import type { Json } from '../types/database.types'
 import { client } from './google'
-import { normalizeMeetingPlace } from './meetingPlace'
 import { mask, type Answers, type places } from './Questions'
 import { roomState, type Action, type RoomState } from './Room'
 
@@ -11,6 +10,7 @@ type Letter = {
   partner: string
   place: keyof typeof places
   sealedAt: string
+  legacy?: boolean
 }
 export type Mailbox = {
   letters: Partial<Record<Actor, Letter>>
@@ -21,14 +21,12 @@ export type Mailbox = {
 // Use a stable per-account comparison, never a cross-account lookup.
 async function comparisonKey(owner: string, actor: Actor, input: Answers) {
   const { self, partner, relationship: dates } = input
-  const place = normalizeMeetingPlace(input.meetingPlace)
-  const person = (p: typeof self) => [p.name, p.occupation.type, p.occupation.name]
+  const person = (p: typeof self) => [p.name, p.occupation.type]
   const people = [person(self), person(partner)]
   const age = { older: 1, younger: -1, same: 0 }[partner.ageRelation]
   const fields = [
     owner, ...(actor === 'A' ? people : people.reverse()).flat(), String(actor === 'A' ? age : -age),
-    ...(partner.ageGap == null ? [] : [String(partner.ageGap)]),
-    place.type, place.detail, dates.startedAt, String(dates.durationYears * 12 + dates.durationMonths),
+    input.meetingPlace.type, dates.startedAt, String(dates.durationYears * 12 + dates.durationMonths),
   ].map(v => v.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase())
   const data = new TextEncoder().encode(JSON.stringify(fields))
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
@@ -51,10 +49,8 @@ export function readMailbox(owner: string, actor: Actor) {
 // The matching consent includes adult confirmation. Sealing also requires processing consent and Google login.
 export async function sealLetter(owner: string, actor: Actor, answers: Answers) {
   const { self, partner, meetingPlace } = answers
-  const place = meetingPlace.type === 'other' && meetingPlace.detail.startsWith('지인 소개 · ')
-    ? 'introduction' : meetingPlace.type
   return run({
-    owner, actor, action: 'seal', self: mask(self.name), partner: mask(partner.name), place,
+    owner, actor, action: 'seal', self: mask(self.name), partner: mask(partner.name), place: meetingPlace.type,
     fingerprint: await comparisonKey(owner, actor, answers),
     adult: true, processing: true, reconnect: true, consentVersion: '2026-12-19',
   })
