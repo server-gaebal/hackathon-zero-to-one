@@ -51,7 +51,7 @@ Google 로그인 또는 편지함 복원 후 저장된 값이 없으면 남성·
 
 ### Google 가입 설정
 
-- Vercel 운영 도메인은 `https://merry-post-demo.vercel.app`입니다. Supabase Auth의 Site URL에 운영 도메인을 넣고 Redirect URLs에 `https://merry-post-demo.vercel.app/?google=callback`을 등록합니다.
+- Vercel의 `merry-post-demo` 프로젝트에 `xauna.app`을 연결합니다. HTTPS 연결을 확인한 뒤 Supabase Auth의 Site URL을 `https://xauna.app`으로 설정합니다. Redirect URLs에는 `https://xauna.app/?google=callback`과 `https://merry-post-demo.vercel.app/?google=callback`을 모두 등록합니다.
 - Google Cloud의 웹 앱 OAuth 클라이언트에는 `https://<project-ref>.supabase.co/auth/v1/callback`을 리디렉션 URI로 등록합니다. 클라이언트 ID와 비밀 키는 Supabase Google 제공자 설정에만 입력합니다. 이메일, 전화번호, 익명 가입은 사용하지 않습니다.
 - 로컬에서 인증하려면 개발용 Supabase 프로젝트의 공개 URL과 게시 가능 키를 `.env.local`에 설정하고 해당 프로젝트에 `http://localhost:5173/?google=callback`을 허용합니다. 설정이 없으면 질문만 확인할 수 있고 봉인은 차단됩니다.
 - 팝업을 차단하거나 취소하면 같은 화면에서 다시 시도할 수 있습니다. 답변은 원래 창의 메모리에만 유지합니다. 공용 기기에서는 시연 후 로그아웃하세요.
