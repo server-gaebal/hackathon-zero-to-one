@@ -10,6 +10,11 @@ import { attachDates } from './server/dates'
 import { attachPlaza } from './server/plaza'
 
 function setupPublicRoutes(middlewares: Connect.Server) {
+  middlewares.use((req, res, next) => {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    if (!['/sauna/index.html', '/sauna', '/sauna/', '/index.html'].includes(url.pathname)) return next()
+    res.writeHead(308, { Location: '/' + url.search }).end()
+  })
   middlewares.use('/api/carol', carol)
 }
 

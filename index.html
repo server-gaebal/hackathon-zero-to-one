@@ -6,10 +6,39 @@
     <link rel="icon" type="image/png" href="/sauna/x-auna.png" />
     <meta property="og:site_name" content="X-AUNA" />
     <meta property="og:title" content="X-AUNA · 주파수 싸우나" />
+    <link rel="canonical" href="https://xauna.app/" />
+    <link rel="apple-touch-icon" href="/sauna/x-auna.png" />
     <title>X-AUNA · 주파수 싸우나</title>
   </head>
   <body>
     <div id="root"></div>
+    <template id="game">
+      <link rel="stylesheet" href="/sauna/jua.css" />
+      <link rel="stylesheet" href="/sauna/style.css" />
+      <canvas id="world"></canvas>
+      <div id="hud">
+        <div id="top">
+          <button id="where"></button>
+          <div id="tools"></div>
+        </div>
+        <section id="mixer" aria-label="소리 조절" hidden>
+          <strong id="nowPlaying"></strong>
+          <label>음악<input id="songVolume" type="range" value="76" /><output></output></label>
+          <label><span id="toneLabel"></span><input id="toneVolume" type="range" value="42" /><output></output></label>
+        </section>
+        <div id="toast"></div>
+        <div id="wish"></div>
+        <div id="stick"><div></div></div>
+        <button hidden id="benchMail">엽서 읽기</button>
+        <button id="action"></button>
+        <div id="bottom"></div>
+      </div>
+      <dialog id="panel"></dialog>
+      <div id="load">
+        <img src="/sauna/x-auna.png" alt="X-AUNA" fetchpriority="high" />
+        <span role="status">주파수 싸우나 입장 중</span>
+      </div>
+    </template>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
