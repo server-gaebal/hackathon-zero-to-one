@@ -3,7 +3,7 @@ import { batch } from './art.js'
 import * as T from '/sauna/three.js'
 import { draw, group, mesh, cyl, glow, solid, plane, shadow } from './art.js'
 const pi = Math.PI
-export function hearth(root, updates, stoneRim = false, tint) {
+export function hearth(root, updates, stoneRim = false, tint, housing) {
   const rgb = tint ? [tint >> 16, (tint >> 8) & 255, tint & 255].join(',') : '255,120,147'
   const g = group(root, 0, 0, -1)
   const brass = new T.MeshStandardMaterial({ color: 0xe69b5c, metalness: 0.36, roughness: 0.35 })
@@ -62,10 +62,11 @@ export function hearth(root, updates, stoneRim = false, tint) {
       g.add(ember)
     }
   }
-  kiln(g, brass, tint)
+  if (housing) housing(g)
+  else kiln(g, brass, tint)
   batch(g)
   const warmth = plane(g, 0, 0.012, 0, 6.3, 6.3, glow(0xff8536, 0.62)).rotateX(-pi / 2)
-  const light = new T.PointLight(0xff7350, 5, 6, 1.7)
+  const light = new T.PointLight(housing ? 0xff995b : 0xff7350, 5, 6, 1.7)
   light.position.y = 1.69
   g.add(light)
   const mist = draw(192, 192, (c, w, h) => {
@@ -144,11 +145,11 @@ export function hearth(root, updates, stoneRim = false, tint) {
       p.scale.setScalar(0.43 + Math.sin(pi * f) * (0.54 + b * 0.66))
     })
     rings.forEach((r, i) => {
-      r.visible = !stoneRim || energy > 0.05
+      r.visible = (!stoneRim && !housing) || energy > 0.05
       let f = (t * 0.15 + i / 5) % 1
       r.scale.setScalar(2.22 * (1.15 + f * 3.25))
       r.material.opacity =
-        (stoneRim ? energy : 1) * (0.67 + 0.33 * energy) * (1 - f ** 3) * Math.min(f * 10, 1)
+        (housing ? energy * 0.32 : stoneRim ? energy : 1) * (0.67 + 0.33 * energy) * (1 - f ** 3) * Math.min(f * 10, 1)
     })
   })
 }
