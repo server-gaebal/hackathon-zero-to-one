@@ -328,18 +328,18 @@ export async function keepMemory(talk, name, load = loadMatch) {
   }
 }
 
-// Which boxes take something new right now. Nothing is offered while they are closed,
-// and a slow answer counts as closed so the attendant never keeps anyone waiting.
-const openBoxes = (load) =>
-  Promise.race([
-    load()
-      .then((match) =>
-        Promise.all([match.matchStatus, match.crushStatus].map((status) => status().catch(() => ({ open: false })))),
-      )
-      .then((boxes) => boxes.map(({ open, kept }) => open && !kept))
-      .catch(() => []),
-    new Promise((resolve) => setTimeout(resolve, 5000, [])),
-  ])
+// Which boxes take something new right now: true or false, or undefined when one did not
+// answer in five seconds. Only an open one is offered, and a slow one never hides the other.
+const openBoxes = (load) => {
+  const match = load()
+  const late = new Promise((resolve) => setTimeout(resolve, 5000))
+  return Promise.all(
+    ['matchStatus', 'crushStatus'].map((status) =>
+      Promise.race([match.then((module) => module[status]()).then(({ open, kept }) => open && !kept), late])
+        .catch(() => undefined),
+    ),
+  )
+}
 const boxChoices = ([reunion, crush]) => [
   ...(reunion ? [['reunion', '재회 · 추억 맡기기', false, 'heart']] : []),
   ...(crush ? [['crush', '썸 · 마음 맡기기', false, 'heart-handshake']] : []),
@@ -412,10 +412,10 @@ export async function chatAtDesk(root, panel, load = loadMatch) {
     let boxes
     for (;;) {
       // Keeping something, or signing in on the way, changes what is still open.
-      boxes ??= boxChoices(await talk.wait('잠시만요, 확인해 볼게요.', openBoxes(load)))
+      if (!boxes || boxes.includes(undefined)) boxes = await talk.wait('잠시만요, 확인해 볼게요.', openBoxes(load))
       const pick = await talk.choose(line, [
         ['fortune', '무료로 사주 보기', false, 'sparkles'],
-        ...boxes,
+        ...boxChoices(boxes),
         ['guide', '이용법 듣기', false, 'compass'],
         ['name', '이름 바꾸기', false, 'pen-line'],
         ['bye', '다음에 올게요', true],

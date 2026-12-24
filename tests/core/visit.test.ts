@@ -201,6 +201,31 @@ it.each([
   expect(panel.close).toHaveBeenCalled()
 })
 
+it('keeps offering the open box when the other one is slow, and asks again later', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    local.items.set('xauna.visitor.name', '봄날')
+    const root = document.body.appendChild(document.createElement('div'))
+    const match = { ...boxes(true, true), crushStatus: vi.fn(() => new Promise<never>(() => {})) }
+    const chat = chatAtDesk(root, Object.assign(new EventTarget(), { close: vi.fn() }), async () => match)
+    await vi.advanceTimersByTimeAsync(5000)
+    await heard('무엇을 도와드릴까요')
+    expect(answers()).toContain('재회 · 추억 맡기기')
+    expect(answers()).not.toContain('썸 · 마음 맡기기')
+    match.crushStatus.mockImplementation(boxes(true, true).crushStatus as never)
+    await pick('이름 바꾸기')
+    await fill({ name: '여름' })
+    await pick('이렇게 불러 주세요')
+    await pick('네, 맞아요')
+    await heard('더 도와드릴 게')
+    expect(answers()).toContain('썸 · 마음 맡기기')
+    await pick('다음에 올게요')
+    await chat
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('looks back at earlier lines and answers without losing what is being typed', async () => {
   const root = document.body.appendChild(document.createElement('div'))
   const talk = conversation(root)

@@ -101,7 +101,7 @@ it('pauses, resumes and deletes only after a confirmation', async () => {
   await click('맡긴 마음 지우기')
   expect(rpc).toHaveBeenCalledTimes(3)
   await click('마음 지우기')
-  expect(rpc).toHaveBeenLastCalledWith('xauna_mark', { action: 'delete', expected: id })
+  expect(rpc).toHaveBeenNthCalledWith(4, 'xauna_mark', { action: 'delete', expected: id })
   screen.getByText('아직 맡긴 마음이 없어요')
 })
 
@@ -204,6 +204,27 @@ it('says the match is on hold when agreeing puts it back to comparing', async ()
   await click('대화하고 싶어요')
   screen.getByText('내가 남겨둔 마음')
   expect(screen.getByRole('alert').textContent).toContain('아직 이어 드릴 수 없어요')
+})
+
+it.each([[true, '썸을 맡길 수 있어요'], [false, '지금은 썸을 맡는 기간이 아니에요']])(
+  'sends people to the counter only while registering is open: %s', async (registration_open, text) => {
+    answer('xauna_config', { registration_open, expires_at: '2027-01-10T00:00:00Z' })
+    answer('xauna_mark', { state: 'none' })
+    await open()
+    screen.getByText(text, { exact: false })
+  })
+
+it('does not carry a notice over to another account', async () => {
+  answer('xauna_mark', mark('ended'), mark('ended'), mark('comparing'))
+  answer('xauna_room', { state: 'unavailable' })
+  await open()
+  await click('차단·신고')
+  await click('신고 없이 차단하기')
+  screen.getByText('차단 요청을 보냈어요', { exact: false })
+  google.currentGoogleUser.mockResolvedValue('someone-else')
+  await changeAccount('someone-else')
+  await screen.findByText('내가 남겨둔 마음')
+  expect(screen.queryByText('차단 요청을 보냈어요', { exact: false })).toBeNull()
 })
 
 it('ignores a first answer that arrives after signing out in another tab', async () => {

@@ -60,13 +60,17 @@ async function readRoom(owner: string) {
     ? call<Room>(owner, 'xauna_room', { action: 'seen', expected: room.room, content: null }) : room
 }
 
+const readConfig = () =>
+  call<{ registration_open: boolean; expires_at?: string | null }>(null, 'xauna_config')
+
 export async function crushStatus() {
   if (!enabled) return { open: false }
   const [config, owner] = await Promise.all([
-    call<{ registration_open: boolean; expires_at: string | null }>(null, 'xauna_config'), currentGoogleUser(),
+    readConfig(), currentGoogleUser(),
   ])
   return {
-    open: config.registration_open,
+    // Without an end date the database is older than this page.
+    open: config.registration_open && !!config.expires_at,
     until: config.expires_at,
     signedIn: !!owner,
     owner,
@@ -169,6 +173,7 @@ export function Crush({ close }: { close: () => void }) {
   const [notice, setNotice] = useState('')
   const [confirm, setConfirm] = useState<'end' | 'delete' | 'safety' | null>(null)
   const [blocked, setBlocked] = useState(false)
+  const [accepting, setAccepting] = useState(false)
   const version = useRef(0)
   const shown = useRef<string | null>(null)
   useEffect(() => { shown.current = owner }, [owner])
@@ -201,6 +206,11 @@ export function Crush({ close }: { close: () => void }) {
   useEffect(() => {
     if (enabled) void load()
   }, [load])
+  // Only someone with nothing kept needs to know whether the counter takes a new one.
+  const free = !!owner && !!mark && !isKept(mark)
+  useEffect(() => {
+    if (free) readConfig().then(config => setAccepting(config.registration_open), () => {})
+  }, [free])
   // Another tab can sign out or switch accounts. Nothing of the previous one may stay on screen.
   useEffect(() => {
     if (!enabled) return
@@ -212,6 +222,7 @@ export function Crush({ close }: { close: () => void }) {
       setOwner(null)
       setBlocked(false)
       setConfirm(null)
+      setNotice('')
       show({})
       setState(next ? 'loading' : 'ready')
       // The sign-in library must finish this event before it can answer again.
@@ -303,6 +314,7 @@ export function Crush({ close }: { close: () => void }) {
   const busy = state === 'busy'
   const talking = mark?.state === 'matched' && room && room.state !== 'unavailable' ? room : null
   const saved = mark && 'created_at' in mark ? mark : null
+  const where = accepting ? '로비 카운터의 양머리에게 말을 걸면 썸을 맡길 수 있어요.' : '지금은 썸을 맡는 기간이 아니에요.'
   return <>
     <fieldset disabled={busy}>
       {confirm === 'safety' ? <Safety act={(action, reason) => act(action, reason)} back={() => setConfirm(null)} /> : <>
@@ -336,13 +348,13 @@ export function Crush({ close }: { close: () => void }) {
           <button className="main" onClick={() => change('resume')}>다시 비교하기</button>
         </> : mark?.state === 'expired' ? <>
           <h2>남겨둔 기간이 끝났어요</h2>
-          <p>다시 남길지는 천천히 정해도 돼요. 로비 카운터의 양머리에게 말을 걸면 새로 맡길 수 있어요.</p>
+          <p>다시 남길지는 천천히 정해도 돼요. {where}</p>
         </> : mark?.state === 'ended' || mark?.state === 'matched' ? <>
           <h2>오늘의 마음은 여기까지</h2>
-          <p>지금은 이어진 대화가 없어요. 내 마음을 돌보는 시간을 가져도 괜찮아요. 로비 카운터에서 새로 맡길 수 있어요.</p>
+          <p>지금은 이어진 대화가 없어요. 내 마음을 돌보는 시간을 가져도 괜찮아요. {where}</p>
         </> : <>
           <h2>아직 맡긴 마음이 없어요</h2>
-          <p>로비 카운터의 양머리에게 말을 걸면 썸을 맡길 수 있어요.</p>
+          <p>{where}</p>
         </>}
         {saved && ['comparing', 'paused'].includes(saved.state) &&
           <p>시즌이 끝날 때까지 맡아요 · {daysLeft(saved)}일 남음</p>}

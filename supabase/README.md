@@ -169,7 +169,7 @@ values (now() + interval '10 minutes', now() + interval '11 minutes', now() + in
 
 ## 등록 열기
 
-처음에는 등록이 닫혀 있고, 카운터에서는 맡는 기간이 아니라고 안내합니다.
+처음에는 등록이 닫혀 있고, 카운터에 썸 항목이 나오지 않습니다.
 
 1. `supabase migration list --linked`로 적용할 파일을 확인한 뒤 `npm run db:push`를 실행합니다.
 2. SQL Editor에서 [점검 SQL](checks/xauna.sql)을 실행해 모든 줄의 `ok`가 `true`인지 봅니다.
@@ -188,7 +188,8 @@ update xauna_private.settings set registration_open = true;
 ```sql
 begin;
 select cron.unschedule(jobid) from cron.job where jobname in ('xauna-purge', 'xauna-rematch', 'xauna-postcards');
-drop function public.xauna_postcards(text, text, text, jsonb), public.xauna_config(), public.xauna_register(jsonb, boolean, boolean, text),
+drop function if exists public.xauna_register(jsonb, integer, boolean, boolean, text), public.xauna_register(jsonb, boolean, boolean, text);
+drop function public.xauna_postcards(text, text, text, jsonb), public.xauna_config(),
   public.xauna_mark(text, uuid), public.xauna_room(text, uuid, text), public.xauna_alert(uuid, boolean),
   public.xauna_alert_order(uuid), public.xauna_alert_confirmable(uuid),
   public.xauna_alert_settle(uuid, uuid, integer, text);
