@@ -5,6 +5,7 @@ import * as T from '/sauna/three.js'
 import {
   group,
   mesh,
+  linenStack as towels,
   box,
   ball,
   cyl,
@@ -81,21 +82,6 @@ function rounded(g, x, y, z, w, h, d, r, m) {
     bevelSegments: 2,
   })
   return mesh(g, geo, m, x, y - h / 2, z).rotateX(-pi / 2)
-}
-export function towels(g, x, y, z, n) {
-  for (let k = 0; k < n; k++) {
-    const p = group(
-      g,
-      x + 0.017 * Math.sin(k * 32),
-      y + 0.076 + k * 0.158,
-      z,
-      0.035 * Math.cos(k * 7),
-    )
-    const cloth = k % 3 === 2 ? 0xc7bba6 : 0xf0ece2
-    box(p, 0, 0, 0, 0.595, 0.131, 0.43, cloth)
-    for (const side of [-1, 1]) cyl(p, side * 0.298, 0, 0, 0.069, 0.43, cloth).rotateX(pi / 2)
-    box(p, 0, 0, 0.218, 0.566, 0.013, 0.012, 0xdfaf94)
-  }
 }
 function light(g, x, y, z, power, range = 6) {
   const l = new T.PointLight(0xffdfad, power, range, 1.7)
@@ -262,11 +248,42 @@ function portal(g, x, i, f) {
   }
   box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, f.ash)
   box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, f.ebony)
-  lettering(d, 0, 3.25, 0.357, 1.81, 0.375, rooms[i][0])
+  const [name, hz] = rooms[i]
+  const plaque = draw(960, 236, (c, w) => {
+    c.textAlign = 'center'
+    c.fillStyle = '#fff5dc'
+    c.font = '600 100px Desk,sans-serif'
+    c.fillText(name + ' 싸우나', w / 2, 109, w - 72)
+    c.fillStyle = '#eed099'
+    c.font = '500 72px Desk,sans-serif'
+    c.fillText(hz + ' Hz', w / 2, 205)
+    for (const x of [145, 655]) c.fillRect(x, 178, 160, 3)
+  })
+  plane(d, 0, 3.25, 0.357, 1.97, 0.486, imageMat(plaque))
   const hinge = group(d, -0.8, 0, 0.316)
   const leaf = group(hinge, 0.8)
   box(leaf, 0, 1.505, 0, 1.6, 2.988, 0.112, f.ebony)
   for (let j = -4; j <= 4; j++) box(leaf, j * 0.177, 1.51, 0.064, 0.173, 2.965, 0.038, f.oak)
+  // The brass vent bears a small bathhouse steam mark.
+  const steam = draw(180, 180, (c) => {
+    c.strokeStyle = '#f8dfac'
+    c.lineWidth = 8
+    c.lineCap = 'round'
+    c.beginPath()
+    c.ellipse(90, 117, 70, 35, 0, -0.52, Math.PI + 0.52)
+    c.ellipse(90, 117, 48, 18, 0, 0.12, Math.PI - 0.12)
+    c.stroke()
+    for (let i = -1; i <= 1; i++) {
+      const x = 90 + i * 31
+      c.beginPath()
+      c.moveTo(x, 104)
+      c.bezierCurveTo(x + 23, 76, x - 21, 58, x, 23 + Math.abs(i) * 12)
+      c.stroke()
+    }
+  })
+  cyl(leaf, 0, 2.22, 0.091, 0.213, 0.02, f.brass).rotateX(pi / 2)
+  cyl(leaf, 0, 2.22, 0.104, 0.2, 0.01, f.ebony).rotateX(pi / 2)
+  plane(leaf, 0, 2.22, 0.112, 0.313, 0.313, imageMat(steam))
   for (const y of [0.91, 1.75]) box(leaf, 0.571, y, 0.14, 0.034, 0.044, 0.12, f.brass)
   cyl(leaf, 0.571, 1.33, 0.207, 0.032, 1.17, f.brass)
   box(d, 0, 0.025, 0.35, 2.43, 0.04, 0.67, f.basalt)

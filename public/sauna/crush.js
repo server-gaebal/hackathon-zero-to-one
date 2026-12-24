@@ -1,3 +1,4 @@
+import { exitPlate } from './finishes.js'
 import { seatRunner } from './furnishings.js'
 import { terrace } from './terrace.js'
 import * as T from '/sauna/three.js'
@@ -10,7 +11,6 @@ import {
   wood,
   planks,
   strip,
-  sign,
   solid,
   glow,
   shadow,
@@ -282,9 +282,9 @@ export function crush(scene, solo) {
   for (let j = -4; j <= 4; j++)
     box(door, j * 0.19, 1.3, 0.32, 0.184, 2.55, 0.045, wood[j % 2 ? 0 : 2])
   box(door, -0.65, 1.15, 0.4, 0.067, 0.5, 0.08, 0xe8b76d)
-  sign(door, 0, 1.89, 0.36, 1.24, 0.44, '로비로')
+  exitPlate(door, 0.36)
   zones.push(
-    { x: 0, z: d - 0.65, r: 1.62, target: -1, label: '로비로', icon: 'door-open' },
+    { x: 0, z: d - 0.65, r: 1.62, target: -1, label: '대청으로', icon: 'door-open' },
     { x: 0, z: -1, r: 3.04, target: 'pour', label: '물 붓기', icon: 'droplet' },
   )
   for (let i = 0; i < 34; i++)

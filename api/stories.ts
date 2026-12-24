@@ -10,6 +10,8 @@ const retryRequest = perMinute(240)
 const retryPost = perMinute(90)
 const retryAuthor = perMinute(16)
 const salt = randomBytes(32)
+const exchange = 'exchange'
+const exchangeTopics = new Set(['한 줄 고민'])
 const roomCategories = new Set(['자유게시판', '후기'])
 const categories = new Set(['그리움', '미안해', '고마워', '재회 후기'])
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
@@ -151,21 +153,35 @@ function mark(map: Map<string, number>, owner: string) {
   map.set(owner, Date.now())
 }
 
+function oneLine(value: unknown) {
+  const body = text(value, 80)
+  if (
+    typeof value !== 'string' ||
+    /[\r\n\u0085\u2028\u2029]/.test(value) ||
+    !body.replace(/[\u200b-\u200f\ufeff]/g, '').trim()
+  )
+    throw new Problem(400, '한 줄로 작성해 주세요.')
+  return body
+}
+
 function update(board: Story[], owner: string, payload: unknown, topics: Set<string>) {
   if (!payload || typeof payload !== 'object') throw new Problem(400, '요청을 확인해 주세요.')
   const data = payload as Record<string, unknown>
   const { action, category, id, commentId } = data
+  const short = topics === exchangeTopics
+  if (short && !['write', 'comment', 'report', 'remove'].includes(String(action)))
+    throw new Problem(400, '지원하지 않는 요청이에요.')
   const name = () => '익명 ' + randomUUID().slice(0, 4).toUpperCase()
   if (action === 'write') {
     if (typeof category !== 'string' || !topics.has(category))
       throw new Problem(400, '주제를 골라 주세요.')
-    if (topics === roomCategories && board.length >= 160)
+    if (topics !== categories && board.length >= 160)
       throw new Problem(409, '게시판이 가득 찼어요. 잠시 후 다시 시도해 주세요.')
     board.unshift({
       id: randomUUID(),
       category,
-      title: text(data.title, 40),
-      body: text(data.body, 3000),
+      title: short ? category : text(data.title, 40),
+      body: short ? oneLine(data.body) : text(data.body, 3000),
       owner,
       author: name(),
       created: Date.now(),
@@ -179,6 +195,14 @@ function update(board: Story[], owner: string, payload: unknown, topics: Set<str
   }
   const story = board.find((row) => row.id === id && !row.hidden.has(owner))
   if (!story) throw new Problem(404, '사연을 찾을 수 없어요.')
+  if (short) {
+    if (action === 'comment' && story.owner === owner)
+      throw new Problem(403, '다른 분의 고민에 답해 주세요.')
+    if (action === 'comment' && story.comments.length)
+      throw new Problem(409, '이미 답변이 도착했어요. 다음 고민을 골라 주세요.')
+    if (story.comments.length && story.owner !== owner && story.comments[0].owner !== owner)
+      throw new Problem(404, '고민을 찾을 수 없어요.')
+  }
   if (action === 'comment') {
     if (story.comments.length >= 30) throw new Problem(409, '댓글이 가득 찼어요.')
     const author =
@@ -187,7 +211,7 @@ function update(board: Story[], owner: string, payload: unknown, topics: Set<str
       id: randomUUID(),
       owner,
       author: author ?? name(),
-      body: text(data.body, 160),
+      body: short ? oneLine(data.body) : text(data.body, 160),
       created: Date.now(),
       hidden: new Map(),
     })
@@ -225,7 +249,7 @@ async function roomStories(room: string, owner: string, payload?: unknown) {
     : (localRooms.get(room) ?? [])
   prune(rows)
   if (payload !== undefined) {
-    update(rows, owner, payload, roomCategories)
+    update(rows, owner, payload, room === exchange ? exchangeTopics : roomCategories)
     if (remote) {
       const body = JSON.stringify(rows, (_, value) => (value instanceof Map ? [...value] : value))
       if (Buffer.byteLength(body) > 3500000) throw new Problem(409, '게시판이 가득 찼어요.')
@@ -242,6 +266,18 @@ async function roomStories(room: string, owner: string, payload?: unknown) {
         throw new Problem(409, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
       }
     } else localRooms.set(room, rows)
+  }
+  if (room === exchange) {
+    // Filter on the server before serializing. Never return a pair to a third reader.
+    const visible = rows.filter(
+      (row) => !row.comments.length || row.owner === owner || row.comments[0].owner === owner,
+    )
+    return view(visible, owner).map(({ id, body, mine, comments }) => ({
+      id,
+      body,
+      mine,
+      comments: comments.map(({ id, body, mine }) => ({ id, body, mine })),
+    }))
   }
   return view(rows, owner)
 }
@@ -260,7 +296,10 @@ export async function stories(req: IncomingMessage, res: ServerResponse) {
     if (typeof key !== 'string' || !uuid.test(key))
       throw new Problem(400, '브라우저 키를 확인해 주세요.')
     const room = req.headers['x-sauna-room']
-    if (room !== undefined && (typeof room !== 'string' || !/^[0-7]$/.test(room)))
+    if (
+      room !== undefined &&
+      (typeof room !== 'string' || (room !== exchange && !/^[0-7]$/.test(room)))
+    )
       throw new Problem(400, '싸우나를 확인해 주세요.')
     const owner =
       room === undefined

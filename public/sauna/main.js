@@ -141,19 +141,16 @@ cyl(me.hand, 0.085, -0.31, 0, 0.058, 0.021, 0xff7638).rotateZ(Math.PI / 2)
 cyl(me.hand, 0.098, -0.31, 0, 0.048, 0.009, 0xffe3b7).rotateZ(Math.PI / 2)
 let updateShop
 const mixer = $('mixer')
+const volume = $('songVolume')
+volume.value = localStorage.songVolume ?? volume.value
 function adjustMix() {
-  const levels = ['songVolume', 'toneVolume'].map((key) => {
-    const field = $(key)
-    localStorage[key] = field.value
-    field.nextElementSibling.textContent = field.value + '%'
-    return field.valueAsNumber / 100
-  })
-  player?.mix(...levels)
+  volume.nextElementSibling.textContent = volume.value + '%'
+  const level = quiet ? 0 : masterLevel * volume.valueAsNumber / 100
+  if (ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.064)
 }
-for (const key of ['songVolume', 'toneVolume']) {
-  const field = $(key)
-  field.value = localStorage[key] ?? field.value
-  field.oninput = adjustMix
+volume.oninput = () => {
+  localStorage.songVolume = volume.value
+  adjustMix()
 }
 document.addEventListener('pointerdown', (e) => {
   if (!mixer.contains(e.target)) mixer.hidden = true
@@ -161,15 +158,13 @@ document.addEventListener('pointerdown', (e) => {
 function music() {
   mixer.hidden = true
   if (!ctx) return
-  master.gain.setTargetAtTime(quiet ? 0 : masterLevel, ctx.currentTime, 0.064)
+  adjustMix()
   track?.stop()
   track = null
   if (quiet) return
   const hz = rooms[id]?.[1]
   track = player.play(id, hz)
-  $('nowPlaying').textContent = track.title
-  $('toneLabel').textContent = hz + ' Hz'
-  $('toneVolume').parentElement.hidden = !hz
+  $('nowPlaying').textContent = track.title + (hz ? '  ·  ' + hz + ' Hz' : '')
 }
 function hiss() {
   if (!ctx || quiet) return
@@ -642,7 +637,7 @@ function end() {
   show(
     '오늘의 싸우나',
     rest.summary() +
-      '<div class="row"><button id="rest">휴게실</button><button id="exit">로비로</button></div>',
+      '<div class="row"><button id="rest">휴게실</button><button id="exit">대청으로</button></div>',
   )
   if (id !== 9) {
     const b = document.createElement('button')

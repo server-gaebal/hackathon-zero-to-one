@@ -1,5 +1,5 @@
 import * as T from '/sauna/three.js'
-import { draw, wood, plane, imageMat, group, mesh, ball, cyl, shadow } from './art.js'
+import { box, draw, wood, plane, imageMat, group, mesh, ball, cyl, shadow } from './art.js'
 
 // One mineral grain per scene, shared by the honed stone and darker reveals.
 export function finishes() {
@@ -111,4 +111,9 @@ export function jar(g, x, y, z, size) {
       leaf.rotation.set(0.37 * Math.sin(i), i * 0.65, -s * (0.58 + i * 0.044))
     }
   }
+}
+
+export function exitPlate(wall, z) {
+  box(wall, 0, 1.87, z, 0.72, 0.228, 0.025, 0x393931)
+  lettering(wall, 0, 1.87, z + 0.016, 0.68, 0.163, '↑  대청')
 }

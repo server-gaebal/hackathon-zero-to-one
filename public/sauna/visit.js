@@ -17,7 +17,8 @@ export async function checkIn(renderer) {
   const current = sessionStorage.getItem(keyName)
   if (/^[0-9]{3}$/.test(current)) return current
   const { counter } = await import('./counter.js')
-  const stage = counter(renderer)
+  const number = String(1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999)).padStart(3, '0')
+  const stage = counter(renderer, number)
   const desk = document.createElement('main')
   desk.id = 'reception'
   const hud = document.querySelector('#hud')
@@ -26,20 +27,18 @@ export async function checkIn(renderer) {
   document.getElementById('load').hidden = true
   const room = rooms.find(([, hz]) => '#' + hz === location.hash)
   const place = room ? room[0] + ' 싸우나' : '중앙 대청'
-  desk.innerHTML = `<div class="welcome">
-    <div>
-      <h1>${room ? place + '로 오셨어요?' : '어서 오세요.'}</h1>
-      <p>손목키를 받고 편히 쉬다 가세요.</p>
+  desk.innerHTML = `<section class="welcome" aria-labelledby="greeting">
+    <div class="greeting">
+      <div class="deskMark"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M3 14c0 11 30 11 30 0M8 14c0 6 20 6 20 0M12 11c2-3-4-4-1-8m7 8c3-3-4-5-1-10m7 10c2-3-4-4-1-8"/></svg> X-AUNA <span>CHECK IN</span></div>
+      <h1 id="greeting">${room ? place + '로 오셨어요?' : '어서 오세요.'}</h1>
+      <p>손목키를 챙겨 편히 쉬다 가세요.</p>
     </div>
-    <div class="collect"><button class="keyAction" id="takeKey">손목키 받기</button><small>로그인 없이 입장</small></div>
-  </div>`
+    <div class="claimNumber"><span>사물함</span><strong>${number}</strong></div>
+    <div class="collect"><button class="keyAction" id="takeKey">손목키 받기<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></button><small>로그인 없이 입장할 수 있어요</small></div>
+  </section>`
   return new Promise((resolve) => {
     const take = desk.querySelector('#takeKey')
     take.onclick = () => {
-      const number = String(1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999)).padStart(
-        3,
-        '0',
-      )
       stage.issue()
       desk.className = 'issued'
       function receipt() {
@@ -102,8 +101,14 @@ export function visitPanel(panel, number, show, returning = false) {
       ${wrist(number)}
       <p>${checkout ? '반납하면 이 키와 메모는 사라져요. 모아 둔 온기와 구매한 장식은 그대로 남아요.' : '지금 자리를 떠나지 않고 나만의 메모를 남기거나 다시 읽을 수 있어요.'}</p>
       <button class="keyAction">${checkout ? '키 반납하고 나가기' : '마음 보관함 열기'}</button>
+      ${checkout ? '' : '<button id="exchangeEntry">익명 한 줄 고민 · 답변</button>'}
       <button class="keyLink">${checkout ? '더 쉬기' : '손목키 반납하기'}</button>`,
     )
+    if (!checkout)
+      target.querySelector('#exchangeEntry').onclick = () => {
+        show('한 줄 고민', '<div id="boardRoot">한 줄 고민을 불러오는 중…</div>')
+        window.dispatchEvent(new CustomEvent('xauna-board', { detail: { exchange: true } }))
+      }
     target.querySelector('.keyAction').onclick = () => {
       if (checkout) {
         sessionStorage.removeItem(noteName)

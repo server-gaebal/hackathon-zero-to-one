@@ -91,16 +91,16 @@ export function soundtrack(ctx, output) {
       new Float32Array([0, ...partials]),
     )
   }
-  const music = gain(output, 0.76),
-    frequency = gain(output, 0.42)
+
   function play(id, hz, renderSeconds = 0) {
     const [title, bpm, progression, voice, first, answer] = songs[id]
     const beat = 60 / bpm,
       base = (hz || 523.25) / (hz > 700 ? 4 : 2)
     const start = ctx.currentTime + 0.055
-    const bus = gain(music, 0),
+    const bus = gain(output, 0),
       dry = gain(bus, 1),
-      tone = gain(frequency, 0)
+      // Share the room fade, shore attenuation and early reflections.
+      tone = gain(dry, 0)
     bus.gain.setTargetAtTime(1, start, 0.29)
     const active = new Set()
     function oscillator(dest, freq, kind, t, end) {
@@ -115,7 +115,7 @@ export function soundtrack(ctx, output) {
     }
     if (hz) {
       oscillator(tone, hz, null, start)
-      tone.gain.setTargetAtTime(0.052, start, 0.83)
+      tone.gain.setTargetAtTime(0.017 * Math.min(1, 528 / hz), start, 0.83)
     }
     // Two dark, staggered reflections leave the centre clear for the melody.
     for (const side of [-1, 1]) {
@@ -227,11 +227,5 @@ export function soundtrack(ctx, output) {
       },
     }
   }
-  return {
-    play,
-    mix(song, hz) {
-      music.gain.setTargetAtTime(song, ctx.currentTime, 0.04)
-      frequency.gain.setTargetAtTime(hz, ctx.currentTime, 0.04)
-    },
-  }
+  return { play }
 }
