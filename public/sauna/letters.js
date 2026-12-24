@@ -14,6 +14,7 @@ const stamps = [
   '🍊',
   '<img class="sheepStamp" src="/sauna/mascot.svg" alt="양머리">',
 ]
+const stampLabels = ['벚꽃', '편지', '네잎클로버', '달', '귤', '양머리']
 const draftKey = 'xauna.draft'
 export function createLetters({ show, panel, send, solo, celebrate }) {
   const $ = (q) => panel.querySelector(q)
@@ -172,7 +173,9 @@ export function createLetters({ show, panel, send, solo, celebrate }) {
         '</select><select aria-label="마음">' +
         options(moods) +
         '</select></div><div class="paper"><div class="stamps">' +
-        stamps.map((s) => '<button>' + s + '</button>').join('') +
+        stamps
+          .map((s, i) => '<button aria-label="' + stampLabels[i] + ' 우표">' + s + '</button>')
+          .join('') +
         '</div><textarea maxlength="280" aria-label="엽서 내용" placeholder="오늘 어떤 일이 있었나요?"></textarea><small></small></div><p>초안은 이 브라우저에만 자동 저장돼요.</p><div class="row"><button id="discard">비우기</button><button id="preview">미리보기</button></div>',
     )
     const text = $('textarea'),

@@ -196,7 +196,7 @@ function tools() {
   let [a, b, c, d] = $('tools').children
   a.onclick = map
   b.onclick = dress
-  if (!inLobby && (id === 0 || id === 1 || id === 9)) {
+  if (!inLobby && (id === 0 || id === 1 || id === 8 || id === 9)) {
     let btn = document.createElement('button')
     btn.title = '안내도'
     btn.setAttribute('aria-label', '안내도')
@@ -310,8 +310,8 @@ function go(n, returning = false) {
   veil.classList.remove('seated')
   if (!heat) refract(camera, null, true)
   constrainCamera = cameraBounds(n, area)
-  hemi.intensity = themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78)
-  sun.intensity = themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
+  hemi.intensity = n === 8 ? 1.07 : (themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78))
+  sun.intensity = n === 8 ? 1.21 : themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
   sun.position.set(4, 7, n === 0 ? -5 : 4)
   scene.background.set(n === 0 ? 0x39253f : 0x45231a)
   if (n !== 0 && shore) shore.move(0, 0)
@@ -327,9 +327,13 @@ function go(n, returning = false) {
           ? innerWidth < innerHeight
             ? -1.05
             : -1.32
-          : 0,
+          : n === 8
+            ? innerWidth < innerHeight
+              ? -1.12
+              : -1.5
+            : 0,
     0,
-    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.15 : 1.47,
+    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.15 : 0.96,
   )
   if (entrance) {
     const [, x, z] = returning && entrances[from] ? entrances[from] : ['', 0, 22.6]
@@ -344,7 +348,7 @@ function go(n, returning = false) {
       ? innerWidth < innerHeight
         ? 0.24
         : 0.159
-      : n === 0 || n === 9
+      : n === 0 || n === 9 || n === 8
         ? 0.16
         : 0.2
   updateLocation()
@@ -355,12 +359,16 @@ let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
   document.body.classList.toggle('hall', inLobby)
-  const spa = !!rooms[id]
-  document.body.classList.toggle('dusk', spa)
+  document.body.classList.toggle('dusk', !inLobby)
   document.body.classList.toggle('blossom', id === 1)
-  hemi.color.set(inLobby || spa ? 0xfffcf4 : 0xfff0da)
-  hemi.groundColor.set(inLobby || spa ? 0xc3b9aa : 0xf6ad8e)
-  sun.color.set(themes[id]?.sun ?? (id === 1 ? 0xffeee1 : inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2))
+  hemi.color.set(0xfffcf4)
+  hemi.groundColor.set(0xc3b9aa)
+  sun.color.set(
+    id === 8
+      ? 0xe2e8fa
+      : (themes[id]?.sun ??
+          (id === 1 ? 0xffeee1 : inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2)),
+  )
   tools()
   const board = $('roomBoard')
   board.hidden = !rooms[id]
@@ -525,6 +533,28 @@ function faceRoute(blend) {
   yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * blend
 }
 function plan() {
+  if (id === 8) {
+    show(
+      '휴게실',
+      `<div class="floor"><div class="ocean">야경</div>
+      <span style="left:50%;top:21%">야경 보기</span>
+      <span style="left:77%;top:36%">익명 엽서</span>
+      <span style="left:50%;top:55%">식혜</span>
+      <span style="left:15%;top:68%">벤치</span>
+      <span style="left:85%;top:68%">벤치</span>
+      <span style="left:50%;top:89%">로비</span>
+      <b style="left:${50 + pos.x * 10}%;top:${50 + pos.z * 10}%"></b></div>
+      <p>장소를 누르면 걸어가요.</p><button class="primary" id="allRooms">전체 방 보기</button>`,
+    )
+    return guide([
+      [0, -3.4],
+      [2.4, -1.38],
+      [0, 0.96],
+      [-3.51, 2.58],
+      [3.51, 2.58],
+      [0, 3.93],
+    ])
+  }
   if (id === 1) {
     show(
       '짝사랑 싸우나　528 Hz',
@@ -539,11 +569,11 @@ function plan() {
     const stops = [
       ['바다 벤치', -2.85, -2.26],
       ['바다 벤치', 2.85, -2.26],
-      ['엽서함', -3.56, 0.1],
+      ['엽서함', -3.54, 0.1],
       ['엽서 읽기', 0, 1.29],
       ['엽서 쓰기', 3.55, -0.65],
-      ['우체통', 2.67, 2.22],
-      ['휴게실', 0, 3.36],
+      ['우체통', 2.83, 2.22],
+      ['로비', 0, 5.28],
     ]
     show(
       '익명 엽서',
@@ -554,7 +584,7 @@ function plan() {
               '<span style="left:' +
               (50 + x * 8.33) +
               '%;top:' +
-              (i === 3 ? 45 : 50 + z * 12) +
+              (i === 3 ? 45 : i === 6 ? 90 : 50 + z * 12) +
               '%">' +
               title +
               '</span>',
@@ -570,7 +600,14 @@ function plan() {
     street.className = 'primary'
     street.textContent = '로비 길 안내'
     street.onclick = streetPlan
-    $('allRooms').before(street)
+    const restLink = document.createElement('button')
+    restLink.textContent = '휴게실로'
+    restLink.onclick = () => go(8)
+    const links = document.createElement('div')
+    links.className = 'row'
+    restLink.className = 'primary'
+    links.append(street, restLink)
+    $('allRooms').before(links)
     return guide(stops.map(([, x, z]) => [x, z]))
   }
   show(
@@ -608,6 +645,8 @@ function guide(destinations) {
       if (sit) act()
       let [x, z] = destinations[i]
       arrivalYaw = null
+      if (id === 8 || id === 9) arrivalYaw = z > 3 ? Math.PI : 0
+      if (id === 9 && Math.abs(x) > 3) arrivalYaw = -Math.sign(x) * 1.14
       path = route(pos, { x, z }, allowed)
       yaw = Math.atan2(pos.x - x, pos.z - z)
       pitch = 0.19
@@ -703,6 +742,7 @@ function act() {
     if (watching) {
       watching = false
       if (id === 9) pos.set(pos.x, 0, -2.18)
+      else if (id === 8) pos.set(0, 0, -3.35)
       else pos.set(0, 0, -5.74)
       return
     }
@@ -714,7 +754,7 @@ function act() {
     pos.addScaledVector(new T.Vector3(Math.sin(me.rotation.y), 0, Math.cos(me.rotation.y)), 0.79)
     return
   }
-  if (!target) return id === 0 || id === 9 ? plan() : map()
+  if (!target) return id === 0 || id === 8 || id === 9 ? plan() : map()
   let { target: v, x, z, angle } = target
   if (typeof v === 'number') return go(v, true)
   if (['read', 'write', 'outbox'].includes(v)) return letters[v]()
@@ -730,11 +770,11 @@ function act() {
     shore?.ring()
     return
   }
-  if (v === 'sit' || v === 'soak' || v === 'sea' || v === 'sunset') {
+  if (v === 'sit' || v === 'night' || v === 'soak' || v === 'sea' || v === 'sunset') {
     standingYaw = yaw
     standingPitch = pitch
     sit = true
-    watching = v === 'sunset' || v === 'sea'
+    watching = v === 'sunset' || v === 'sea' || v === 'night'
     if (v === 'soak') {
       me.rotation.y = Math.PI
       pos.set(x, 0, -10.12)
@@ -745,15 +785,19 @@ function act() {
     if (watching) {
       me.rotation.y = Math.PI
       if (v === 'sea') pos.set(x, 0, -3.12)
+      else if (id === 8) pos.set(0, 0, -4.2)
       else pos.set(0, 0, -6.55)
       yaw = 0
-      pitch = 0
+      pitch = id === 8 ? -0.034 : 0
       return
     }
     // Aim side seats toward the view while keeping each seat anchor fixed.
-    const inward = themes[id]
-      ? Math.sign(angle) * (z > 0 ? 0.82 : z === 0 ? 0.54 : 0.16)
-      : (id === 0 || id === 1) && z > 0 ? Math.sign(angle) * 0.54 : 0
+    const inward =
+      themes[id] || id === 8
+        ? Math.sign(angle) * (z > 0 ? 0.82 : z === 0 ? 0.54 : 0.16)
+        : (id === 0 || id === 1) && z > 0
+          ? Math.sign(angle) * 0.54
+          : 0
     me.rotation.y = angle + inward
     const depth = id === 0 ? 0.51 : id === 9 ? 0.43 : 0.41
     pos.set(x - Math.sin(angle) * depth, 0, z - Math.cos(angle) * depth)
@@ -804,7 +848,7 @@ window.onkeydown = (e) => {
     act()
   }
   if (e.code === 'KeyM') map()
-  if ((id === 9 || id === 0 || id === 1) && e.code === 'KeyG') plan()
+  if ((id === 9 || id === 0 || id === 1 || id === 8) && e.code === 'KeyG') plan()
   if (e.code === 'Escape' && id !== -1) end()
 }
 window.onkeyup = (e) => (keys[e.code] = false)
@@ -925,14 +969,14 @@ function frame(now) {
     arrivalYaw = null
   }
   if (path.length) {
-    if ((id === 9 && inLobby) || id === 1) faceRoute(1 - Math.exp(-dt * 4))
+    if (id === 9 || id === 8 || id === 1) faceRoute(1 - Math.exp(-dt * 4))
     let p = path[0],
       dx = p.x - pos.x,
       dz = p.z - pos.z,
       d = Math.hypot(dx, dz)
     if (d < 0.065) {
       path.shift()
-      if (id === 9 && !path.length && arrivalYaw != null) {
+      if ((id === 9 || id === 8) && !path.length && arrivalYaw != null) {
         yaw = arrivalYaw
         pitch = 0.12
         me.rotation.y = yaw + Math.PI
@@ -995,7 +1039,9 @@ function frame(now) {
     }
   }
   target = nearest
-  let txt = sit ? '일어나기' : target?.label || (id === 0 || id === 9 ? '안내도' : '지도')
+  let txt = sit
+    ? '일어나기'
+    : target?.label || (id === 0 || id === 8 || id === 9 ? '안내도' : '지도')
   if (id === 0 && target?.target === 'bell' && hasWish) txt = '등불 띄우기'
   if (txt !== action.textContent)
     action.innerHTML = icon(sit ? 'footprints' : target?.icon || 'map') + txt
@@ -1033,6 +1079,7 @@ function frame(now) {
         : ''
   else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : ''
   if (themes[id]) info = ''
+  if (id === 8) info = path.length ? '이동 중' : ''
   if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '족욕탕' : ''
   $('benchMail').hidden = !(id === 9 && watching)
   if (lastText !== info) {
@@ -1069,8 +1116,7 @@ function frame(now) {
   const survey =
     centre && !sit && !path.length && speed < 0.05 && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
-  const resting = !!rooms[id] && sit
-  if (stick.hidden !== resting) stick.hidden = resting
+  if (stick.hidden !== sit) stick.hidden = sit
   let view = yaw
   if (sit) {
     // Keep the eye point stable while the seated head idles and the player looks around.
@@ -1083,6 +1129,7 @@ function frame(now) {
     let portrait = innerWidth < innerHeight
     let distance = portrait ? 3.15 : 3.74
     cinematic += ((now < pourEnd ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
+    if (id === 8) distance += portrait ? 1.46 : 0.72
     if (id === 9)
       distance += T.MathUtils.lerp(
         portrait ? 1.26 : 2.13,
@@ -1116,6 +1163,7 @@ function frame(now) {
               ? 1.26
               : 1.01) *
           (1 - cinematic)
+    if (id === 8) offset = portrait ? 0.67 : 1.49
     if (id === 9) offset *= 1 - 0.72 * T.MathUtils.smoothstep(pos.z, 3, 8)
     if (inLobby) offset = (portrait ? 0.35 : 0.84) * (1 - T.MathUtils.smoothstep(pos.z, 18, 22.5))
     if (id === 1 || themes[id])
@@ -1144,9 +1192,20 @@ function frame(now) {
     )
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
-  const portraitFov = rooms[id] && !sit ? (themes[id] ? 81 : 72) + 5 * cinematic : 68
+  const sharedView = !sit && (id === 8 || (id === 9 && !inLobby))
+  const portraitFov = sharedView
+    ? 79
+    : rooms[id] && !sit
+      ? (themes[id] ? 81 : 72) + 5 * cinematic
+      : 68
   const fov =
-    (innerWidth < innerHeight ? portraitFov : themes[id] && !sit ? 57 : id === 0 && !sit ? 55 : 51) + (sit ? 0 : 14 * overview)
+    (innerWidth < innerHeight
+      ? portraitFov
+      : sharedView || (themes[id] && !sit)
+        ? 57
+        : id === 0 && !sit
+          ? 55
+          : 51) + (sit ? 0 : 14 * overview)
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov
     camera.updateProjectionMatrix()
@@ -1158,8 +1217,9 @@ function frame(now) {
   camera.userData.watching = watching
   camera.userData.x = pos.x
   camera.userData.z = pos.z
+  camera.userData.still = reducedMotion.matches
   if (heat) {
-    const still = reducedMotion.matches
+    const still = camera.userData.still
     const state = heat(id, pos.x, pos.z, pouring, elapsed)
     refract(camera, state, still)
     me.sweat(t, state.skin, still)
@@ -1172,7 +1232,6 @@ function frame(now) {
     veil.style.opacity = state.warmth.toFixed(2)
     veil.classList.toggle('seated', sit && !watching && state.indoor > 0)
     camera.userData.heat = state
-    camera.userData.still = still
   }
   for (let f of area.updates) f(t, pouring, view, camera)
   if ((id === 0 || id === 9 || id === 1) && shore && !quiet) {
@@ -1223,7 +1282,7 @@ function openRoom() {
     return
   }
   const index = rooms.findIndex(([, hz]) => '#' + hz === location.hash)
-  go(['#postcards', '#maru'].includes(location.hash) ? 9 : index)
+  go(location.hash === '#lounge' ? 8 : ['#postcards', '#maru'].includes(location.hash) ? 9 : index)
 }
 addEventListener('hashchange', openRoom)
 openRoom()
