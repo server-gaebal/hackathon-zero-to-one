@@ -2,7 +2,7 @@ import { get, put, BlobPreconditionFailedError } from '@vercel/blob'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
-export type Bath = { id: string; topic: string; number: number }
+export type Bath = { id: string; topic: string; title?: string; number: number }
 type Seat = { guest: string; until: number; index: number }
 type Directory = { serial: number; rooms: (Bath & { seats: Seat[] })[] }
 type Version = { value: Directory; etag?: string }
@@ -100,11 +100,17 @@ export function directory(store: Store) {
       const { value } = await current()
       return value.rooms.map(({ seats, ...bath }) => ({ ...bath, count: seats.length }))
     },
-    claim(guest: string, request: { topic: string } | { id: string }) {
+    claim(guest: string, request: { topic: string; title?: string } | { id: string }) {
       return update((data) => {
         const room =
           'topic' in request
-            ? { id: randomUUID(), topic: request.topic, number: ++data.serial, seats: [] as Seat[] }
+            ? {
+                id: randomUUID(),
+                topic: request.topic,
+                title: request.title,
+                number: ++data.serial,
+                seats: [] as Seat[],
+              }
             : data.rooms.find((r) => r.id === request.id)
         if (!room) return '종료된 방이에요. 목록을 새로고침해 주세요.'
         if (room.seats.length >= 8) return '여덟 자리가 모두 찼어요.'
@@ -113,7 +119,10 @@ export function directory(store: Store) {
         while (room.seats.some((s) => s.index === index)) index++
         const seat = { guest, index, until: Date.now() + leaseMs }
         room.seats.push(seat)
-        return { bath: { id: room.id, topic: room.topic, number: room.number }, seat }
+        return {
+          bath: { id: room.id, topic: room.topic, title: room.title, number: room.number },
+          seat,
+        }
       })
     },
     release(guest: string) {

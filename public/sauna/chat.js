@@ -35,12 +35,12 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
   const streams = { room: stream(), global: stream() }
   let channel = 'global',
     localCount = 0,
-    bathName = ''
+    bath = null
   const tabs = el.querySelectorAll('[data-channel]')
   const place = (n) =>
     rooms[n]
       ? rooms[n][0] + ' 싸우나'
-      : { 8: '휴게실', 9: '로비 · 엽서', 10: bathName }[n] || '로비'
+      : { 8: '휴게실', 9: '로비 · 엽서', 10: bath?.title || bath?.topic }[n] || '로비'
   const bubbles = new Map()
   const attachment = find('#attachment')
   let draft = null
@@ -95,7 +95,11 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
     box.setAttribute('aria-label', label)
     find('header strong').textContent = title
     find('header small').textContent = total
-      ? alias + ' · ' + (room === 10 ? total + ' / 8명' : '나 포함 ' + total + '명')
+      ? alias +
+        ' · ' +
+        (room === 10
+          ? bath.topic + ' · ' + bath.number + '호 · ' + total + ' / 8명'
+          : '나 포함 ' + total + '명')
       : '연결 중…'
     find('nav').hidden = room === 10
     tabs[0].textContent = rooms[room] ? '이 싸우나' : '이 공간'
@@ -156,7 +160,7 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
     box.hidden = true
     toggle.setAttribute('aria-expanded', 'false')
   }
-  function enter(n, title = '') {
+  function enter(n, joined = null) {
     close()
     const keep = room !== -2 && n !== -2 && room !== 10 && n !== 10
     if (!keep) streams.global = stream()
@@ -168,7 +172,7 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
       streams.room = stream()
       count = localCount = 0
     }
-    bathName = title
+    bath = joined
     room = n
     el.hidden = n === -2
     display(rooms[n] || n === 10 ? 'room' : 'global')

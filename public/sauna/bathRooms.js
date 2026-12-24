@@ -46,6 +46,8 @@ export function bathRooms({ show, panel, send, enter, icon }) {
         <fieldset>
           <legend>어떤 이야기를 나눌까요?</legend>
           <div class="topics">${topics.map(([t, s], i) => `<label><input type="radio" name="topic" value="${t}" ${i === 0 ? 'checked' : ''}>${icon(s)}${t}</label>`).join('')}</div>
+          <label class="bathTitle" for="bathTitle">방 제목 <span>모두에게 공개돼요</span><small>0 / 32</small></label>
+          <input id="bathTitle" type="text" placeholder="예) 이직을 고민 중인데, 언제가 좋을까요?" required maxlength="32" autocomplete="off">
         </fieldset>
         <button type="submit">${icon('plus')}고민방 만들기</button>
       </form>
@@ -55,9 +57,20 @@ export function bathRooms({ show, panel, send, enter, icon }) {
       <footer>${icon('info')}<span>대화는 방 안에서만 보여요. 마지막 사람이 나가면 방이 닫혀요. <br>입장하면 함께 쉬기로 전환돼요. 실명과 연락처는 적지 마세요.</span></footer>
     </section>`,
     )
+    const title = find('#bathTitle')
+    title.oninput = () => {
+      title.setCustomValidity('')
+      find('.bathTitle small').textContent = title.value.length + ' / 32'
+    }
     find('.bathRooms form').onsubmit = (e) => {
       e.preventDefault()
-      request('create', { topic: find('.topics input:checked').value })
+      const value = title.value.trim()
+      if (!value) {
+        title.setCustomValidity('방 제목을 적어 주세요.')
+        title.reportValidity()
+        return
+      }
+      request('create', { topic: find('.topics input:checked').value, title: value })
     }
     find('.bathHead button').onclick = () => request('list')
     panel.addEventListener(
@@ -97,9 +110,10 @@ export function bathRooms({ show, panel, send, enter, icon }) {
     for (const room of packet.rooms) {
       const b = document.createElement('button')
       const symbol = topics.find(([name]) => name === room.topic)?.[1] || 'message-circle'
-      b.innerHTML = `${icon(symbol)}<strong></strong><small></small><span class="seats" aria-hidden="true"></span><span class="capacity"></span><span class="joinLabel"></span>`
-      b.querySelector('strong').textContent = room.topic
-      b.querySelector('small').textContent = room.number + '호'
+      b.innerHTML = `${icon(symbol)}<span class="bathSummary"><strong></strong><small></small></span><span class="seats" aria-hidden="true"></span><span class="capacity"></span><span class="joinLabel"></span>`
+      b.querySelector('strong').textContent = room.title || room.topic
+      b.querySelector('small').textContent =
+        (room.title ? room.topic + ' · ' : '') + room.number + '호'
       for (let i = 0; i < 8; i++) {
         const seat = document.createElement('b')
         if (i < room.count) seat.className = 'occupied'
