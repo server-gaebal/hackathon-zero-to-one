@@ -1,0 +1,1186 @@
+import { shop } from './shop.js'
+import { restClock } from './rest.js'
+import { soundtrack, masterLevel } from './music.js'
+import { themes } from './themes.js'
+import { eggGame } from './egg.js'
+import { crush } from './crush.js'
+import { lobby, entrances, stops, doorAt, hubZ } from './lobby.js'
+import { createLetters } from './letters.js'
+import { createChat } from './chat.js'
+import { route } from './walk.js'
+let path = [],
+  hasWish = false,
+  released = 0
+import { reunion } from './reunion.js'
+import { tide } from './tide.js'
+let shore,
+  watching = false
+import * as T from '/sauna/three.js'
+import { build, rooms } from './rooms.js'
+import { sets, towels } from './costumes.js'
+import { studio, controls } from './closet.js'
+import { avatar, group, dispose, cyl, ball, box } from './art.js'
+const $ = (id) => document.getElementById(id),
+  world = $('world'),
+  panel = $('panel'),
+  action = $('action'),
+  stick = $('stick')
+const icon = (s) => '<i style="--icon:url(/sauna/icons/' + s + '.svg)"></i>'
+const renderer = new T.WebGLRenderer({ canvas: world, antialias: true })
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(51, 1, 0.045, 80)
+scene.background = new T.Color(0x45231a)
+function resize() {
+  renderer.setPixelRatio(Math.min(1.6, devicePixelRatio))
+  renderer.setSize(innerWidth, innerHeight, false)
+  camera.aspect = innerWidth / innerHeight
+  camera.fov = innerWidth < innerHeight ? 68 : 51
+  camera.updateProjectionMatrix()
+}
+resize()
+window.onresize = resize
+const hemi = new T.HemisphereLight(0xfff0da, 0xf6ad8e, 1.78)
+scene.add(hemi)
+let sun = new T.DirectionalLight(0xffead2, 1.86)
+scene.add(sun)
+sun.position.set(4, 7, 4)
+await Promise.all([
+  document.fonts.load(
+    '50px Jua',
+    '주파수 싸우나 로비로 공용 휴게실 오늘의 ' + rooms.map((r) => r[0]).join(' '),
+  ),
+  document.fonts.load('50px Jua', '639 Hz'),
+])
+let shirt = Number(localStorage.shirt) || 0,
+  towel = Number(localStorage.towel) || 0
+if (!sets[shirt]) shirt = 0
+if (!towels[towel]) towel = 0
+let viewer
+const me = avatar(scene, shirt, towel),
+  pos = me.position
+let area,
+  id = -1,
+  yaw = 0,
+  pitch = 0.16,
+  sit = false,
+  solo = false,
+  target,
+  keys = {},
+  jx = 0,
+  jz = 0,
+  pourEnd = 0,
+  toastTimer,
+  quiet = true,
+  ctx,
+  master,
+  player,
+  track,
+  ws,
+  others = new Map(),
+  lastSend = 0
+let ladle = group(scene)
+box(ladle, 0, 0, 0.32, 0.048, 0.045, 0.73, 0xc27c45)
+const cup = group(ladle, 0, 0, 0.746)
+cup.rotation.x = 1.02
+const rim = new T.LatheGeometry(
+  [
+    [0, -0.092],
+    [0.105, -0.088],
+    [0.15, -0.046],
+    [0.16, 0.082],
+    [0.147, 0.09],
+    [0.127, 0.071],
+    [0.118, -0.032],
+    [0.1, -0.054],
+    [0, -0.054],
+  ].map((p) => new T.Vector2(...p)),
+  40,
+)
+cup.add(new T.Mesh(rim, new T.MeshStandardMaterial({ color: 0xbf7338, side: T.DoubleSide })))
+cyl(cup, 0, 0.051, 0, 0.132, 0.011, 0xf7cfa0)
+let stream = group(scene)
+const water = new T.MeshStandardMaterial({
+  color: 0xffecde,
+  emissive: 0xffcdae,
+  emissiveIntensity: 0.75,
+  roughness: 0.13,
+  transparent: true,
+  opacity: 0.76,
+  depthWrite: false,
+})
+for (let j = 0; j < 42; j++) ball(stream, 0, 0, 0, 0.017, 0.021, 0.017, water)
+function notify(msg) {
+  $('toast').textContent = msg
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => ($('toast').textContent = ''), 2400)
+}
+const rest = restClock(show, notify, openShop)
+me.accessorize(...rest.equipped)
+let updateShop
+const mixer = $('mixer')
+function adjustMix() {
+  const levels = ['songVolume', 'toneVolume'].map((key) => {
+    const field = $(key)
+    localStorage[key] = field.value
+    field.nextElementSibling.textContent = field.value + '%'
+    return field.valueAsNumber / 100
+  })
+  player?.mix(...levels)
+}
+for (const key of ['songVolume', 'toneVolume']) {
+  const field = $(key)
+  field.value = localStorage[key] ?? field.value
+  field.oninput = adjustMix
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!mixer.contains(e.target)) mixer.hidden = true
+})
+function music() {
+  mixer.hidden = true
+  if (!ctx) return
+  master.gain.setTargetAtTime(quiet ? 0 : masterLevel, ctx.currentTime, 0.064)
+  track?.stop()
+  track = null
+  if (quiet) return
+  const hz = rooms[id]?.[1]
+  track = player.play(id, hz)
+  $('nowPlaying').textContent = track.title
+  $('toneLabel').textContent = hz + ' Hz'
+  $('toneVolume').parentElement.hidden = !hz
+}
+function hiss() {
+  if (!ctx || quiet) return
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let j = 0; j < data.length; j++) data[j] = Math.random() * 2 - 1
+  const noise = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter(),
+    level = ctx.createGain(),
+    t = ctx.currentTime
+  noise.buffer = buffer
+  filter.frequency.setValueAtTime(2800, t)
+  filter.frequency.exponentialRampToValueAtTime(480, t + 2.9)
+  level.gain.setValueAtTime(0, t)
+  level.gain.linearRampToValueAtTime(0.48, t + 0.23)
+  level.gain.exponentialRampToValueAtTime(0.0001, t + 3)
+  noise.connect(filter).connect(level).connect(master)
+  noise.start()
+}
+function tools() {
+  $('tools').innerHTML = [
+    ['map', '지도'],
+    ['shirt', '꾸미기'],
+    [quiet ? 'volume-x' : 'volume-2', '소리'],
+    [inLobby ? 'circle-help' : 'door-open', inLobby ? '조작법' : '퇴장'],
+  ]
+    .map(([i, l]) => '<button title="' + l + '" aria-label="' + l + '">' + icon(i) + '</button>')
+    .join('')
+  let [a, b, c, d] = $('tools').children
+  a.onclick = map
+  b.onclick = dress
+  if (id === 0 || id === 1 || id === 9) {
+    let btn = document.createElement('button')
+    btn.title = '안내도'
+    btn.setAttribute('aria-label', '안내도')
+    btn.innerHTML = icon('compass')
+    btn.onclick = plan
+    $('tools').prepend(btn)
+  }
+  c.setAttribute('aria-pressed', String(!quiet))
+  c.onclick = () => {
+    if (!ctx) {
+      ctx = new AudioContext()
+      master = ctx.createGain()
+      master.gain.value = 0
+      master.connect(ctx.destination)
+      shore = tide(ctx, master)
+      player = soundtrack(ctx, master)
+      adjustMix()
+    }
+    ctx.resume()
+    quiet = !quiet
+    music()
+    tools()
+    if (quiet) notify('소리 꺼짐')
+    else mixer.hidden = false
+  }
+  d.onclick = inLobby ? help : end
+}
+function wear(i, j) {
+  shirt = i
+  towel = j
+  localStorage.shirt = shirt
+  localStorage.towel = towel
+  me.dress(shirt, towel)
+}
+const chat = createChat({
+  outfit: () => ({ shirt, towel, accessories: [...rest.equipped] }),
+  wear(i, j, extras) {
+    wear(i, j)
+    let missing = false
+    extras.forEach((code, k) => {
+      if (!rest.equip(k, code)) missing = true
+    })
+    me.accessorize(...rest.equipped)
+    return !missing
+  },
+
+  icon,
+  notify,
+  stop() {
+    reset()
+    path = []
+  },
+  send(packet) {
+    if (ws.readyState !== WebSocket.OPEN) return false
+    ws.send(JSON.stringify(packet))
+    return true
+  },
+})
+const letters = createLetters({
+  show,
+  panel,
+  solo: () => solo,
+  send(packet) {
+    if (ws?.readyState !== 1) return false
+    ws.send(JSON.stringify(packet))
+    return true
+  },
+  celebrate(msg) {
+    area.celebrate?.()
+    shore?.ring()
+    notify(msg || '응원 등불을 띄웠어요')
+  },
+})
+function go(n, returning = false) {
+  const from = id
+  arrivalYaw = null
+  const entrance = n === -1
+  if (entrance) n = 9
+  panel.close()
+  if (area) dispose(area.root)
+  id = n
+  rest.enter(id)
+  lastText = null
+  chat.enter(
+    solo ? -2 : n,
+    rooms[n] ? rooms[n][0] + ' 싸우나' : n === -1 ? '로비' : n === 9 ? '소식마루' : '휴게실',
+  )
+  sit = false
+  pourEnd = 0
+  target = null
+  action.innerHTML = ''
+  cinematic = overview = 0
+  $('wish').textContent = ''
+  $('toast').textContent = ''
+  watching = false
+  path = []
+  hasWish = false
+  released = false
+  document.body.classList.remove('clean')
+  document.body.classList.toggle('reunion', n === 0 || n === 9)
+  area =
+    n === 9
+      ? lobby(scene, solo)
+      : n === 0
+        ? reunion(scene, solo)
+        : n === 1
+          ? crush(scene, solo)
+          : build(scene, n, solo)
+  hemi.intensity = themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78)
+  sun.intensity = themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
+  sun.position.set(4, 7, n === 0 ? -5 : 4)
+  scene.background.set(n === 0 ? 0x39253f : 0x45231a)
+  if (n !== 0 && shore) shore.move(0, 0)
+
+  pos.set(
+    n === 9
+      ? -1.25
+      : n === 1 || themes[n]
+        ? innerWidth < innerHeight
+          ? -0.77
+          : -1.96
+        : n === 0
+          ? innerWidth < innerHeight
+            ? -1.05
+            : -1.32
+          : 0,
+    0,
+    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.5 : 1.47,
+  )
+  if (entrance) {
+    const [, x, z] = returning && entrances[from] ? entrances[from] : ['', 0, 22.6]
+    pos.set(x, 0, z)
+  }
+  me.rotation.y = Math.PI
+  yaw = entrance && returning && entrances[from] ? (Math.sign(pos.x) * Math.PI) / 2 : 0
+  if (entrance && returning && entrances[from]) me.rotation.y = yaw + Math.PI
+  pitch = entrance
+    ? 0.148
+    : n === 1 || themes[n]
+      ? innerWidth < innerHeight
+        ? 0.24
+        : 0.159
+      : n === 0 || n === 9
+        ? 0.16
+        : 0.2
+  updateLocation()
+  music()
+  reset()
+}
+let inLobby = false
+function updateLocation() {
+  inLobby = id === 9 && pos.z > 4.18
+  tools()
+  const n = inLobby ? -1 : id
+  $('where').innerHTML =
+    '<span class="brand-pill"><img src="/sauna/x-auna-wordmark.png" alt="X-AUNA"></span>' +
+    icon(n === -1 ? 'map-pin' : n === 9 ? 'mail' : rooms[n]?.[3] || 'cup-soda') +
+    (n === -1
+      ? '로비'
+      : rooms[n]
+        ? rooms[n][0] + ' 싸우나 <small>' + rooms[n][1] + ' Hz</small>'
+        : n === 9
+          ? '소식마루'
+          : '휴게실')
+}
+function show(title, content) {
+  chat.close()
+  reset()
+  updateShop = null
+  panel.classList.toggle('closet', title === '갈아입기' || title === '온기 상점')
+  panel.innerHTML =
+    '<div class="row"><h2><img class="host-icon" src="/sauna/mascot.svg" alt="">' +
+    title +
+    '</h2><button class="close" aria-label="닫기">' +
+    icon('x') +
+    '</button></div>' +
+    content
+  panel.querySelector('.close').onclick = () => panel.close()
+  panel.showModal()
+}
+function help() {
+  show(
+    'X-AUNA 이용 안내',
+    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>나침반(G)에서 중앙 대청과 8개 방을 고를 수 있어요. 지도(M)에서 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
+  )
+  panel.querySelector('.primary').onclick = () => panel.close()
+}
+function map() {
+  show(
+    '어디로 갈까요?',
+    '<div class="grid">' +
+      rooms
+        .map(
+          ([l, h, c, i], j) =>
+            '<button data-go="' +
+            j +
+            '"><span style="color:' +
+            c +
+            '">' +
+            icon(i) +
+            '</span><span>' +
+            l +
+            '<br><small>' +
+            h +
+            ' Hz</small></span></button>',
+        )
+        .join('') +
+      '<button data-go="-1">로비</button><button data-go="8">휴게실</button></div><button data-go="9">소식마루　·　익명 엽서</button><button id="mode" class="primary">' +
+      (solo ? '혼자 쉬는 중 · 함께 쉬기로 변경' : '함께 쉬는 중 · 혼자 쉬기로 변경') +
+      '</button>',
+  )
+  panel.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(+b.dataset.go)))
+  $('mode').onclick = () => {
+    solo = !solo
+    go(inLobby ? -1 : id)
+    notify(solo ? '혼자 쉬는 공간이에요' : '함께 쉬는 공간이에요')
+  }
+}
+function streetPlan() {
+  show(
+    '찜질방 안내도',
+    '<div class="street"><div class="ocean">노을 바다</div>' +
+      stops
+        .map(
+          ({ title, left, top, room }) =>
+            '<button ' +
+            (room != null
+              ? 'class="gate" aria-label="' + title + '" style="--tint:' + rooms[room][2] + ';'
+              : 'style="') +
+            'left:' +
+            left +
+            '%;top:' +
+            top +
+            '%">' +
+            title +
+            (room != null ? '<small>' + rooms[room][1] + ' Hz</small>' : '') +
+            '</button>',
+        )
+        .join('') +
+      '<b style="left:' +
+      (50 + pos.x * 4.95) +
+      '%;top:' +
+      Math.max(6, Math.min(96, (pos.z - entrances[0][2]) * 3.76 + 25)) +
+      '%"></b></div><p>방을 누르면 문 앞까지 걸어가요. 도착하면 E 또는 입장 버튼을 눌러 주세요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
+  )
+  panel
+    .querySelectorAll('.street button')
+    .forEach((b, i) => (b.onclick = () => walkTo(stops[i].x, stops[i].z)))
+  $('allRooms').onclick = map
+}
+// Keep the same physical door order on narrow displays that cannot frame both walls.
+const wings = document.createElement('nav')
+wings.id = 'wings'
+wings.setAttribute('aria-label', '대청에서 바로 걷기')
+for (const side of [-1, 1]) {
+  const column = document.createElement('div')
+  const list = stops
+    .filter((p) => p.room != null && Math.sign(p.x) === side)
+    .sort((a, b) => a.z - b.z)
+  for (const point of list) {
+    const button = document.createElement('button')
+    const [name, hz, color, symbol] = rooms[point.room]
+    button.innerHTML = icon(symbol) + '<span>' + name + '<small>' + hz + ' Hz</small></span>'
+    button.style.setProperty('--tint', color)
+    button.setAttribute('aria-label', name + ' 문으로 걷기')
+    button.onclick = () => walkTo(point.x, point.z)
+    column.append(button)
+  }
+  wings.append(column)
+}
+$('hud').append(wings)
+let arrivalYaw
+function walkTo(x, z) {
+  panel.close()
+  if (sit) act()
+  path = []
+  if (id === 1) {
+    // Approach the narrow window opening along its centre, clearing the stove on the left.
+    const points = []
+    if (pos.z > -5 && z < -7) points.push({ x: 0, z: -4.9 }, { x: 0, z: -7.3 })
+    if (pos.z < -5 && z > -5)
+      points.push({ x: 0, z: -7.3 }, { x: 0, z: -4.9 }, { x: -1.86, z: -2.6 })
+    let start = pos
+    for (const goal of [...points, { x, z }]) {
+      const steps = route(start, goal, allowed)
+      // Remove the grid search's diagonal detours wherever the straight segment is clear.
+      for (let j = 0; j < steps.length; ) {
+        let k = steps.length - 1
+        while (k > j) {
+          const end = steps[k],
+            n = Math.ceil(Math.hypot(end.x - start.x, end.z - start.z) / 0.06)
+          let clear = true
+          for (let i = 1; i < n; i++)
+            if (
+              !allowed(start.x + ((end.x - start.x) * i) / n, start.z + ((end.z - start.z) * i) / n)
+            ) {
+              clear = false
+              break
+            }
+          if (clear) break
+          k--
+        }
+        start = steps[k]
+        path.push(start)
+        j = k + 1
+      }
+    }
+  } else {
+    const length = Math.ceil(Math.hypot(pos.x - x, pos.z - z) / 0.08)
+    let clear = true
+    for (let i = 1; i <= length; i++)
+      if (!allowed(pos.x + ((x - pos.x) * i) / length, pos.z + ((z - pos.z) * i) / length)) {
+        clear = false
+        break
+      }
+    path = clear ? [{ x, z }] : route(pos, { x, z }, allowed)
+    arrivalYaw = Math.abs(x) > 4 && z > 6 ? (-Math.sign(x) * Math.PI) / 2 : z > 25 ? Math.PI : 0
+  }
+  faceRoute(1)
+  pitch = 0.16
+}
+function faceRoute(blend) {
+  const next = id === 1 ? path[0] : path[Math.min(12, path.length - 1)]
+  if (!next || Math.hypot(pos.x - next.x, pos.z - next.z) < 0.42) return
+  const delta = Math.atan2(pos.x - next.x, pos.z - next.z) - yaw
+  yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * blend
+}
+function plan() {
+  if (id === 1) {
+    show(
+      '짝사랑 싸우나　528 Hz',
+      '<p>벚꽃 사이로 걸어 나가면 바다가 보여요.</p><button class="primary" id="soak">노을 족욕탕으로 걷기</button><button id="bloom">벚꽃 화로로 걷기</button>',
+    )
+    $('soak').onclick = () => walkTo(0, -9.21)
+    $('bloom').onclick = () => walkTo(-1.86, 0.95)
+    return
+  }
+  if (inLobby) return streetPlan()
+  if (id === 9) {
+    const stops = [
+      ['바다 벤치', -2.85, -2.26],
+      ['바다 벤치', 2.85, -2.26],
+      ['엽서함', -3.56, 0.1],
+      ['소식나무', 0, 1.29],
+      ['책상', 3.55, -0.65],
+      ['우체통', 2.67, 2.22],
+      ['휴게실', 0, 3.36],
+    ]
+    show(
+      '소식마루',
+      '<div class="floor"><div class="ocean">바다</div>' +
+        stops
+          .map(
+            ([title, x, z], i) =>
+              '<span style="left:' +
+              (50 + x * 8.33) +
+              '%;top:' +
+              (i === 3 ? 45 : 50 + z * 12) +
+              '%">' +
+              title +
+              '</span>',
+          )
+          .join('') +
+        '<b style="left:' +
+        (50 + pos.x * 8.33) +
+        '%;top:' +
+        (50 + pos.z * 12) +
+        '%"></b></div><p>장소를 누르면 걸어가요. 책상에서 엽서를 쓰고 우체통에서 초안을 다시 볼 수 있어요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
+    )
+    const street = document.createElement('button')
+    street.className = 'primary'
+    street.textContent = '로비 길 안내'
+    street.onclick = streetPlan
+    $('allRooms').before(street)
+    return guide(stops.map(([, x, z]) => [x, z]))
+  }
+  show(
+    '노을마루　639 Hz',
+    `<div class="floor"><div class="ocean">바다</div>
+ <span style="left:18%;top:15%">풍경</span><span style="left:50%;top:15%">감상석</span>
+ <span style="left:23%;top:31%">마루 문</span>
+ <span style="left:12%;top:55%">온열석</span><span style="left:88%;top:55%">온열석</span>
+ <span style="left:50%;top:54%" class="fire">♨ 화로</span>
+ <span style="left:50%;top:94%">로비 문</span>
+ <b style="left:${((pos.x + 6) / 12) * 100}%;top:${((pos.z + 8) / 13) * 100}%"></b></div>
+ <p>밝은 점이 내 위치예요. 장소를 누르면 걸어가요. 직접 움직이면 안내가 멈춰요.</p>
+ <button class="primary" id="allRooms">전체 방 보기</button>`,
+  )
+  const destinations = [
+    [-3.06, -6.06],
+    [0, -5.7],
+    [-3.3, -4.14],
+    [-3.95, 1.32],
+    [3.95, 1.32],
+    [-1.32, 1.5],
+    [0, 4.15],
+  ]
+  guide(destinations)
+}
+function guide(destinations) {
+  panel.querySelectorAll('.floor span').forEach((el, i) => {
+    const b = document.createElement('button')
+    b.textContent = el.textContent
+    b.style.cssText = el.style.cssText
+    b.className = el.className
+    el.replaceWith(b)
+    b.onclick = () => {
+      panel.close()
+      if (sit) act()
+      let [x, z] = destinations[i]
+      arrivalYaw = null
+      path = route(pos, { x, z }, allowed)
+      yaw = Math.atan2(pos.x - x, pos.z - z)
+      pitch = 0.19
+    }
+  })
+  $('allRooms').onclick = map
+}
+$('where').onclick = map
+function openShop(room = id) {
+  show('온기 상점', '')
+  viewer ??= studio()
+  viewer.reset()
+  viewer.model.dress(shirt, towel)
+  updateShop = shop({ panel, viewer, rest, me, room, icon, dress })
+}
+function dress() {
+  show('갈아입기', '')
+  viewer ??= studio()
+  viewer.model.accessorize(...rest.equipped)
+  controls(panel, viewer, shirt, towel, wear)
+  panel
+    .querySelector('.close')
+    .insertAdjacentHTML('beforebegin', '<button id="visitShop">온기 상점</button>')
+  $('visitShop').onclick = () => openShop()
+}
+function end() {
+  show(
+    '오늘의 싸우나',
+    rest.summary() +
+      '<div class="row"><button id="rest">휴게실</button><button id="exit">로비로</button></div>',
+  )
+  if (id !== 9) {
+    const b = document.createElement('button')
+    b.className = 'primary'
+    b.textContent = '소식마루에 후기 남기기'
+    b.onclick = () => go(9)
+    panel.append(b)
+  }
+  $('rest').onclick = () => go(8)
+  $('exit').onclick = () => go(-1, true)
+}
+function pour() {
+  show(
+    themes[id]?.prompt ?? (id === 1 ? '몰래 담은 마음' : '소원 담기'),
+    id === 1
+      ? '<form><p>말하지 못한 마음을 벚꽃에 담아보세요.<br>나에게만 보여요.</p><input maxlength="42" placeholder="내일은 먼저 인사하고 싶어" aria-label="마음"><button class="primary">물 붓기</button></form>'
+      : '<form><p>뜨거운 돌 위에 소원을 부어보세요.<br>소원은 나에게만 보여요.</p><input maxlength="42" placeholder="다시 만나고 싶어" aria-label="소원"><button class="primary">소원 붓기</button></form>',
+  )
+  if (themes[id]) {
+    panel.querySelector('input').placeholder = themes[id].example
+    panel.querySelector('p').innerHTML = '마음을 한 줄로 담아보세요.<br>나에게만 보여요.'
+    panel.querySelector('form button').textContent = '물 붓기'
+  }
+  panel.querySelector('form').onsubmit = (e) => {
+    e.preventDefault()
+    $('wish').textContent = panel.querySelector('input').value
+    panel.close()
+    let a = Math.atan2(pos.x, pos.z + 1)
+    if (id === 1 || themes[id]) a = -1.24
+    else if (id === 0 && pos.z > -0.5) a = -1.24
+    const radius = id === 1 || themes[id] || (id === 0 && pos.z > -0.5) ? 1.91 : 1.44
+    pos.set(radius * Math.sin(a), 0, radius * Math.cos(a) - 1)
+    me.rotation.y = a + Math.PI - (id === 0 || id === 1 || themes[id] ? 0.92 : 0)
+    yaw = a
+    pitch = 0.21
+    if (id === 0) {
+      hasWish = true
+      released = false
+    }
+    pourEnd = performance.now() + 5500
+    hiss()
+  }
+}
+// Both clients derive the seat surface from the same synced world coordinates.
+function seatHeight(x, z) {
+  if (id === 9) return z < 0 ? 0.566 : 0.548
+  if (id === 0) return z < -4 ? 0.565 : 0.566
+  return id === 1 && z < -9.8 ? 0.548 : 0.555
+}
+let standingYaw, standingPitch
+function act() {
+  if (panel.open) return
+  path = []
+  if (sit) {
+    sit = false
+    yaw = standingYaw
+    pitch = standingPitch
+    if (watching) {
+      watching = false
+      if (id === 9) pos.set(pos.x, 0, -2.18)
+      else pos.set(0, 0, -5.74)
+      return
+    }
+    if (id === 1 && pos.z < -9.8) {
+      // The bath is in front of the sitter. Stand on the dry walkway behind it.
+      pos.z = -9.26
+      return
+    }
+    pos.addScaledVector(new T.Vector3(Math.sin(me.rotation.y), 0, Math.cos(me.rotation.y)), 0.79)
+    return
+  }
+  if (!target) return id === 0 || id === 9 ? plan() : map()
+  let { target: v, x, z, angle } = target
+  if (typeof v === 'number') return go(v, true)
+  if (['read', 'write', 'outbox'].includes(v)) return letters[v]()
+  if (v === 'bell') {
+    area.ring(hasWish)
+    if (hasWish) {
+      released = performance.now() + 18000
+      hasWish = false
+      yaw = -0.29
+      pitch = 0.105
+    }
+    if (quiet) notify('소리를 켜면 풍경 소리도 들려요')
+    shore?.ring()
+    return
+  }
+  if (v === 'sit' || v === 'soak' || v === 'sea' || v === 'sunset') {
+    standingYaw = yaw
+    standingPitch = pitch
+    sit = true
+    watching = v === 'sunset' || v === 'sea'
+    if (v === 'soak') {
+      me.rotation.y = Math.PI
+      pos.set(x, 0, -10.12)
+      yaw = 0
+      pitch = 0
+      return
+    }
+    if (watching) {
+      me.rotation.y = Math.PI
+      if (v === 'sea') pos.set(x, 0, -3.12)
+      else pos.set(0, 0, -6.55)
+      yaw = 0
+      pitch = 0
+      return
+    }
+    me.rotation.y = angle
+    const depth = id === 0 ? 0.51 : id === 9 ? 0.43 : 0.41
+    pos.set(x - Math.sin(angle) * depth, 0, z - Math.cos(angle) * depth)
+    yaw = angle + Math.PI
+    pitch = 0
+  } else if (v === 'egg') {
+    eggGame(panel, show, (level) => {
+      if (quiet || !ctx) return
+      const osc = ctx.createOscillator(),
+        gain = ctx.createGain(),
+        t = ctx.currentTime
+      osc.frequency.setValueAtTime([135, 440, 554, 659][level], t)
+      osc.frequency.exponentialRampToValueAtTime(level === 3 ? 988 : 90, t + 0.11)
+      gain.gain.setValueAtTime(0.19, t)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16)
+      osc.connect(gain).connect(master)
+      osc.start(t)
+      osc.stop(t + 0.17)
+    })
+  } else if (v === 'drink') {
+    notify('시원한 식혜 한 모금!')
+    hiss()
+  } else ({ dress, pour, end })[v]()
+}
+action.onclick = act
+$('benchMail').onclick = letters.read
+function reset() {
+  keys = {}
+  jx = jz = 0
+  stick.firstElementChild.style.transform = 'none'
+}
+window.onblur = reset
+window.onkeydown = (e) => {
+  if (!mixer.hidden && e.code === 'Escape') {
+    mixer.hidden = true
+    return
+  }
+  if (mixer.contains(e.target) && !mixer.hidden && e.code.startsWith('Arrow')) return
+  if (panel.open || e.repeat || e.isComposing || chat.key(e)) return
+  if ((id === 9 || id === 0 || id === 1 || themes[id]) && e.code === 'KeyH') {
+    document.body.classList.toggle('clean')
+    return
+  }
+  keys[e.code] = true
+  if (e.code === 'KeyE' || e.code === 'Space') {
+    e.preventDefault()
+    act()
+  }
+  if (e.code === 'KeyM') map()
+  if ((id === 9 || id === 0 || id === 1) && e.code === 'KeyG') plan()
+  if (e.code === 'Escape' && id !== -1) end()
+}
+window.onkeyup = (e) => (keys[e.code] = false)
+stick.onpointerdown = (e) => {
+  stick.setPointerCapture(e.pointerId)
+  joystick(e)
+}
+function joystick(e) {
+  let r = stick.getBoundingClientRect(),
+    x = e.clientX - r.left - r.width / 2,
+    z = e.clientY - r.top - r.height / 2,
+    l = Math.max(r.width * 0.31, Math.hypot(x, z))
+  jx = x / l
+  jz = z / l
+  stick.firstElementChild.style.transform =
+    'translate(' + jx * r.width * 0.24 + 'px,' + jz * r.width * 0.24 + 'px)'
+}
+stick.onpointermove = (e) => {
+  if (stick.hasPointerCapture(e.pointerId)) joystick(e)
+}
+stick.onlostpointercapture = reset
+let px, py, tapOrigin
+world.onpointerdown = (e) => {
+  chat.close()
+  world.setPointerCapture(e.pointerId)
+  tapOrigin = { x: e.clientX, y: e.clientY }
+  px = e.clientX
+  py = e.clientY
+}
+world.onpointerup = (e) => {
+  if (!tapOrigin || !inLobby || sit || panel.open) return
+  tapOrigin = null
+  const ray = new T.Raycaster()
+  ray.setFromCamera(
+    new T.Vector2((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight),
+    camera,
+  )
+  const dest = doorAt(ray.ray)
+  if (dest) walkTo(dest.x, dest.z)
+}
+world.onpointermove = (e) => {
+  if (!world.hasPointerCapture(e.pointerId)) return
+  if (tapOrigin && Math.hypot(e.clientX - tapOrigin.x, e.clientY - tapOrigin.y) > 7)
+    tapOrigin = null
+  yaw -= (e.clientX - px) * 0.006
+  pitch = T.MathUtils.clamp(
+    pitch + (e.clientY - py) * 0.003,
+    sit ? -0.95 : 0.045,
+    sit ? 1.15 : 0.72,
+  )
+  px = e.clientX
+  py = e.clientY
+}
+function connect() {
+  ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/sauna')
+  ws.onclose = () => {
+    chat.disconnect()
+    setTimeout(connect, 2200)
+  }
+  ws.onmessage = (e) => {
+    const packet = JSON.parse(e.data)
+    if (packet.type) {
+      if (['postcard', 'refreshCards'].includes(packet.type)) letters.receive(packet)
+      else chat.receive(packet)
+      return
+    }
+    let { id: k, a, gone } = packet,
+      o = others.get(k)
+    if (gone || !a || solo || a[0] !== id) {
+      if (o) {
+        dispose(o)
+        others.delete(k)
+      }
+      return
+    }
+    if (!o) {
+      o = avatar(scene)
+      others.set(k, o)
+      o.position.set(a[1], 0, a[2])
+    }
+    o.data = a
+    o.last = performance.now()
+    o.dress(a[4], a[5])
+    o.accessorize(a[8], a[9])
+  }
+}
+connect()
+function allowed(x, z) {
+  return (
+    Math.abs(x) < area.w - 0.33 &&
+    z < area.d - 0.33 &&
+    z > -(area.north ?? area.d) + 0.33 &&
+    (id !== 0 || z < 4.6) &&
+    (id !== 9 || (z > -3.67 && z < 26.6 && (z > 4.36 || Math.abs(x) < 5.65))) &&
+    !area.obstacles.some(
+      ([a, b, c, d]) => x > a - 0.21 && x < b + 0.21 && z > c - 0.21 && z < d + 0.21,
+    ) &&
+    (id === 9
+      ? Math.hypot(x, z + 0.43) > 1.39
+      : id === -1 ||
+        Math.hypot(x, z + 1) > (id === 8 ? 1.48 : id === 1 || themes[id] ? 1.35 : 1.14))
+  )
+}
+let overview = 0,
+  cinematic = 0,
+  previous = 0,
+  lastText = ''
+function frame(now) {
+  let dt = Math.min(0.05, (now - previous) / 1000),
+    t = now / 1000
+  previous = now
+  let x = jx + !!(keys.KeyD || keys.ArrowRight) - !!(keys.KeyA || keys.ArrowLeft),
+    z = jz + !!(keys.KeyS || keys.ArrowDown) - !!(keys.KeyW || keys.ArrowUp)
+  let stepLimit = Infinity
+  if (x || z || panel.open) {
+    path = []
+    arrivalYaw = null
+  }
+  if (path.length) {
+    if ((id === 9 && inLobby) || id === 1) faceRoute(1 - Math.exp(-dt * 4))
+    let p = path[0],
+      dx = p.x - pos.x,
+      dz = p.z - pos.z,
+      d = Math.hypot(dx, dz)
+    if (d < 0.065) {
+      path.shift()
+      if (id === 9 && !path.length && arrivalYaw != null) {
+        yaw = arrivalYaw
+        pitch = 0.12
+        me.rotation.y = yaw + Math.PI
+        arrivalYaw = null
+      }
+      if (id === 1 && !path.length) {
+        yaw = 0
+        me.rotation.y = Math.PI
+        pitch = pos.z < -7 ? 0.16 : 0.159
+      }
+    }
+    if (d > 0.015) {
+      stepLimit = d
+      let a = Math.atan2(dx, dz) - yaw
+      x = Math.sin(a)
+      z = Math.cos(a)
+    }
+  }
+  let speed = Math.hypot(x, z),
+    pouring = now < pourEnd
+  if (speed > 0.05 && !panel.open) {
+    if (sit) act()
+    pourEnd = 0
+    let a = yaw + Math.atan2(x, z),
+      step = Math.min(stepLimit, dt * 3.2 * Math.min(1, speed))
+    let nx = pos.x + Math.sin(a) * step,
+      nz = pos.z + Math.cos(a) * step
+    if (path.length && !allowed(nx, pos.z) && !allowed(pos.x, nz)) path = []
+    if (allowed(nx, pos.z)) pos.x = nx
+    if (allowed(pos.x, nz)) pos.z = nz
+    me.rotation.y +=
+      Math.atan2(Math.sin(a - me.rotation.y), Math.cos(a - me.rotation.y)) * Math.min(1, dt * 15)
+  }
+  if (id === 9 && pos.z > 4.18 !== inLobby) updateLocation()
+  me.pose(t, Math.min(1, speed), sit, now < pourEnd - 2250, seatHeight(pos.x, pos.z))
+  ladle.visible = stream.visible = now < pourEnd - 2250
+  if (stream.visible) {
+    me.hand.rotation.x = -2.01 + 0.08 * Math.sin((pourEnd - now) * 0.003)
+    ladle.position.copy(me.hand.localToWorld(new T.Vector3(0, -0.345, 0)))
+    ladle.rotation.set(-0.59, Math.atan2(-ladle.position.x, -1 - ladle.position.z), 0, 'YXZ')
+    cup.rotation.x = 1.61 + 0.12 * Math.sin(t * 4)
+    let v = cup.localToWorld(new T.Vector3(0, 0.078, 0.14))
+    stream.children.forEach((q, j) => {
+      let f = (j / stream.children.length + t * 2) % 1
+      q.position.copy(v)
+      q.position.x *= 1 - 0.74 * f
+      q.position.x += Math.sin(j * 13 + t * 21) * f * f * 0.023
+      q.position.z += (-1 - v.z) * 0.74 * f
+      q.position.y += (1.13 - v.y) * f * f + 0.05 * Math.sin(Math.PI * f)
+    })
+  }
+  if (!pouring) $('wish').textContent = ''
+  let nearest = null,
+    dist = Infinity
+  for (let q of area.zones) {
+    let l = Math.hypot(q.x - pos.x, q.z - pos.z)
+    if (l < q.r && l < dist) {
+      nearest = q
+      dist = l
+    }
+  }
+  target = nearest
+  let txt = sit ? '일어나기' : target?.label || (id === 0 || id === 9 ? '안내도' : '지도')
+  if (id === 0 && target?.target === 'bell' && hasWish) txt = '등불 띄우기'
+  if (txt !== action.textContent)
+    action.innerHTML = icon(sit ? 'footprints' : target?.icon || 'map') + txt
+  rest.tick()
+  let info =
+    id === -1
+      ? t < 9 && innerWidth > 720
+        ? 'WASD 이동　·　드래그 시점　·　E 선택'
+        : ''
+      : solo
+        ? '혼자 쉬기'
+        : '함께 쉬기'
+  if (id === 0 && sit) info = watching ? '바다 벤치' : '노을마루'
+  if (id === 0 && !sit) {
+    let hint = path.length
+      ? '이동 중'
+      : now < pourEnd
+        ? '639 Hz'
+        : hasWish
+          ? innerWidth < 580
+            ? '안내도에서 풍경 선택'
+            : '안내도에서 풍경을 찾아가세요'
+          : released > now
+            ? '바다 위 두 등불'
+            : pos.z < -4
+              ? '바깥마루'
+              : '노을마루'
+    info = hint
+  }
+  if (id === 9 && inLobby)
+    info = path.length
+      ? '이동 중'
+      : target?.target >= 0 && target.target < 8
+        ? rooms[target.target][1] + ' Hz'
+        : pos.z > 18
+          ? '문을 누르면 걸어가요'
+          : pos.z > 8
+            ? Math.hypot(pos.x, pos.z - hubZ) < 1.5
+              ? '중앙 대청　·　문을 눌러 이동'
+              : '중앙 대청　·　8개 싸우나'
+            : '소식마루 가는 길'
+  else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : '소식나무'
+  if (themes[id]) info = themes[id].name
+  if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '노을 족욕탕' : '벚꽃 화로'
+  $('benchMail').hidden = !(id === 9 && watching)
+  if (lastText !== info) {
+    $('bottom').textContent = info
+    if (rooms[id]) $('bottom').append(rest.button)
+    lastText = info
+  }
+  if (now - lastSend > 85 && ws.readyState === 1) {
+    ws.send(
+      JSON.stringify(
+        solo
+          ? [-2, 0, 0, 0, 0, 0, 0, 0]
+          : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped],
+      ),
+    )
+    lastSend = now
+  }
+  for (let [k, o] of others) {
+    let [n, xx, zz, r, , , s, p] = o.data
+    if (solo || id !== n || now - o.last > 4000) {
+      dispose(o)
+      others.delete(k)
+      continue
+    }
+    let dest = new T.Vector3(xx, 0, zz)
+    o.pose(t, Math.min(1, o.position.distanceTo(dest) * 3), s, p, seatHeight(xx, zz))
+    o.position.lerp(dest, s ? 1 : Math.min(dt * 11, 1))
+    o.rotation.y = r
+    pouring ||= !!p
+  }
+
+  const centre = inLobby && Math.hypot(pos.x, pos.z - hubZ) < 1.55
+  const entry = inLobby && Math.abs(pos.x) < 1.8 && pos.z > 20 && pos.z < 25
+  const choosing = (centre || entry) && !sit && !path.length && speed < 0.05
+  if (wings.hidden === choosing) wings.hidden = !choosing
+  const survey =
+    choosing && centre && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
+  overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
+  let view = yaw
+  me.visible = !sit
+  if (sit) {
+    // Keep the eye point stable while the seated head idles and the player looks around.
+    camera.position.set(
+      pos.x + 0.22 * Math.sin(me.rotation.y),
+      seatHeight(pos.x, pos.z) + 0.85,
+      pos.z + 0.22 * Math.cos(me.rotation.y),
+    )
+  } else {
+    let portrait = innerWidth < innerHeight
+    let distance = portrait ? 3.15 : 3.74
+    cinematic += ((now < pourEnd ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
+    if (id === 9)
+      distance += T.MathUtils.lerp(
+        portrait ? 1.26 : 2.13,
+        portrait ? 1.74 : 0.7,
+        T.MathUtils.smoothstep(pos.z, 3, 8),
+      )
+    if (inLobby)
+      distance +=
+        (portrait ? 2.4 : 2.65) *
+        T.MathUtils.smoothstep(pos.z, 17, 22.5) *
+        Math.max(0, Math.cos(yaw)) ** 4
+    if (inLobby)
+      distance += 1.6 * T.MathUtils.smoothstep(Math.abs(pos.x), 3.5, 6) * Math.abs(Math.sin(yaw))
+    if (id === 1 || themes[id])
+      distance +=
+        (portrait ? 1.64 : 0.52) - (portrait ? 2.27 : 1.93) * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
+    if (id === 0) distance += (portrait ? 0.46 : 0.44) + cinematic * 0.45
+    view = yaw + cinematic * (id === 1 || themes[id] ? 1.24 : id === 0 ? 1.55 : 1.14)
+    let offset =
+      id === -1
+        ? 0
+        : (portrait
+            ? id === 0
+              ? 0.41
+              : 0.5
+            : id === 1 || themes[id] || id === 0 || id === 9
+              ? 1.26
+              : 1.01) *
+          (1 - cinematic)
+    if (id === 9) offset *= 1 - 0.72 * T.MathUtils.smoothstep(pos.z, 3, 8)
+    if (inLobby) offset = (portrait ? 0.35 : 0.84) * (1 - T.MathUtils.smoothstep(pos.z, 18, 22.5))
+    if (id === 1 || themes[id])
+      offset =
+        (portrait ? 0.73 : 1.96) *
+        (1 - cinematic) *
+        (1 - 0.57 * T.MathUtils.smoothstep(-pos.z, 7, 9.1))
+    if (id === 0 && pos.z < -4) offset *= 0.86
+    let focus = cinematic * 1.16
+    let fx = pos.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
+      fz = pos.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
+    camera.position.set(
+      fx + distance * Math.sin(view),
+      1.08 + distance * Math.tan(pitch + 0.076) + (id === 0 ? 0.21 : 0),
+      fz + distance * Math.cos(view),
+    )
+  }
+  let angle = pitch
+  if (inLobby && overview > 0.001 && !sit) {
+    camera.position.x *= 1 - overview
+    camera.position.y = T.MathUtils.lerp(camera.position.y, 4.19, overview)
+    camera.position.z = T.MathUtils.lerp(
+      camera.position.z,
+      Math.max(29.7, 18 + 17 / camera.aspect),
+      overview,
+    )
+    angle = T.MathUtils.lerp(pitch, 0.158, overview)
+  }
+  camera.rotation.set(-angle, view, 0, 'YXZ')
+
+  camera.userData.seated = sit
+  camera.userData.watching = watching
+  camera.userData.x = pos.x
+  camera.userData.z = pos.z
+  for (let f of area.updates) f(t, pouring, view, camera)
+  if ((id === 0 || id === 9 || id === 1) && shore && !quiet) {
+    let mix =
+      id === 9
+        ? watching
+          ? 1
+          : 0.44 * (1 - T.MathUtils.smoothstep(pos.z, 4, 14))
+        : id === 1
+          ? T.MathUtils.smoothstep(-pos.z, 4.2, 8.8)
+          : T.MathUtils.smoothstep(-pos.z, 1, 6)
+    shore.move(t, 0.12 + 0.88 * mix)
+    track?.shore(mix)
+  }
+  let { x: cx, z: cz } = camera.position
+  area.walls.forEach((a, i) => {
+    if (i === 0 && area.customFacade) return
+    a.visible = [cz > -area.d, cx < area.w, cx > -area.w, cz < area.d][i]
+  })
+  for (let actor of [...area.actors, ...others.values()]) {
+    let dx = actor.position.x - pos.x,
+      dz = actor.position.z - pos.z
+    actor.visible =
+      Math.hypot(dx, dz) > 0.48 &&
+      !(
+        Math.abs(dx * Math.cos(view) - dz * Math.sin(view)) < 0.52 &&
+        dx * Math.sin(view) + dz * Math.cos(view) > 0.2
+      )
+  }
+  if (panel.open && panel.classList.contains('closet')) {
+    updateShop?.()
+    viewer.render(renderer, t)
+  } else {
+    renderer.render(scene, camera)
+    chat.project(camera, me, others)
+  }
+  requestAnimationFrame(frame)
+}
+function openRoom() {
+  if (location.hash === '#hall') {
+    go(-1)
+    pos.set(0, 0, hubZ)
+    if (camera.aspect > 1.24) overview = 1
+    return
+  }
+  if (location.hash === '#egg') {
+    go(-1)
+    const counter = stops.find((stop) => stop.title === '계란까기')
+    pos.set(counter.x, 0, counter.z)
+    yaw = -Math.PI / 2
+    me.rotation.y = Math.PI / 2
+    pitch = 0.16
+    return
+  }
+  const index = rooms.findIndex(([, hz]) => '#' + hz === location.hash)
+  go(location.hash === '#maru' ? 9 : index)
+}
+addEventListener('hashchange', openRoom)
+openRoom()
+requestAnimationFrame(frame)
+$('load').remove()

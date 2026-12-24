@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process'
+import { attachSauna } from './server/sauna'
 import { stories } from './api/stories'
 import { scores } from './api/scores'
 import { defineConfig, type Connect } from 'vite'
@@ -25,11 +27,15 @@ export default defineConfig({
     react(),
     {
       name: 'plaza-websocket',
+      configResolved(config) {
+        execFileSync(process.execPath, ['scripts/sauna-assets.mjs'], { cwd: config.root })
+      },
       configureServer({ httpServer, middlewares }) {
         setupPublicRoutes(middlewares)
         middlewares.use('/api/scores', scores)
         middlewares.use('/api/stories', stories)
         if (httpServer) {
+          attachSauna(httpServer)
           attachPlaza(httpServer)
           attachDates(httpServer)
         }
@@ -38,6 +44,7 @@ export default defineConfig({
         setupPublicRoutes(middlewares)
         middlewares.use('/api/scores', scores)
         middlewares.use('/api/stories', stories)
+        attachSauna(httpServer)
         attachPlaza(httpServer)
         attachDates(httpServer)
       },
