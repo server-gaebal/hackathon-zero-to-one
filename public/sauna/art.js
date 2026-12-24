@@ -1,0 +1,461 @@
+import { accessorize } from './accessories.js'
+import { tailor, outfits, towels } from './costumes.js'
+import * as T from '/sauna/three.js'
+export function group(parent, x = 0, y = 0, z = 0, ry = 0) {
+  let g = new T.Group()
+  parent.add(g)
+  g.position.set(x, y, z)
+  g.rotation.y = ry
+  return g
+}
+export function draw(w, h, fn) {
+  let c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  fn(c.getContext('2d'), w, h)
+  let map = new T.CanvasTexture(c)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 4
+  return map
+}
+const mats = new Map(),
+  geo = new Map()
+function mat(c) {
+  if (c.isMaterial) return c
+  if (!mats.has(c)) mats.set(c, new T.MeshStandardMaterial({ color: c, roughness: 0.8 }))
+  return mats.get(c)
+}
+export function mesh(g, shape, c, x, y, z) {
+  let o = new T.Mesh(shape, mat(c))
+  g.add(o)
+  o.position.set(x, y, z)
+  return o
+}
+function prim(k, f) {
+  if (!geo.has(k)) geo.set(k, f())
+  return geo.get(k)
+}
+function unit(g, k, f, x, y, z, w, h, d, c) {
+  let o = mesh(g, prim(k, f), c, x, y, z)
+  o.scale.set(w, h, d)
+  return o
+}
+export const box = (g, x, y, z, w, h, d, c) =>
+  unit(g, 'b', () => new T.BoxGeometry(), x, y, z, w, h, d, c)
+export const ball = (g, x, y, z, w, h, d, c) =>
+  unit(g, 's', () => new T.SphereGeometry(1, 24, 16), x, y, z, w, h, d, c)
+export const cyl = (g, x, y, z, r, h, c) =>
+  unit(g, 'c', () => new T.CylinderGeometry(1, 1, 1, 40), x, y, z, r, h, r, c)
+export const plane = (g, x, y, z, w, h, c) =>
+  unit(g, 'p', () => new T.PlaneGeometry(), x, y, z, w, h, 1, c)
+export function solid(color) {
+  return new T.MeshBasicMaterial({ color })
+}
+export function imageMat(map, opts) {
+  return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, ...opts })
+}
+const fade = draw(128, 128, (c) => {
+  let r = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+  r.addColorStop(0, 'white')
+  r.addColorStop(0.44, '#ffffff66')
+  r.addColorStop(1, '#ffffff00')
+  c.fillStyle = r
+  c.fillRect(0, 0, 128, 128)
+})
+export function glow(color, opacity = 0.6) {
+  return imageMat(fade, { color, opacity, blending: T.AdditiveBlending })
+}
+const shade = imageMat(fade, { color: 0x220807, opacity: 0.8 })
+export function shadow(g, x, z, w, d, y = 0.012) {
+  return plane(g, x, y, z, w, d, shade).rotateX(-Math.PI / 2)
+}
+export function sign(g, x, y, z, w, h, text, col = '#ffead2', bg = true) {
+  let map = draw(Math.round((200 * w) / h), 200, (c, W) => {
+    if (bg) {
+      c.beginPath()
+      c.roundRect(3, 3, W - 6, 194, 60)
+      c.fillStyle = '#35190fe8'
+      c.fill()
+      c.lineWidth = 5
+      c.strokeStyle = '#e0ac7c'
+      c.stroke()
+    }
+    let lines = text.split('|')
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    lines.forEach((l, i) => {
+      c.font = (lines.length === 1 ? 147 : i ? 61 : 84) + 'px Jua,sans-serif'
+      c.fillStyle = i ? '#ffdfae' : col
+      c.shadowColor = bg ? '#160700' : '#ff8b26'
+      c.shadowBlur = bg ? 8 : 22
+      for (let n = 0; n < (bg ? 1 : 3); n++)
+        c.fillText(l, W / 2, lines.length === 1 ? 110 : i ? 150 : 68, W * 0.9)
+    })
+  })
+  return plane(g, x, y, z, w, h, imageMat(map))
+}
+function woodTexture() {
+  return draw(128, 1024, (c, w, h) => {
+    c.fillStyle = '#d9af87'
+    c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 1350; i++) {
+      let x = Math.random() * w,
+        y = Math.random() * h
+      c.beginPath()
+      c.moveTo(x, y)
+      c.bezierCurveTo(x + 4, y - 100, x - 5, y - 170, x, y - 480)
+      c.strokeStyle = Math.random() < 0.55 ? '#71301223' : '#fff2ce26'
+      c.lineWidth = Math.random() * 2
+      c.stroke()
+    }
+    let r = c.createLinearGradient(0, 0, w, 0)
+    r.addColorStop(0, '#310f04a0')
+    r.addColorStop(0.025, '#ffdfa744')
+    r.addColorStop(0.07, '#0000')
+    r.addColorStop(0.95, '#0000')
+    r.addColorStop(1, '#390e0688')
+    c.fillStyle = r
+    c.fillRect(0, 0, w, h)
+  })
+}
+let grain = woodTexture()
+export const wood = [0x925435, 0xb67245, 0xa96946, 0xcb8957, 0xe6ac75, 0x714433].map(
+  (color) => new T.MeshStandardMaterial({ map: grain, color, roughness: 0.63 }),
+)
+const amber = solid(0xffde98),
+  halo = glow(0xff8632, 0.78)
+export function strip(g, x, y, z, w) {
+  box(g, x, y, z, w, 0.035, 0.035, amber)
+  plane(g, x, y, z + 0.03, w * 1.4, 0.74, halo)
+}
+export function planks(g, w, h) {
+  let n = Math.ceil(w / 0.42)
+  for (let i = 0; i < n; i++)
+    box(
+      g,
+      ((i + 0.5) * w) / n - w / 2,
+      h / 2,
+      -0.061,
+      w / n,
+      h,
+      0.12,
+      wood[Math.floor(Math.random() * 3)],
+    )
+}
+export function bench(g, x, z, w, ry = 0, backParent = g) {
+  let b = group(g, x, 0, z, ry)
+  box(b, 0, 0.24, 0, w, 0.43, 0.67, wood[5])
+  const n = Math.round(w / 0.114)
+  for (let i = 0; i < n; i++) {
+    const px = ((i + 0.5) * w) / n - w / 2
+    box(b, px, 0.27, 0.352, w / n - 0.017, 0.338, 0.058, wood[i % 3 === 1 ? 1 : 2])
+  }
+  box(b, 0, 0.084, 0.325, w, 0.027, 0.02, amber)
+  plane(b, 0, 0.015, 0.61, w, 0.98, glow(0xff923c, 0.47)).rotateX(-Math.PI / 2)
+  for (let j = 0; j < 5; j++)
+    box(b, 0, 0.5, j * 0.163 - 0.326, 0.158, 0.095, w, wood[3 + (j % 2)]).rotateY(Math.PI / 2)
+  box(b, 0, 0.477, 0.406, w, 0.127, 0.052, wood[3])
+  const back = backParent === g ? b : group(backParent, x, 0, z, ry)
+  for (let i = 0; i <= Math.ceil(w / 1.4); i++)
+    box(
+      back,
+      (w - 0.13) * (i / Math.ceil(w / 1.4) - 0.5),
+      0.965,
+      -0.39,
+      0.084,
+      0.85,
+      0.096,
+      wood[5],
+    )
+  for (let i = 0; i < 3; i++)
+    box(back, 0, 0.87 + i * 0.18, -0.302, 0.154, w, 0.083, wood[i % 2 ? 2 : 3]).rotateZ(Math.PI / 2)
+  box(back, 0, 1.343, -0.33, w, 0.075, 0.182, wood[4])
+  box(back, 0, 0.779, -0.334, w, 0.019, 0.048, amber)
+  plane(back, 0, 0.707, -0.26, w, 0.45, glow(0xffb357, 0.58))
+  shadow(b, 0, 0.35, w * 1.6, 1.3)
+}
+const skin = 0xffd4be,
+  hair = 0x47262a
+const fuzz = draw(256, 256, (c, w, h) => {
+  for (let i = 0; i < w * h; i++) {
+    let l = 201 + Math.random() * 54
+    c.fillStyle = 'rgb(' + l + ',' + l + ',' + l + ')'
+    c.fillRect(i % w, i >> 8, 1, 1)
+  }
+})
+// A folded terry band covers the hairline. The end rolls use one continuous spiral each.
+export function towelWrap(head, hat) {
+  const crown = prim('towel-cap', () => {
+    const profile = [
+      [0.01, 0.044],
+      [0.408, 0.044],
+      [0.463, 0.07],
+      [0.486, 0.091],
+      [0.496, 0.119],
+      [0.494, 0.133],
+      [0.481, 0.145],
+      [0.497, 0.162],
+      [0.504, 0.184],
+      [0.498, 0.209],
+      [0.487, 0.218],
+      [0.497, 0.247],
+      [0.487, 0.296],
+      [0.465, 0.344],
+      [0.421, 0.398],
+      [0.358, 0.443],
+      [0.274, 0.478],
+      [0.18, 0.504],
+      [0.09, 0.515],
+      [0, 0.52],
+    ]
+    const cap = new T.LatheGeometry(
+      profile.map((p) => new T.Vector2(...p)),
+      72,
+    )
+    const p = cap.attributes.position
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k),
+        z = p.getZ(k),
+        a = Math.atan2(x, z),
+        y = p.getY(k)
+      const w = Math.min(1, Math.hypot(x, z) * 2)
+      const ripple = w * (0.012 * Math.sin(3 * a + y * 8) + 0.007 * Math.sin(6 * a - y * 4))
+      p.setXYZ(k, x * (1 + ripple), y + 0.1 * z + ripple, z * 0.966)
+    }
+    cap.computeVertexNormals()
+    return cap
+  })
+  mesh(head, crown, hat, 0, 0, 0)
+  for (const s of [-1, 1]) {
+    const roll = group(head, s * 0.492, 0.141, 0.058, s * 0.095)
+    ball(roll, 0, 0, 0, 0.19, 0.195, 0.279, hat)
+    for (const end of [-1, 1]) {
+      const spiral = prim('curl' + s + ':' + end, () => {
+        const line = []
+        for (let i = 0; i <= 104; i++) {
+          const t = i / 104,
+            a = s * (t * 5.25 * Math.PI + 2.38),
+            r = 0.005 + 0.167 * t
+          line.push(
+            new T.Vector3(
+              r * Math.cos(a),
+              r * Math.sin(a),
+              end * (0.292 - 0.107 * t * t - 0.08 * Math.pow(t, 22)),
+            ),
+          )
+        }
+        return new T.TubeGeometry(new T.CatmullRomCurve3(line), 112, 0.038, 10, false)
+      })
+      mesh(roll, spiral, hat, 0, 0, 0)
+      ball(roll, 0, 0, end * 0.29, 0.038, 0.038, 0.038, hat)
+    }
+  }
+}
+function cloth(color) {
+  return new T.MeshStandardMaterial({ color, map: fuzz, bumpMap: fuzz, bumpScale: 0.015 })
+}
+// Soft painted cheeks, chin and a narrow shadow beneath the towel.
+function complexion() {
+  const g = new T.SphereGeometry(1, 96, 64)
+  const p = g.attributes.position,
+    colors = []
+  for (let i = 0; i < p.count; i++) {
+    const x = Math.abs(p.getX(i)),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const c = new T.Color(0xffdfd2)
+    const blush =
+      Math.exp(-(((x - 0.526) / 0.224) ** 2 + ((y + 0.213) / 0.258) ** 2)) * Math.max(0, z)
+    c.lerp(new T.Color(0xff806e), blush * 0.68)
+    c.lerp(new T.Color(0xd7a5aa), Math.pow(Math.max(0, -y), 3) * 0.39)
+    c.lerp(new T.Color(0xc38168), T.MathUtils.smoothstep(y, 0.085, 0.55) * 0.56)
+    colors.push(c.r, c.g, c.b)
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return g
+}
+const porcelain = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 })
+const espresso = new T.MeshStandardMaterial({ color: 0x391f26, roughness: 0.34 })
+const shine = solid(0xfff4dd)
+function fringe(side) {
+  // Wrap the parting around the forehead, turning the tips back into the hairline.
+  const verts = [],
+    index = [],
+    steps = 36,
+    rows = 12
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps,
+      a = side * (t * 1.53 - 0.018)
+    const bottom =
+      0.122 - 0.186 * Math.sin(t * 1.58) ** 0.99 + 0.012 * Math.cos(t * 9) * Math.sin(Math.PI * t)
+    for (let j = 0; j <= rows; j++) {
+      const u = j / rows
+      const y = bottom + (0.201 - bottom) * u
+      const curve = Math.sqrt(1 - ((y + 0.046) / 0.34) ** 2)
+      const lift = 0.026 * Math.sin(Math.PI * u) ** 0.45 + 0.01 - 0.017 * Math.exp(-u * 48)
+      verts.push(
+        (0.398 * curve + lift) * Math.sin(a),
+        y,
+        0.082 + (0.361 * curve + lift) * Math.cos(a),
+      )
+      if (i && j) {
+        const d = i * (rows + 1) + j,
+          b = d - rows - 1
+        const f = [b - 1, d - 1, b, b, d - 1, d]
+        index.push(...(side > 0 ? f : f.reverse()))
+      }
+    }
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}
+function expression(head, eyes) {
+  mesh(head, prim('complexion', complexion), porcelain, 0, -0.046, 0.082).scale.set(
+    0.398,
+    0.34,
+    0.361,
+  )
+  for (const s of [-1, 1]) {
+    mesh(
+      head,
+      prim('fringe' + s, () => fringe(s)),
+      hair,
+      0,
+      0,
+      0,
+    )
+    const blink = group(head, s * 0.065, -0.073, 0.436, s * 0.145)
+    eyes.push(blink)
+    ball(blink, 0, 0, 0, 0.0168, 0.026, 0.011, espresso)
+    ball(blink, -0.005, 0.009, 0.01, 0.0037, 0.005, 0.002, shine)
+    ball(head, s * 0.387, -0.084, 0.12, 0.071, 0.076, 0.058, skin)
+    ball(head, s * 0.411, -0.086, 0.163, 0.022, 0.034, 0.012, 0xf4ab99).rotateY(0.53 * s)
+  }
+  ball(head, 0, -0.103, 0.44, 0.022, 0.014, 0.017, 0xeea18c)
+  const lip = prim('smile', () => {
+    const line = new T.QuadraticBezierCurve3(
+      new T.Vector3(-0.034, -0.13, 0.432),
+      new T.Vector3(0, -0.156, 0.424),
+      new T.Vector3(0.034, -0.13, 0.432),
+    )
+    return new T.TubeGeometry(line, 24, 0.0066, 8, false)
+  })
+  mesh(head, lip, 0x8c342e, 0, 0, 0)
+  for (let s of [-1, 1]) ball(head, s * 0.034, -0.13, 0.432, 0.0066, 0.0066, 0.0066, 0x8c342e)
+}
+
+export function avatar(g, shirt = 0, towel = 0) {
+  const eyes = []
+  let a = group(g),
+    body = group(a),
+    head = group(body, 0, 1.21, 0),
+    top = cloth(outfits[shirt]),
+    hat = cloth(towels[towel]),
+    limbs = []
+  top.bumpScale = 0.004
+  const floorShade = shadow(a, 0, 0, 1.25, 0.87)
+  const seatShade = shadow(a, 0, -0.106, 1.05, 0.46)
+  const hips = ball(body, 0, 0.438, 0, 0.279, 0.16, 0.194, top)
+  hips.visible = seatShade.visible = false
+  ball(body, 0, 0.673, 0, 0.294, 0.34, 0.211, top)
+  cyl(body, 0, 0.55, 0, 0.287, 0.22, top).scale.z = 0.203
+  ball(body, 0, 0.85, 0, 0.13, 0.096, 0.13, skin)
+  const contour = prim('face', () => new T.SphereGeometry(1, 64, 48))
+  mesh(head, contour, hair, 0, 0, -0.037).scale.set(0.409, 0.356, 0.355)
+  expression(head, eyes)
+  towelWrap(head, hat)
+  for (let i = -3; i <= 3; i++) {
+    let a = i * 0.38
+    ball(
+      head,
+      0.307 * Math.sin(a),
+      -0.098,
+      -0.285 * Math.cos(a),
+      0.12,
+      0.238 - 0.016 * Math.abs(i),
+      0.114,
+      hair,
+    ).rotateZ(0.12 * i)
+  }
+  for (let s of [-1, 1]) {
+    let leg = group(body, s * 0.134, 0.43, 0),
+      arm = group(body, s * 0.239, 0.79, 0)
+    ball(leg, 0, -0.078, 0, 0.14, 0.164, 0.147, top)
+    const knee = group(leg, 0, -0.238, 0)
+    ball(knee, 0, 0, 0, 0.096, 0.098, 0.096, skin)
+    const shin = ball(knee, 0, -0.066, 0, 0.088, 0.112, 0.088, skin)
+    const foot = ball(knee, 0, -0.111, 0.043, 0.119, 0.088, 0.169, 0xfff4eb)
+    arm.rotation.z = s * 0.405
+    ball(arm, 0, -0.075, 0, 0.115, 0.154, 0.13, top)
+    ball(arm, 0, -0.243, 0, 0.082, 0.154, 0.089, skin)
+    limbs.push({ leg, knee, shin, foot, arm, s })
+  }
+  a.pose = (t, speed, sit, pour, seat = 0.548) => {
+    for (let e of eyes) e.scale.y = 1 - 0.91 * Math.pow(Math.max(0, Math.cos(t * 1.7)), 220)
+    hips.visible = seatShade.visible = !!sit
+    floorShade.visible = !sit
+    seatShade.position.y = seat + 0.004
+    // Sink the soft shorts slightly into the seat for a broad contact patch.
+    body.position.y = sit ? seat - 0.317 : Math.abs(Math.sin(t * 9)) * 0.043 * speed
+    head.rotation.z = 0.035 * Math.sin(t * 1.7)
+    head.position.y = 1.21 + 0.009 * Math.sin(t * 2)
+    head.rotation.x = sit ? 0.09 + 0.025 * Math.sin(t * 1.2) : 0
+    for (let { leg, knee, shin, foot, arm, s } of limbs) {
+      knee.rotation.x = sit ? 1.39 : 0
+      knee.position.y = sit ? -0.275 : -0.238
+      shin.position.y = sit ? -0.102 : -0.066
+      shin.scale.y = sit ? 0.157 : 0.112
+      foot.position.y = sit ? -0.212 : -0.111
+      arm.position.z = sit ? 0.094 : 0
+      arm.rotation.z = sit ? -s * 0.47 : s * 0.405
+      leg.rotation.x = sit ? -1.55 : s * Math.sin(t * 9) * speed * 0.73
+      arm.rotation.y = pour && s === 1 ? 0.36 : sit ? -s * 0.14 : 0
+      arm.rotation.order = 'YXZ'
+      arm.rotation.x = pour && s === 1 ? -2.01 : sit ? -0.81 : -s * Math.sin(t * 9) * speed * 0.63
+    }
+  }
+  a.accessorize = accessorize(head, body)
+  a.dress = tailor({ body, head, limbs, top, hat, mesh })
+  a.dress(shirt, towel)
+  a.hand = limbs[1].arm
+  return a
+}
+export function dispose(g) {
+  const keep = new Set(geo.values()),
+    shared = new Set([...mats.values(), ...wood, halo, shade, amber, porcelain, espresso, shine])
+  g.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose()
+    if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose()
+    if (o.material && !shared.has(o.material)) {
+      let m = o.material
+      if (m.map && ![fade, fuzz, grain].includes(m.map)) m.map.dispose()
+      m.dispose()
+    }
+  })
+  g.removeFromParent()
+}
+
+// Batch repeated static geometry, retaining the separate visibility of each wall.
+export function batch(g) {
+  const sets = new Map()
+  g.updateWorldMatrix(true, true)
+  let inv = g.matrixWorld.clone().invert()
+  g.traverse((m) => {
+    if (!m.isMesh || m.isInstancedMesh || m.material.transparent) return
+    let k = m.geometry.uuid + m.material.uuid
+    if (!sets.has(k)) sets.set(k, [])
+    sets.get(k).push(m)
+  })
+  for (let list of sets.values()) {
+    if (list.length < 4) continue
+    let b = new T.InstancedMesh(list[0].geometry, list[0].material, list.length)
+    list.forEach((o, j) => {
+      b.setMatrixAt(j, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld))
+      o.removeFromParent()
+    })
+    g.add(b)
+  }
+}

@@ -11,3 +11,9 @@ supabase/.branches/
 .vercel
 
 .place-model/
+
+# Copied from node_modules by scripts/sauna-assets.mjs
+/public/sauna/three.js
+/public/sauna/jua.css
+/public/sauna/files/
+/public/sauna/icons/
