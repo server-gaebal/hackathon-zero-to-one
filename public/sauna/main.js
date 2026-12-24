@@ -1,6 +1,7 @@
 import { rooftop } from './rooftop.js'
 import { bathRooms } from './bathRooms.js'
 import { checkIn, visitPanel, wrist } from './visit.js'
+import { chatAtDesk } from './intro.js'
 import { heatCycle } from './heat.js'
 import { shimmer } from './shimmer.js'
 import { crowd } from './crowd.js'
@@ -476,6 +477,10 @@ function show(title, content) {
   panel.querySelector('.close').onclick = () => panel.close()
   panel.showModal()
 }
+function talk() {
+  show('카운터', '<div id="deskTalk"></div>')
+  chatAtDesk(panel.querySelector('#deskTalk'), panel)
+}
 function help() {
   show(
     'X-AUNA 이용 안내',
@@ -761,7 +766,7 @@ function act() {
   } else if (v === 'drink') {
     notify('시원한 식혜 한 모금!')
     hiss()
-  } else ({ dress, pour, end })[v]()
+  } else ({ dress, pour, end, talk })[v]()
 }
 action.onclick = act
 $('benchMail').onclick = letters.read

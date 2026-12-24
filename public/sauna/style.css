@@ -727,6 +727,8 @@ dialog button:disabled {
    radial-gradient(ellipse at 50% 46%,transparent 40%,#ffab501f 70%,#ce461598 106%),
    linear-gradient(0deg,#ff8b3d30,transparent 26%);
 }
+/* Drops exist only while seated. Otherwise they inherit the icon box. */
+#saunaHeat i {display:none}
 #saunaHeat::before {
  content:"";
  position:absolute;
@@ -747,7 +749,7 @@ dialog button:disabled {
 @media(prefers-reduced-motion:no-preference) {
  #saunaHeat.seated::before {animation:humidAir 8s ease-in-out alternate infinite}
  #saunaHeat.seated i {
-   position:absolute;
+   display:block;position:absolute;
    top:27%;left:7%;width:9px;height:12px;
    border-radius:53% 47% 52% 48% / 63% 64% 36% 37%;
    background:radial-gradient(ellipse at 34% 24%,#fffbe2 3%,transparent 24%),
@@ -1633,3 +1635,124 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 #visitPanel #dailyList button {float:right;width:auto;height:26px;padding:0 8px;font-size:13px;background:none;color:#88452b}
 #dailyList article div {color:#344134;overflow-wrap:anywhere;margin-top:8px;font-size:16px}
 #visitPanel [role=status]:not(:empty){margin-bottom:12px;color:#983a26}
+
+/* The counter conversation, at check-in and from the lobby desk. */
+.talk {
+  --clay:#c2411c;--cream:#fff8ec;--ink:#4a2318;--rule:#eccfae;
+  position:relative;width:min(720px,100%);max-height:min(66dvh,560px);display:flex;flex-direction:column;
+  padding:34px 34px 22px;color:var(--ink);background:var(--cream);border-radius:34px;
+  box-shadow:0 14px 40px #1d0c0561;cursor:pointer;text-align:left;
+}
+.talkTop {position:absolute;top:-21px;left:26px;right:22px;display:flex;justify-content:space-between;align-items:center}
+.talkName {font:400 21px/1 Jua,sans-serif;letter-spacing:0;color:#fff;background:var(--clay);padding:11px 20px 10px;border-radius:22px;transform:rotate(-2deg)}
+.talkScroll {margin:-6px;overflow:auto;scrollbar-width:thin;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:6px}
+.talk [hidden] {display:none}
+.talk .talkLine {position:relative;font:400 23px/1.5 Jua,sans-serif;letter-spacing:-.01em;margin:0;color:var(--ink)}
+.talk:has(.talkReply[hidden]) .talkLine {min-height:3em}
+.talkTyped i {all:unset;opacity:0}
+.talkFull,.srOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(#reception,#deskTalk) .talk button {
+  font:600 17px/1.3 Desk,sans-serif;letter-spacing:-.025em;width:auto;height:auto;min-height:48px;
+  border:0;box-shadow:none;backdrop-filter:none;border-radius:24px;padding:10px 20px;
+}
+:is(#reception,#deskTalk) .talk button:hover {transform:none;filter:none}
+.talk .talkSkip {color:var(--ink);background:#ffe9cb;min-height:40px!important;font-size:15px!important}
+.talk .talkOption {color:#fff;background:var(--clay)}
+.talk .talkOption:hover {background:#a93614}
+.talk .talkQuiet {color:var(--ink);background:#fbe6c9}
+.talk .talkQuiet:hover {background:#f6d9b1}
+.talk :focus-visible {outline:3px solid #2f6f62;outline-offset:2px}
+.talkReply {display:flex;flex-wrap:wrap;gap:10px;cursor:default}
+.talkReply>button {flex:1 1 200px}
+.talkList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.talkList.pictured {grid-template-columns:repeat(2,minmax(0,1fr))}
+.talkList .talkQuiet {grid-column:1/-1}
+.talk .talkPick {color:var(--ink);background:#fff;box-shadow:inset 0 0 0 2px var(--rule)!important;border-radius:16px!important}
+.talk .talkPick:is(:hover,:focus-visible) {background:#ffefd8;box-shadow:inset 0 0 0 2px var(--clay)!important}
+.pictured .talkPick {justify-content:flex-start;text-align:left;gap:12px;padding:10px 16px!important}
+.talkPick i {flex:none;color:var(--clay)}
+.talkPick i.heart {color:#c93d5c}
+.talkPick i.mail {color:#7d4fa8}
+.talkPick i:is(.eye,.compass) {color:#2c739c}
+.talkPick i:is(.droplet,.pen-line) {color:#21796c}
+.talkPick i.sparkles {color:#a86a00}
+.talkFoot {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:8px;cursor:default}
+:is(#reception,#deskTalk) .talk .talkFoot :is(.talkBack,.talkPages button) {min-height:40px;padding:6px 14px;font-size:15px;color:#7a3a22;background:none;text-decoration:none}
+:is(#reception,#deskTalk) .talk .talkFoot :is(.talkBack,.talkPages button):hover {background:#fbe6c9}
+.talkFoot:not(:has(>:not([hidden]))) {display:none}
+.talkBack {justify-self:start}
+.talkNext {grid-column:2}
+.talkPages {grid-column:3;justify-self:end;display:flex;gap:4px}
+.talk.past :is(.talkScroll>:not(.talkPast),.talkNext) {display:none}
+.talkPast {display:grid;gap:14px}
+.talk .talkMine {justify-self:end;font:600 16px/1.4 Desk,sans-serif;color:var(--ink);background:#fbe6c9;border-radius:16px 16px 4px;padding:9px 15px;margin:0;overflow-wrap:anywhere}
+.talkForm {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%}
+.talkForm label {display:grid;gap:6px;font:600 15px/1.4 Desk,sans-serif}
+.talkForm input:not([type=checkbox]) {
+  margin:0;height:52px;padding:0 16px;font:600 19px Desk,sans-serif;color:var(--ink);color-scheme:light;
+  background:#fff;border:2px solid var(--rule);border-radius:16px;min-width:0;
+}
+/* A ring outside the field would be cut off by the scrolling area. */
+.talkForm input:not([type=checkbox]):focus-visible {outline:none;border-color:#2f6f62;box-shadow:inset 0 0 0 1px #2f6f62}
+.talkForm input::placeholder {color:#8d6d58;font-weight:500}
+.talkForm small {font:500 14px/1.45 Desk,sans-serif;color:#7a5140}
+.talkForm .talkError {font:600 15px/1.4 Desk,sans-serif;color:#a52814;margin:0}
+.talkForm .talkError:empty {display:none}
+.talkPair {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.talkForm .talkCheck {display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:4px 0}
+.talkCheck input {width:22px;height:22px;margin:0;flex:none;accent-color:var(--clay)}
+.talkTerms {font:500 14px/1.5 Desk,sans-serif;color:#6b4434;border-left:0;display:block}
+.talk .talkTerms p {margin:0 0 8px;font:inherit;color:inherit}
+.talkTerms a {color:#8f3216;text-underline-offset:3px}
+.talk .talkNext {align-self:center;min-height:0!important;width:52px!important;padding:2px!important;background:none!important;color:var(--clay)}
+.talkNext svg {width:30px;height:30px;fill:currentColor}
+.omenCard {margin:0;border-radius:20px;overflow:hidden;background:#ffecd0}
+.omen {display:block;width:100%;height:clamp(96px,21vh,168px)}
+.omenCard figcaption {display:grid;gap:3px;justify-items:center;text-align:center;padding:11px 14px 13px}
+.omenCard strong {font:400 23px/1.3 Jua,sans-serif;color:#a93614;word-break:keep-all}
+.omenCard small {font:600 14px/1.4 Desk,sans-serif;color:#7a5140}
+/* Beside the picture, the caption leaves the attendant's face in view. */
+@media (min-width:621px) {
+  .omenCard {display:grid;grid-template-columns:3fr 2fr;align-items:center}
+  .omen {height:clamp(84px,17vh,124px)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .omenBits circle {animation:omenFall 5s linear infinite}
+  .omenBits circle:nth-child(2n) {animation-duration:7s;animation-delay:-3s}
+  .omenBits circle:nth-child(3n) {animation-duration:6s;animation-delay:-1.5s}
+}
+@keyframes omenFall {0% {transform:translate(0,-24px);opacity:0} 20% {opacity:1} 80% {opacity:1} 100% {transform:translate(-14px,60px);opacity:0}}
+.memoryRows {display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 24px;margin:0;font:500 16px/1.4 Desk,sans-serif}
+.memoryRows div {display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.memoryRows dt {color:#7a5140;flex:none}
+.memoryRows dd {margin:0;font-weight:700;overflow-wrap:anywhere;text-align:right}
+@media(prefers-reduced-motion:no-preference) {
+  .talk {animation:talkIn .34s cubic-bezier(.16,1,.3,1)}
+  .talkNext:not([hidden]) svg {animation:talkNext .9s ease-in-out infinite alternate}
+  @keyframes talkIn {from{opacity:0;transform:translateY(24px) scale(.97)}}
+  @keyframes talkNext {to{transform:translateY(5px)}}
+}
+#panel:has(#deskTalk) {
+  width:min(720px,94vw);max-width:none;max-height:none;overflow:visible;padding:0;margin:auto auto max(4dvh,env(safe-area-inset-bottom));
+  background:none;border:0;box-shadow:none;backdrop-filter:none;word-break:keep-all;
+}
+#panel:has(#deskTalk)::backdrop {background:linear-gradient(transparent 45%,#160f0880)}
+#panel:has(#deskTalk)>.row {position:absolute;top:-21px;right:22px;z-index:1}
+#panel:has(#deskTalk)>.row h2 {display:none}
+#panel:has(#deskTalk) .close {width:42px;height:42px;min-height:0;padding:0;color:#4a2318;background:#ffe9cb;border:0;box-shadow:none;border-radius:50%}
+#visitPanel #matchEntry {background:#c2411c;color:#fff;border-radius:5px;margin-top:9px;font-size:15px}
+@media(max-width:760px) {
+  .talk {padding:30px 20px 14px;border-radius:28px;max-height:78dvh}
+  .talk .talkLine {font-size:20px}
+  .talkTop {left:16px;right:14px}
+  .talkName {font-size:18px}
+  .talkReply>button {flex-basis:130px}
+  .talkList.pictured {grid-template-columns:minmax(0,1fr)}
+  .talk .talkFoot :is(.talkBack,.talkPages button) {padding:6px 9px!important}
+}
+@media(max-height:530px) {
+  .talk {max-height:78dvh;padding:26px 22px 8px}
+  .talk .talkLine {font-size:18px;min-height:0}
+  .talkScroll {gap:9px}
+  .talkFoot {margin-top:0;min-height:36px}
+}

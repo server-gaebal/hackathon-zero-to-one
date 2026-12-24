@@ -30,7 +30,7 @@ export function validMessage(code: string) {
   )
 }
 
-function messageText(code: string) {
+export function messageText(code: string) {
   return code.startsWith('text:') ? code.slice(5) : phrases[code as keyof typeof phrases]
 }
 

@@ -43,7 +43,8 @@ export const stops = [
     stop(title, x, z, x < 0 ? 19 : 81, 25 + (order.indexOf(i) % 4) * 13, i),
   ),
   stop('로비', 0, hubZ, 50, 45),
-  stop('탈의실', -4.32, shopZ, 17, 81),
+  stop('카운터', -4.32, shopZ - 1.13, 17, 77),
+  stop('탈의실', -4.32, shopZ + 1.08, 17, 90),
   stop('입구', 0, 22.6, 50, 80),
   stop('식혜', 4.32, shopZ + 1.08, 83, 90),
   stop('계란까기', 4.32, shopZ - 1.13, 83, 77),
@@ -397,7 +398,8 @@ export function lobby(scene, solo) {
       parent.add(hinge)
     }
   }
-  zone(-4.32, shopZ, 1.72, '갈아입기', 'shirt', 'dress')
+  zone(-4.32, shopZ - 1.13, 1.48, '말 걸기', 'message-circle', 'talk')
+  zone(-4.32, shopZ + 1.08, 1.52, '갈아입기', 'shirt', 'dress')
   zone(4.32, shopZ - 1.13, 1.48, '계란까기', 'circle-play', 'egg')
   zone(4.32, shopZ + 1.08, 1.52, '식혜 마시기', 'cup-soda', 'drink')
   // The sea-facing opening and its two resting platforms flank a clear central walkway.
