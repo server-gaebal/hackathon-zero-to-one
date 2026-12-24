@@ -1481,18 +1481,18 @@ dialog button:disabled {
   font:500 16px/1.45 Desk,sans-serif;text-shadow:none;
   background:#26221cc9;color:#fff9eb;border:1px solid #fff3;box-shadow:none;
 }
-.dusk #panel:has(.floor, input[aria-label="소원"]) {
+.dusk #panel:has(.floor, #soak, input[aria-label="소원"], input[aria-label="마음"]) {
   background:#faf7ef;color:#362e25;font:500 16px/1.5 Desk,sans-serif;
   border:0;border-radius:10px;box-shadow:0 12px 44px #1d171446;
 }
-.dusk #panel:has(.floor, input[aria-label="소원"]) h2 {font:600 22px Desk,sans-serif}
-.dusk #panel:has(.floor, input[aria-label="소원"]) .host-icon {display:none}
-.dusk #panel:has(.floor, input[aria-label="소원"]) p {font-size:15px;color:#686056}
-.dusk #panel:has(.floor, input[aria-label="소원"]) button {box-shadow:none;backdrop-filter:none}
-.dusk #panel:has(.floor, input[aria-label="소원"]) .primary {
+.dusk #panel:has(.floor, #soak, input[aria-label="소원"], input[aria-label="마음"]) h2 {font:600 22px Desk,sans-serif}
+.dusk #panel:has(.floor, #soak, input[aria-label="소원"], input[aria-label="마음"]) .host-icon {display:none}
+.dusk #panel:has(.floor, #soak, input[aria-label="소원"], input[aria-label="마음"]) p {font-size:15px;color:#686056}
+.dusk #panel:has(.floor, #soak, input[aria-label="소원"], input[aria-label="마음"]) button {box-shadow:none;backdrop-filter:none}
+.dusk #panel:has(.floor, #soak, input[aria-label="소원"], input[aria-label="마음"]) .primary {
   background:#37473d;color:#fffaf2;border:0;border-radius:6px;height:46px;margin-top:4px;
 }
-.dusk #panel input[aria-label="소원"] {
+.dusk #panel :is(input[aria-label="소원"],input[aria-label="마음"]) {
   margin:0 0 12px;border:1px solid #c7bca9;border-radius:5px;background:#fffefa;
 }
 .dusk .floor {
@@ -1507,3 +1507,8 @@ dialog button:disabled {
 .dusk .floor button.fire {color:white;background:#954c31;height:44px}
 .dusk .floor button:hover {background:#754830}
 .dusk .floor b {padding:5px;box-shadow:0 0 0 2px #fffc;background:#db6836}
+
+.blossom #panel #bloom {width:100%;height:46px;background:#efe0d8;color:#664139;border:none;border-radius:6px;margin-top:10px}
+.blossom #panel:has(#soak, input[aria-label="마음"]) .primary {background:#76494b}
+.blossom #roomBoard:not([hidden]),.blossom #bottom:has(#restClock) {background:#302528ba}
+.blossom #hud::before {background:linear-gradient(#241b1cc9,transparent)}

@@ -2,7 +2,7 @@ import * as T from '/sauna/three.js'
 import { draw, plane, mesh } from './art.js'
 
 // Panorama is wrapped around the horizon so the islands stay distant when walking.
-export function sunset(root, updates, late = false) {
+export function sunset(root, updates, late = false, spring = false) {
   let seed = 567
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const sky = draw(4096, 1200, (c, w, h) => {
@@ -12,7 +12,11 @@ export function sunset(root, updates, late = false) {
     ;['#222040', '#442958', '#85416b', '#da5064', '#ff795b', '#ffb166'].forEach((s, i) =>
       g.addColorStop(
         [0, 0.28, 0.55, 0.77, 0.93, 1][i],
-        late ? ['#202235', '#393649', '#685769', '#b57269', '#ea9670', '#ffd8a5'][i] : s,
+        spring
+          ? ['#3d415d', '#737698', '#bb92ae', '#ecadac', '#ffd2b4', '#ffecce'][i]
+          : late
+            ? ['#202235', '#393649', '#685769', '#b57269', '#ea9670', '#ffd8a5'][i]
+            : s,
       ),
     )
     c.fillStyle = g
@@ -26,7 +30,7 @@ export function sunset(root, updates, late = false) {
         y = 280 + rand() * 508,
         s = 0.25 + rand()
       let width = 32 + rand() * 238
-      c.fillStyle = late ? '#80627330' : y < 620 ? '#6e365b47' : '#c544514f'
+      c.fillStyle = spring ? '#fff2e633' : late ? '#80627330' : y < 620 ? '#6e365b47' : '#c544514f'
       c.beginPath()
       for (let k = 0; k < 36; k++) {
         let u = (rand() - 0.5) * width,
@@ -46,10 +50,10 @@ export function sunset(root, updates, late = false) {
       c.fillStyle = '#ffb78066'
       c.fillRect(x - width * 0.4, y + 7, width * 0.83, 1.4)
     }
-    const sy = late ? 739 : 728
+    const sy = late ? 739 : spring ? 718 : 728
     g = c.createRadialGradient(sx, sy, late ? 14 : 35, sx, sy, late ? 184 : 345)
     g.addColorStop(0, '#ffef9d')
-    g.addColorStop(0.23, '#ff912caa')
+    g.addColorStop(0.23, spring ? '#ffdfad92' : '#ff912caa')
     g.addColorStop(1, '#ff571800')
     c.fillStyle = g
     c.fillRect(sx - 350, 380, 700, 700)
@@ -57,11 +61,15 @@ export function sunset(root, updates, late = false) {
     c.shadowBlur = 33
     c.fillStyle = late ? '#ffdd87' : '#ffffdd'
     c.beginPath()
-    c.ellipse(sx, sy, late ? 27 : 54, late ? 38 : 54, 0, 0, 7)
+    c.ellipse(sx, sy, late ? 27 : spring ? 33 : 54, late ? 38 : spring ? 33 : 54, 0, 0, 7)
     c.fill()
     c.shadowBlur = 0
     for (let k = 0; k < (late ? 3 : 4); k++) {
-      c.fillStyle = late ? ['#c48475','#965d59','#563e49'][k] : ['#ca5c64', '#9d465f', '#6c364f', '#432841'][k]
+      c.fillStyle = spring
+        ? ['#e2a7aa', '#c08e9c', '#9d7f92', '#6f617c'][k]
+        : late
+          ? ['#c48475', '#965d59', '#563e49'][k]
+          : ['#ca5c64', '#9d465f', '#6c364f', '#432841'][k]
       c.beginPath()
       c.moveTo(0, 900)
       for (let x = 0; x <= w; x += 2) {
@@ -99,6 +107,7 @@ export function sunset(root, updates, late = false) {
  vec3 c=mix(vec3(.11,.024,.092),vec3(.95,.18,.13),smoothstep(2.,46.,d)*.84);
  c+=vec3(.26,.035,.06)*(v-.35)+shine*vec3(1.,.32,.09)*(.4+smoothstep(.39,.7,v)*2.);
  c+=vec3(2.,1.3,.6)*smoothstep(.56,.81,v)*shine;
+ ${spring ? 'c=mix(c,vec3(.23,.28,.45)+.12*v,.35);' : ''}
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
