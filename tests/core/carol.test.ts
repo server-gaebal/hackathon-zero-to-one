@@ -4,7 +4,7 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import handler from '../../api/carol'
-import { chorus } from '../../public/carol/song.mjs'
+import { chorus } from '../fixtures/carol/song.mjs'
 
 const files = new Map<string, { body: string | Buffer; etag: string }>()
 let serial = 0
@@ -67,7 +67,7 @@ it('blocks creation without payment, isolates rehearsal, checks only the mic at 
   expect((await call('random', 'POST', cookie)).status).toBe(404)
   expect((await call(id)).status).toBe(404)
   expect((await (await call(id, 'GET', cookie)).json()).voices).toHaveLength(4)
-  const wav = await readFile('public/carol/audio/v1.wav')
+  const wav = await readFile('tests/fixtures/carol/v1.wav')
   const silent = Buffer.from(wav)
   silent.fill(0, 44)
   expect((await call(id, 'POST', cookie, silent)).status).toBe(422)

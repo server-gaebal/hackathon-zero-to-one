@@ -50,7 +50,7 @@ export const stops = [
   stop('계란까기', 4.32, shopZ - 1.13, 83, 77),
   stop('평상', -4.76, 5.39, 19, 12),
   stop('소식나무', -1.16, 1.81, 50, 10),
-  stop('휴게실', 0, 26.22, 50, 93),
+  stop('휴게실', 0, 25.82, 50, 93),
 ]
 // Intersect a pointer ray with either wall, including the high frequency plaque.
 export function doorAt(ray) {
@@ -369,12 +369,10 @@ export function lobby(scene, solo) {
     box(ceiling, 0, 4.81, z, hallWidth * 2, 0.24, 0.17, wood[5])
   }
   ceilingRose(ceiling)
-  updates.push((t, p, v, cam) => (ceiling.visible = cam.position.y < 4.48))
   const door = doorBuilder()
   for (const s of [-1, 1]) {
     const leaves = []
     const side = panel(root, s * hallWidth, 15.5, 23, (-s * pi) / 2)
-    updates.push((t, p, v, cam) => (side.visible = s * cam.position.x < hallWidth - 0.46))
     // The side panels use local X along the hall and positive Z toward its centre.
     for (let j = 0; j < 5; j++) {
       const u = s * (firstZ + spacing * (j - 0.5) - 15.5)
@@ -459,9 +457,6 @@ export function lobby(scene, solo) {
   sign(north, 0, 3.5, 0.17, 3.56, 0.59, '소식마루　↑', '#ffe4af', false)
   sign(north, 0, 3.5, -0.17, 3.56, 0.59, '중앙 대청', '#ffe4af', false).rotateY(pi)
   batch(north)
-  updates.push((t, p, v, cam) => {
-    north.visible = (cam.position.z - 4.09) * (cam.userData.z - 4.09) > 0
-  })
   const south = panel(root, 0, 27, hallWidth * 2, pi)
   box(south, 0, 1.48, 0.082, 2.29, 2.95, 0.115, wood[4])
   box(south, 0, 1.46, 0.155, 2.08, 2.86, 0.076, wood[0])
@@ -476,7 +471,6 @@ export function lobby(scene, solo) {
         ball(south, x + 0.28, y, 0.38, 0.045, 0.045, 0.043, gold)
       }
   zone(0, 26.26, 1.16, '휴게실', 'cup-soda', 8)
-  updates.push((t, p, v, cam) => (south.visible = cam.position.z < 26.5))
   batch(south)
   batch(fixed)
   batch(ceiling)

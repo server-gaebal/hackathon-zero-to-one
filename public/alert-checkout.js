@@ -7,7 +7,7 @@ async function checkout() {
   const inbox = location.origin + '/?mailbox=inbox&lang=' + language
   const back = document.querySelector('a')
   back.href = inbox
-  back.textContent = { ko: '편지함으로 돌아가기', en: 'Return to mailbox', ja: '郵便受けに戻る' }[language]
+  back.textContent = { ko: 'X-AUNA로 돌아가기', en: 'Return to X-AUNA', ja: 'X-AUNAに戻る' }[language]
   document.querySelector('p').textContent = names[language]
   try {
     await new Promise((resolve, reject) => {

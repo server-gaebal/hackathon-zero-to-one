@@ -42,7 +42,7 @@ export function paymentReturn() {
   retry.textContent = t('같은 주문 다시 확인', 'Check this order again', '同じ注文を再確認')
   const back = document.createElement('a')
   back.href = inbox
-  back.textContent = t('편지함으로 돌아가기', 'Return to mailbox', '郵便受けに戻る')
+  back.textContent = t('X-AUNA로 돌아가기', 'Return to X-AUNA', 'X-AUNAに戻る')
   main.append(title, message, back)
   document.getElementById('root')!.replaceChildren(main)
   async function check() {

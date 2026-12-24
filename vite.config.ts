@@ -11,10 +11,6 @@ import { attachPlaza } from './server/plaza'
 
 function setupPublicRoutes(middlewares: Connect.Server) {
   middlewares.use('/api/carol', carol)
-  middlewares.use((req, _res, next) => {
-    req.url = req.url?.replace(/^\/carol\/?(?=\?|$)/, '/carol/index.html')
-    next()
-  })
 }
 
 export default defineConfig({

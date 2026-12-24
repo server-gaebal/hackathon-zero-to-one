@@ -1,3 +1,5 @@
+import { cameraBounds } from './camera.js'
+let constrainCamera
 import { shop } from './shop.js'
 import { restClock } from './rest.js'
 import { soundtrack, masterLevel } from './music.js'
@@ -287,6 +289,7 @@ function go(n, returning = false) {
         : n === 1
           ? crush(scene, solo)
           : build(scene, n, solo)
+  constrainCamera = cameraBounds(n, area)
   hemi.intensity = themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78)
   sun.intensity = themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
   sun.position.set(4, 7, n === 0 ? -5 : 4)
@@ -867,10 +870,10 @@ connect()
 function allowed(x, z) {
   return (
     Math.abs(x) < area.w - 0.33 &&
-    z < area.d - 0.33 &&
+    z < area.d - 0.79 &&
     z > -(area.north ?? area.d) + 0.33 &&
-    (id !== 0 || z < 4.6) &&
-    (id !== 9 || (z > -3.67 && z < 26.6 && (z > 4.36 || Math.abs(x) < 5.65))) &&
+    (id !== 0 || z < 4.24) &&
+    (id !== 9 || (z > -3.67 && z < 25.98 && (z > 4.36 || Math.abs(x) < 5.65))) &&
     !area.obstacles.some(
       ([a, b, c, d]) => x > a - 0.21 && x < b + 0.21 && z > c - 0.21 && z < d + 0.21,
     ) &&
@@ -1049,7 +1052,6 @@ function frame(now) {
     choosing && centre && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
   let view = yaw
-  me.visible = !sit
   if (sit) {
     // Keep the eye point stable while the seated head idles and the player looks around.
     camera.position.set(
@@ -1113,11 +1115,17 @@ function frame(now) {
     camera.position.y = T.MathUtils.lerp(camera.position.y, 4.19, overview)
     camera.position.z = T.MathUtils.lerp(
       camera.position.z,
-      Math.max(29.7, 18 + 17 / camera.aspect),
+      25.95,
       overview,
     )
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
+  const fov = (innerWidth < innerHeight ? 68 : 51) + (sit ? 0 : 14 * overview)
+  if (Math.abs(camera.fov - fov) > 0.01) {
+    camera.fov = fov
+    camera.updateProjectionMatrix()
+  }
+  me.visible = constrainCamera(camera.position, pos, dt, sit)
   camera.rotation.set(-angle, view, 0, 'YXZ')
 
   camera.userData.seated = sit
@@ -1137,11 +1145,6 @@ function frame(now) {
     shore.move(t, 0.12 + 0.88 * mix)
     track?.shore(mix)
   }
-  let { x: cx, z: cz } = camera.position
-  area.walls.forEach((a, i) => {
-    if (i === 0 && area.customFacade) return
-    a.visible = [cz > -area.d, cx < area.w, cx > -area.w, cz < area.d][i]
-  })
   for (let actor of [...area.actors, ...others.values()]) {
     let dx = actor.position.x - pos.x,
       dz = actor.position.z - pos.z

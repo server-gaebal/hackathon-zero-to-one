@@ -8,7 +8,7 @@ import { build } from 'vite'
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 describe('application entrypoint', () => {
-  it('builds the React entrypoint into a JavaScript asset', async () => {
+  it('ships the sauna and account entry without the old game', async () => {
     const outputDirectory = mkdtempSync(resolve(tmpdir(), 'hackathon-entrypoint-'))
 
     try {
@@ -27,16 +27,12 @@ describe('application entrypoint', () => {
         : []
 
       expect(javascriptAssets).not.toHaveLength(0)
-      for (const scene of ['FirstSnow', 'LetterIntro']) {
-        const source = readFileSync(resolve(repositoryRoot, 'src/village', scene + '.tsx'), 'utf8')
-        const names = new Set(Array.from(source.matchAll(/art\(['"]([\w-]+)['"]\)/g), m => m[1]))
-        expect(names.size).toBeGreaterThan(0)
-        for (const name of names) {
-          const file = resolve(outputDirectory, 'village', name + '.webp')
-          expect(readFileSync(file).toString('ascii', 8, 12), file).toBe('WEBP')
-        }
+      for (const name of ['main.js', 'camera.js', 'three.js', 'x-auna.png']) {
+        expect(existsSync(resolve(outputDirectory, 'sauna', name))).toBe(true)
       }
-
+      for (const name of ['village', 'carol', 'x-mas.png']) {
+        expect(existsSync(resolve(outputDirectory, name))).toBe(false)
+      }
 
       const sourceDocument = new DOMParser().parseFromString(
         readFileSync(resolve(repositoryRoot, 'index.html'), 'utf8'),
@@ -57,8 +53,8 @@ describe('application entrypoint', () => {
     )
 
     expect(
-      sourceDocument.querySelector('link[rel="icon"][href="./favicon.svg"]'),
+      sourceDocument.querySelector('link[rel="icon"][href="/sauna/x-auna.png"]'),
     ).not.toBeNull()
-    expect(existsSync(resolve(repositoryRoot, 'public/favicon.svg'))).toBe(true)
+    expect(existsSync(resolve(repositoryRoot, 'public/sauna/x-auna.png'))).toBe(true)
   })
 })
