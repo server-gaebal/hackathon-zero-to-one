@@ -324,7 +324,7 @@ function go(n, returning = false) {
       ? -1.25
       : n === 1 || themes[n]
         ? innerWidth < innerHeight
-          ? -0.77
+          ? themes[n] ? -1.12 : -0.77
           : -1.96
         : n === 0
           ? innerWidth < innerHeight
@@ -358,12 +358,12 @@ let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
   document.body.classList.toggle('hall', inLobby)
-  const spa = id === 0 || id === 1
+  const spa = !!rooms[id]
   document.body.classList.toggle('dusk', spa)
   document.body.classList.toggle('blossom', id === 1)
   hemi.color.set(inLobby || spa ? 0xfffcf4 : 0xfff0da)
   hemi.groundColor.set(inLobby || spa ? 0xc3b9aa : 0xf6ad8e)
-  sun.color.set(id === 1 ? 0xffeee1 : inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2)
+  sun.color.set(themes[id]?.sun ?? (id === 1 ? 0xffeee1 : inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2))
   tools()
   const board = $('roomBoard')
   board.hidden = !rooms[id]
@@ -666,7 +666,7 @@ function pour() {
   )
   if (themes[id]) {
     panel.querySelector('input').placeholder = themes[id].example
-    panel.querySelector('p').innerHTML = '마음을 한 줄로 담아보세요.<br>나에게만 보여요.'
+    panel.querySelector('p').innerHTML = themes[id].invitation + '<br>나에게만 보여요.'
     panel.querySelector('form button').textContent = '물 붓기'
   }
   panel.querySelector('form').onsubmit = (e) => {
@@ -753,8 +753,10 @@ function act() {
       pitch = 0
       return
     }
-    // Turn the front pair of seats toward the sunset without shifting their anchor.
-    const inward = (id === 0 || id === 1) && z > 0 ? Math.sign(angle) * 0.54 : 0
+    // Aim side seats toward the view while keeping each seat anchor fixed.
+    const inward = themes[id]
+      ? Math.sign(angle) * (z > 0 ? 0.82 : z === 0 ? 0.54 : 0.16)
+      : (id === 0 || id === 1) && z > 0 ? Math.sign(angle) * 0.54 : 0
     me.rotation.y = angle + inward
     const depth = id === 0 ? 0.51 : id === 9 ? 0.43 : 0.41
     pos.set(x - Math.sin(angle) * depth, 0, z - Math.cos(angle) * depth)
@@ -1069,7 +1071,7 @@ function frame(now) {
   const survey =
     centre && !sit && !path.length && speed < 0.05 && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
-  const resting = (id === 0 || id === 1) && sit
+  const resting = !!rooms[id] && sit
   if (stick.hidden !== resting) stick.hidden = resting
   let view = yaw
   if (sit) {
@@ -1096,10 +1098,10 @@ function frame(now) {
         Math.max(0, Math.cos(yaw)) ** 4
     if (inLobby)
       distance += 1.6 * T.MathUtils.smoothstep(Math.abs(pos.x), 3.5, 6) * Math.abs(Math.sin(yaw))
-    if (id === 1 || themes[id])
-      distance +=
-        (portrait ? 1.64 : 0.52) - (portrait ? 2.27 : 1.93) * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
-    if (id === 1) distance += (portrait ? cinematic * 1.1 : 0) + 0.34 * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
+    if (id === 1 || themes[id]) {
+      distance += portrait ? 1.64 + cinematic * 1.1 : 0.52
+      if (id === 1) distance -= (portrait ? 1.93 : 1.59) * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
+    }
     if (id === 0) {
       // Keep the ladle, stones and towel in frame as the camera arcs on phones.
       distance += (portrait ? 0.46 : 0.44) + cinematic * (portrait ? 1.68 : 0.45)
@@ -1120,11 +1122,11 @@ function frame(now) {
     if (inLobby) offset = (portrait ? 0.35 : 0.84) * (1 - T.MathUtils.smoothstep(pos.z, 18, 22.5))
     if (id === 1 || themes[id])
       offset =
-        (id === 1 ? (portrait ? 0.56 : 1.76) : portrait ? 0.73 : 1.96) *
+        (portrait ? (themes[id] ? 0.67 : 0.56) : 1.76) *
         (1 - cinematic) *
         (1 - 0.57 * T.MathUtils.smoothstep(-pos.z, 7, 9.1))
     if (id === 0 && pos.z < -4) offset *= 0.86
-    let focus = cinematic * ((id === 0 || id === 1) && portrait ? 0.96 : 1.16)
+    let focus = cinematic * (rooms[id] && portrait ? 0.96 : 1.16)
     let fx = pos.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
       fz = pos.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
     camera.position.set(
@@ -1144,9 +1146,9 @@ function frame(now) {
     )
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
-  const portraitFov = (id === 0 || id === 1) && !sit ? 72 + 5 * cinematic : 68
+  const portraitFov = rooms[id] && !sit ? (themes[id] ? 81 : 72) + 5 * cinematic : 68
   const fov =
-    (innerWidth < innerHeight ? portraitFov : id === 0 && !sit ? 55 : 51) + (sit ? 0 : 14 * overview)
+    (innerWidth < innerHeight ? portraitFov : themes[id] && !sit ? 57 : id === 0 && !sit ? 55 : 51) + (sit ? 0 : 14 * overview)
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov
     camera.updateProjectionMatrix()
