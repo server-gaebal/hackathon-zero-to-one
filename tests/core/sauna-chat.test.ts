@@ -55,7 +55,7 @@ class Client {
     }
   }
   bath(op: string, id?: string) {
-    this.send({ type: 'bath', op, topic: '일과 진로', id })
+    this.send({ type: 'bath', op, topic: '일과 진로', id, title: '  지금도   이직해도 될까요?  ' })
     return this.until((p) => p.type === 'bath')
   }
   move(room: number) {
@@ -63,6 +63,15 @@ class Client {
     return this.until((p) => p.type === 'presence' && p.room === room)
   }
 }
+it('rejects blank, invisible and oversized public titles before creating rooms', async () => {
+  await session(1, async ([a]) => {
+    for (const title of ['  ', '\u200b\u3164', '가'.repeat(33)]) {
+      a.send({ type: 'bath', op: 'create', topic: '가족', title })
+      expect((await a.until((p) => p.type === 'bath')).error).toContain('방 제목')
+    }
+    expect((await a.bath('list')).rooms).toEqual([])
+  })
+})
 it('routes chat and outfits to the current sauna or all public spaces', async () => {
   await session(3, async ([a, b, c]) => {
     await a.move(0)
@@ -168,8 +177,10 @@ it('syncs public and scoped traffic, avatars, membership and rooftop capacity ac
     expect(c.log.some((p) => p.text === 'outfit')).toBe(false)
     const room = await a.bath('create')
     const id = room.joined!.id
-    expect((await b.bath('list')).rooms).toEqual([expect.objectContaining({ id, count: 1 })])
-    await b.bath('join', id)
+    const title = '지금도 이직해도 될까요?'
+    expect(room.joined).toMatchObject({ title })
+    expect((await b.bath('list')).rooms).toEqual([expect.objectContaining({ id, count: 1, title })])
+    expect((await b.bath('join', id)).joined).toMatchObject({ title })
     await c.bath('create')
     a.send([10, 1, 2, 0, 1, 1, 1, 0])
     await b.until((p) => p.a?.[0] === 10)

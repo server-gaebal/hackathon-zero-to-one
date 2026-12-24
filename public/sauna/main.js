@@ -315,7 +315,7 @@ function go(n, returning = false) {
   id = n
   rest.enter(id)
   lastText = null
-  chat.enter(solo ? -2 : n, bath ? bath.topic + ' · ' + bath.number + '호' : '')
+  chat.enter(solo ? -2 : n, bath)
   sit = false
   pourEnd = 0
   target = null

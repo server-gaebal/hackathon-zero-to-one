@@ -194,9 +194,15 @@ export function attachSauna(
         try {
           if (a.op === 'list') return deliver(s, { type: 'bath', rooms: await registry.list() })
           if (s.bath) return fail('이미 고민방에 참여하고 있어요.')
+          const title =
+            typeof a.title === 'string'
+              ? a.title.replace(/[\p{Cc}\p{Cf}\s\u3164\u2800\u115f\u1160]+/gu, ' ').trim()
+              : ''
+          if (a.op === 'create' && (!title || title.length > 32))
+            return fail('방 제목을 1~32자로 적어 주세요.')
           const request =
             a.op === 'create' && topics.includes(a.topic)
-              ? { topic: a.topic }
+              ? { topic: a.topic, title }
               : a.op === 'join' && typeof a.id === 'string'
                 ? { id: a.id }
                 : null
