@@ -1,3 +1,5 @@
+import { rooftop } from './rooftop.js'
+import { bathRooms } from './bathRooms.js'
 import { checkIn, visitPanel, wrist } from './visit.js'
 import { heatCycle } from './heat.js'
 import { shimmer } from './shimmer.js'
@@ -146,7 +148,7 @@ const volume = $('songVolume')
 volume.value = localStorage.songVolume ?? volume.value
 function adjustMix() {
   volume.nextElementSibling.textContent = volume.value + '%'
-  const level = quiet ? 0 : masterLevel * volume.valueAsNumber / 100
+  const level = quiet ? 0 : (masterLevel * volume.valueAsNumber) / 100
   if (ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.064)
 }
 volume.oninput = () => {
@@ -162,6 +164,10 @@ function music() {
   adjustMix()
   track?.stop()
   track = null
+  if (id === 10) {
+    $('nowPlaying').textContent = '옥상 족욕탕 · 대화 중'
+    return
+  }
   if (quiet) return
   const hz = rooms[id]?.[1]
   track = player.play(id, hz)
@@ -227,6 +233,7 @@ function wear(i, j) {
   me.dress(shirt, towel)
 }
 const chat = createChat({
+  openBaths: () => baths.open(),
   outfit: () => ({ shirt, towel, accessories: [...rest.equipped] }),
   wear(i, j, extras) {
     wear(i, j)
@@ -265,7 +272,39 @@ const letters = createLetters({
     notify(msg || '응원 등불을 띄웠어요')
   },
 })
+let bath = null
+const baths = bathRooms({
+  panel,
+  show,
+  send(packet) {
+    if (ws?.readyState !== 1) return false
+    ws.send(JSON.stringify(packet))
+    return true
+  },
+  enter(joined, seat) {
+    bath = { ...joined, seat }
+    solo = false
+    go(10)
+    sitBath()
+    chat.open()
+  },
+})
+function sitBath() {
+  const { x, z, angle } = area.place
+  pos.set(x, 0, z)
+  me.rotation.y = angle + Math.PI
+  standingYaw = yaw = angle
+  standingPitch = pitch = 0.18
+  sit = true
+}
 function go(n, returning = false) {
+  if (id === 10 && n !== 10) {
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'bath', op: 'leave' }))
+    bath = null
+  }
+  document.body.classList.toggle('rooftop', n === 10)
+  for (const actor of others.values()) dispose(actor)
+  others.clear()
   const from = id
   arrivalYaw = null
   const entrance = n === -1
@@ -275,7 +314,7 @@ function go(n, returning = false) {
   id = n
   rest.enter(id)
   lastText = null
-  chat.enter(solo ? -2 : n)
+  chat.enter(solo ? -2 : n, bath ? bath.topic + ' · ' + bath.number + '호' : '')
   sit = false
   pourEnd = 0
   target = null
@@ -290,25 +329,32 @@ function go(n, returning = false) {
   document.body.classList.remove('clean')
   document.body.classList.toggle('reunion', n === 0 || n === 9)
   area =
-    n === 9
-      ? lobby(scene, solo)
-      : n === 0
-        ? reunion(scene, solo)
-        : n === 1
-          ? crush(scene, solo)
-          : build(scene, n, solo)
+    n === 10
+      ? rooftop(scene, bath.seat)
+      : n === 9
+        ? lobby(scene, solo)
+        : n === 0
+          ? reunion(scene, solo)
+          : n === 1
+            ? crush(scene, solo)
+            : build(scene, n, solo)
   heat = rooms[n] ? heatCycle() : null
   guests = []
-  if (heat) area.root.traverse(o => { if (o.sweat) guests.push(o) })
+  if (heat)
+    area.root.traverse((o) => {
+      if (o.sweat) guests.push(o)
+    })
   me.sweat(0, 0, true)
   veil.hidden = !heat
   veil.classList.remove('seated')
   if (!heat) refract(camera, null, true)
   constrainCamera = cameraBounds(n, area)
-  hemi.intensity = n === 8 ? 1.07 : (themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78))
-  sun.intensity = n === 8 ? 1.21 : themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
+  hemi.intensity =
+    n === 8 || n === 10 ? 1.07 : (themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78))
+  sun.intensity =
+    n === 8 || n === 10 ? 1.21 : themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
   sun.position.set(4, 7, n === 0 ? -5 : 4)
-  scene.background.set(n === 0 ? 0x39253f : 0x45231a)
+  scene.background.set(n === 10 ? 0x0a1628 : n === 0 ? 0x39253f : 0x45231a)
   if (n !== 0 && shore) shore.move(0, 0)
 
   pos.set(
@@ -316,7 +362,9 @@ function go(n, returning = false) {
       ? -1.25
       : n === 1 || themes[n]
         ? innerWidth < innerHeight
-          ? themes[n] ? -1.12 : -0.77
+          ? themes[n]
+            ? -1.12
+            : -0.77
           : -1.96
         : n === 0
           ? innerWidth < innerHeight
@@ -366,25 +414,39 @@ function updateLocation() {
   )
   tools()
   const board = $('roomBoard')
-  board.hidden = !rooms[id]
-  board.innerHTML = icon('notebook-pen') + '게시판 · 후기'
-  board.onclick = () => {
-    if (!rooms[id]) return
-    mixer.hidden = true
-    show(rooms[id][0] + ' 싸우나', '<div id="boardRoot">게시판을 불러오는 중…</div>')
-    window.dispatchEvent(new CustomEvent('xauna-board', { detail: { room: id, name: rooms[id][0], hz: rooms[id][1] } }))
+  if (id === 10) {
+    board.hidden = false
+    board.innerHTML = icon('door-open') + '고민방 나가기'
+    board.onclick = () => go(-1)
+  } else {
+    board.hidden = !rooms[id]
+    board.innerHTML = icon('notebook-pen') + '게시판 · 후기'
+    board.onclick = () => {
+      if (!rooms[id]) return
+      mixer.hidden = true
+      show(rooms[id][0] + ' 싸우나', '<div id="boardRoot">게시판을 불러오는 중…</div>')
+      window.dispatchEvent(
+        new CustomEvent('xauna-board', {
+          detail: { room: id, name: rooms[id][0], hz: rooms[id][1] },
+        }),
+      )
+    }
   }
   const n = inLobby ? -1 : id
   $('where').innerHTML =
     '<span class="brand-pill"><img src="/sauna/x-auna-wordmark.png" alt="X-AUNA"></span>' +
-    icon(n === -1 ? 'map-pin' : n === 9 ? 'mail' : rooms[n]?.[3] || 'cup-soda') +
+    icon(
+      n === -1 ? 'map-pin' : n === 10 ? 'waves' : n === 9 ? 'mail' : rooms[n]?.[3] || 'cup-soda',
+    ) +
     (n === -1
       ? '로비'
       : rooms[n]
         ? rooms[n][0] + ' 싸우나 <small>' + rooms[n][1] + ' Hz</small>'
         : n === 9
           ? '익명 엽서'
-          : '휴게실')
+          : n === 10
+            ? '옥상 족욕탕'
+            : '휴게실')
 }
 function show(title, content) {
   panel.setAttribute('aria-label', title)
@@ -424,13 +486,26 @@ function navigation(walking) {
     pos,
     solo,
     walking,
+    roof: () => {
+      if (id === 10) {
+        panel.close()
+        chat.open()
+      } else baths.open()
+    },
     go,
+
     changeMode() {
       solo = !solo
       go(inLobby ? -1 : id)
       notify(solo ? '혼자 쉬는 공간이에요' : '함께 쉬는 공간이에요')
     },
     walk({ x, z }, hallFromPostcards) {
+      if (id === 10 && z === 0 && x === 0) {
+        panel.close()
+        sitBath()
+        chat.open()
+        return
+      }
       if (inLobby || hallFromPostcards || id === 1) return walkTo(x, z)
       panel.close()
       if (sit) act()
@@ -580,6 +655,12 @@ function act() {
   path = []
   if (sit) {
     sit = false
+    if (id === 10) {
+      pos.set(area.place.x * 1.51, 0, area.place.z * 1.51)
+      yaw = area.place.angle
+      pitch = 0.25
+      return
+    }
     yaw = standingYaw
     pitch = standingPitch
     if (watching) {
@@ -599,6 +680,11 @@ function act() {
   }
   if (!target) return id === 0 || id === 8 || id === 9 ? plan() : map()
   let { target: v, x, z, angle } = target
+  if (v === 'bath') {
+    sitBath()
+    chat.open()
+    return
+  }
   if (typeof v === 'number') return go(v, true)
   if (['read', 'write', 'outbox'].includes(v)) return letters[v]()
   if (v === 'bell') {
@@ -749,12 +835,17 @@ function connect() {
   ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/sauna')
   ws.onclose = () => {
     chat.disconnect()
+    if (id === 10) {
+      go(-1)
+      notify('연결이 끊겨 고민방에서 나왔어요.')
+    } else baths.receive({ error: '서버 연결이 끊겼어요. 잠시 후 새로고침해 주세요.' })
     setTimeout(connect, 2200)
   }
   ws.onmessage = (e) => {
     const packet = JSON.parse(e.data)
     if (packet.type) {
       if (['postcard', 'refreshCards'].includes(packet.type)) letters.receive(packet)
+      else if (packet.type === 'bath') baths.receive(packet)
       else chat.receive(packet)
       return
     }
@@ -789,10 +880,12 @@ function allowed(x, z) {
     !area.obstacles.some(
       ([a, b, c, d]) => x > a - 0.21 && x < b + 0.21 && z > c - 0.21 && z < d + 0.21,
     ) &&
-    (id === 9
-      ? Math.hypot(x, z + 0.43) > 1.39
-      : id === -1 ||
-        Math.hypot(x, z + 1) > (id === 8 ? 1.48 : id === 1 || themes[id] ? 1.35 : 1.14))
+    (id === 10
+      ? Math.hypot(x, z) > 2.84
+      : id === 9
+        ? Math.hypot(x, z + 0.43) > 1.39
+        : id === -1 ||
+          Math.hypot(x, z + 1) > (id === 8 ? 1.48 : id === 1 || themes[id] ? 1.35 : 1.14))
   )
 }
 let overview = 0,
@@ -922,6 +1015,7 @@ function frame(now) {
         : ''
   else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : ''
   if (themes[id]) info = ''
+  if (id === 10) info = bath.topic + ' · ' + bath.number + '호'
   if (id === 8) info = path.length ? '이동 중' : ''
   if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '족욕탕' : ''
   $('benchMail').hidden = !(id === 9 && watching)
@@ -957,7 +1051,13 @@ function frame(now) {
 
   const centre = inLobby && Math.hypot(pos.x, pos.z - hubZ) < 1.55
   const survey =
-    centre && !sit && !path.length && speed < 0.05 && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
+    centre &&
+    !sit &&
+    !path.length &&
+    speed < 0.05 &&
+    Math.cos(yaw) > 0.998 &&
+    pitch < 0.21 &&
+    innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
   if (stick.hidden !== sit) stick.hidden = sit
   let view = yaw
@@ -972,6 +1072,7 @@ function frame(now) {
     let portrait = innerWidth < innerHeight
     let distance = portrait ? 3.15 : 3.74
     cinematic += ((now < pourEnd ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
+    if (id === 10) distance += 1.4
     if (id === 8) distance += portrait ? 1.46 : 0.72
     if (id === 9)
       distance += T.MathUtils.lerp(
@@ -1028,14 +1129,10 @@ function frame(now) {
   if (inLobby && overview > 0.001 && !sit) {
     camera.position.x *= 1 - overview
     camera.position.y = T.MathUtils.lerp(camera.position.y, 4.19, overview)
-    camera.position.z = T.MathUtils.lerp(
-      camera.position.z,
-      25.95,
-      overview,
-    )
+    camera.position.z = T.MathUtils.lerp(camera.position.z, 25.95, overview)
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
-  const sharedView = !sit && (id === 8 || (id === 9 && !inLobby))
+  const sharedView = !sit && (id === 10 || id === 8 || (id === 9 && !inLobby))
   const portraitFov = sharedView
     ? 79
     : rooms[id] && !sit
@@ -1066,11 +1163,11 @@ function frame(now) {
     const state = heat(id, pos.x, pos.z, pouring, elapsed)
     refract(camera, state, still)
     me.sweat(t, state.skin, still)
-    for (const guest of guests) guest.sweat(t + guest.id % 17, 0.63 + 0.25 * state.steam, still)
+    for (const guest of guests) guest.sweat(t + (guest.id % 17), 0.63 + 0.25 * state.steam, still)
     for (const guest of others.values()) {
       guest.heat ??= heatCycle()
       const other = guest.heat(id, guest.position.x, guest.position.z, pouring, elapsed)
-      guest.sweat(t + guest.id % 17, other.skin, still)
+      guest.sweat(t + (guest.id % 17), other.skin, still)
     }
     veil.style.opacity = state.warmth.toFixed(2)
     veil.classList.toggle('seated', sit && !watching && state.indoor > 0)

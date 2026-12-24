@@ -1464,3 +1464,55 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
   .atlas:has(.linkedStops) .blueprint {height:clamp(322px,51dvh,350px);margin-top:8px}
   .atlas:has(.linkedStops) footer,.atlas .linkedStops {margin-top:8px}
 }
+
+/* Chat audience and rooftop directory */
+#chat nav:not([hidden]) {display:flex;padding:3px;margin-top:10px;background:#e9e5db;border-radius:7px;gap:4px}
+#chat nav button {flex:1;height:34px;font:600 14px Desk,sans-serif;color:#696455}
+#chat nav button[aria-pressed=true] {color:var(--ink);background:#fffefa;box-shadow:0 1px 3px #34251a21}
+#chat nav button:not([data-unread=""])::after {content:attr(data-unread);background:#995632;color:white;min-width:18px;border-radius:10px;font-size:12px;line-height:18px}
+#chat:has(nav [data-channel=room][aria-pressed=true]) form {border-color:#a7b6a4}
+#chat:has(nav [data-channel=global][aria-pressed=true]) form [type=submit] {background:#875336}
+#panel .atlas #roofEntry {
+  width:100%;background:linear-gradient(115deg,#263d46,#454d62);color:#fffaf2;
+  font-weight:600;height:46px;padding:0 16px;margin-bottom:10px
+}
+#panel .atlas #roofEntry span {margin-left:auto;font-size:14px;color:#f3dfbf}
+.atlas .commonIndex {margin:12px 0 8px}
+#panel:has(.bathRooms) {
+  background:#faf8f1;color:#302f29;font:500 16px/1.55 Desk,sans-serif;
+  border:0;border-radius:12px;width:min(460px,94vw);padding:22px;letter-spacing:-.025em
+}
+#panel:has(.bathRooms)::backdrop {background:#151c2b77;backdrop-filter:blur(5px)}
+#panel:has(.bathRooms) .row h2 {font:650 23px Desk,sans-serif}
+#panel:has(.bathRooms) .host-icon {display:none}
+#panel:has(.bathRooms) button,.bathRooms select {box-shadow:none;border:0;border-radius:6px;padding:0 12px;height:44px;font:600 15px Desk,sans-serif;background:none;backdrop-filter:none;color:inherit}
+#panel:has(.bathRooms) button:hover {transform:none;filter:brightness(1.08)}
+.bathRooms p {font:450 15px/1.55 Desk,sans-serif;color:#615e53;margin:8px 0 20px}
+.bathRooms form,.bathHead,#bathList button {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bathRooms select {background:white;border:1px solid #d6cfc2;flex:1;min-width:0;font-size:16px;touch-action:manipulation}
+#panel .bathRooms form button {background:#344b3e;color:white}
+.bathHead {margin-top:20px;border-bottom:1px solid #d9d5c9;font-weight:650}
+#panel .bathHead button {font-size:14px;color:#706556;padding:0}
+#bathStatus:not(:empty) {font-size:14px;padding:22px 0;text-align:center;color:#805335}
+#bathList {max-height:32dvh;overflow:auto}
+#panel #bathList button {width:100%;border-radius:0;border-bottom:1px solid #e2dccf;height:52px;padding:0 4px}
+#bathList span {font-size:14px;color:#395744}
+.bathRooms small {display:block;margin-top:16px;color:#766f62;font-size:13px;word-break:keep-all}
+.rooftop #chat aside {height:min(352px,calc(var(--screen,100dvh) - 290px))}
+@media(max-width:760px),(max-height:555px){
+  .rooftop #chat aside {height:min(346px,50dvh,calc(var(--screen,100dvh) - 22px))}
+  #panel .atlas #roofEntry {height:42px;font-size:14px;padding:0 10px;gap:6px}
+  #panel .atlas #roofEntry span {font-size:12px}
+}
+@media(max-height:640px){
+  .atlas:has(#roofEntry) header {height:62px}
+  #panel .atlas .roomIndex button {height:51px}
+  #chat nav:not([hidden]) {margin-top:4px}
+}
+#chat #chatRoof {font-size:13px;color:#675342}
+@media(max-width:370px){
+  #chat nav button {font-size:13px;gap:3px}
+}
+@media(max-width:760px),(max-height:555px){
+  .rooftop #hud:has(#chat aside:not([hidden])) #roomBoard {visibility:visible}
+}

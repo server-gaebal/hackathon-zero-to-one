@@ -20,7 +20,7 @@ const pi = Math.PI
 
 // The skyline is behind the glass. The near bridge and the water move in
 // perspective as you walk along the window.
-function harbour(root, updates) {
+export function harbour(root, updates, rooftop = false) {
   let seed = 208
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const sky = draw(4096, 1024, (c, w, h) => {
@@ -85,13 +85,25 @@ function harbour(root, updates) {
       }
     }
   })
-  plane(root, 0, 10, -38, 104, 24, new T.MeshBasicMaterial({ map: sky }))
-  // Close the sides of the panorama at oblique viewing angles.
-  for (const s of [-1, 1])
-    plane(root, s * 51, 10, -16, 46, 24, new T.MeshBasicMaterial({ map: sky })).rotateY(
-      (-s * pi) / 2,
+  if (rooftop) {
+    sky.wrapS = T.RepeatWrapping
+    sky.repeat.x = 3
+    const city = new T.Mesh(
+      new T.CylinderGeometry(36, 36, 24, 128, 1, true),
+      new T.MeshBasicMaterial({ map: sky, side: T.BackSide }),
     )
-  plane(root, 0, 21.96, -17, 104, 46, solid(0x0a1628)).rotateX(pi / 2)
+    city.position.y = 10
+    city.rotation.y = -0.33
+    root.add(city)
+  } else {
+    plane(root, 0, 10, -38, 104, 24, new T.MeshBasicMaterial({ map: sky }))
+    // Close the sides of the panorama at oblique viewing angles.
+    for (const s of [-1, 1])
+      plane(root, s * 51, 10, -16, 46, 24, new T.MeshBasicMaterial({ map: sky })).rotateY(
+        (-s * pi) / 2,
+      )
+    plane(root, 0, 21.96, -17, 104, 46, solid(0x0a1628)).rotateX(pi / 2)
+  }
   const water = new T.ShaderMaterial({
     uniforms: { time: { value: 0 } },
     vertexShader: `varying vec3 world;
@@ -109,7 +121,7 @@ function harbour(root, updates) {
    gl_FragColor=vec4(color,1.);
   }`,
   })
-  plane(root, 0, -1.96, -21, 104, 38, water).rotateX(-pi / 2)
+  plane(root, 0, -1.96, rooftop ? 0 : -21, 104, rooftop ? 80 : 38, water).rotateX(-pi / 2)
   updates.push((t, p, v, cam) => {
     water.uniforms.time.value = cam.userData.still ? 0 : t * 0.59
   })
