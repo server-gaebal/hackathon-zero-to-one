@@ -1,9 +1,17 @@
 import { Exchange } from './Exchange'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
-import '@fontsource/ibm-plex-sans-kr/korean-400.css'
-import '@fontsource/ibm-plex-sans-kr/korean-700.css'
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  ThumbsUp,
+  ThumbsDown,
+  MessageCircle,
+  PenLine,
+  NotebookPen,
+} from 'lucide-react'
 import './sauna-board.css'
 
 type Room = { room: number; name: string; hz: number }
@@ -29,7 +37,46 @@ const prompts = [
 ]
 const topics = ['전체', '자유게시판', '후기', '내 글']
 const size = 3
-const picture = (n: number) => <img alt="" src={'/sauna/board/imgContainer' + (n || '') + '.svg'} />
+// Distant shore, near shore and reflected light for each room.
+const shores = [
+  ['#d29271', '#955747', '#eaa16a'],
+  ['#da9da1', '#975461', '#e89b8d'],
+  ['#a498be', '#68597c', '#e7ab85'],
+  ['#88abb1', '#466b73', '#dfb782'],
+  ['#96aa80', '#496950', '#e5ae53'],
+  ['#c9a667', '#896433', '#e09a39'],
+  ['#858db0', '#424c70', '#fff9d8'],
+  ['#d4a36d', '#9b5f3c', '#e9884d'],
+]
+function Shore({ room }: { room: number }) {
+  const [far, near, sun] = shores[room]
+  return (
+    <svg className="shore" viewBox="0 0 380 104" aria-hidden="true">
+      <defs>
+        <linearGradient id="mist">
+          <stop stopColor={far} stopOpacity="0" />
+          <stop offset="1" stopColor={far} stopOpacity=".48" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#mist)" d="M0 0h380v104H0z" />
+      <circle className="sunlight" cx="236" cy="52" r="25" fill={sun} />
+      <path fill={far} opacity=".56" d="M0 87Q66 83 115 58T184 53Q228 74 274 65L380 36V83Z" />
+      <path
+        fill={near}
+        opacity=".58"
+        d="M380 24C323 25 303 67 208 79H380ZM68 83Q127 52 168 70L204 81Z"
+      />
+      <path fill={near} d="M380 58Q331 60 311 72L267 84H380ZM26 88Q105 66 127 78L165 86Z" />
+      <path
+        className="sunlight"
+        stroke={sun}
+        strokeWidth="2"
+        d="M212 82h47m-54 4h32m-12 4h31m-36 4h23m-15 5h8"
+      />
+      <path stroke="#fff9ee" d="M94 86h109m76 2h75m-212 5h39m76 5h47" />
+    </svg>
+  )
+}
 const stamp = (p: Post) =>
   new Date(p.created).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
 
@@ -133,9 +180,9 @@ function Board({ room, name, hz }: Room) {
         <b>{p.category}</b>
         {p.mine ? '내 글' : p.author} · {stamp(p)}
         <span>
-          {picture(2)}
-          {p.up} {picture(3)}
-          {p.down} {picture(4)}
+          <ThumbsUp aria-label="추천" size={14} />
+          {p.up} <ThumbsDown aria-label="비추천" size={14} />
+          {p.down} <MessageCircle aria-label="댓글" size={14} />
           {p.comments.length}
         </span>
       </div>
@@ -145,14 +192,18 @@ function Board({ room, name, hz }: Room) {
   const review = topic === '후기'
   return (
     <>
-      <header>
+      <header className="journalHead">
+        <Shore room={room} />
         {screen !== 'list' && (
           <button aria-label="목록으로" disabled={busy} onClick={() => go('list')}>
             <ArrowLeft size={20} />
           </button>
         )}
         <h2>
-          {name} 싸우나 <span>{hz} Hz</span>
+          <span>
+            {name} 싸우나 · {hz} Hz
+          </span>
+          {screen === 'write' ? (review ? '후기 남기기' : '자유글 쓰기') : '게시판'}
         </h2>
         {screen !== 'write' && (
           <button aria-label="새로고침" disabled={busy} onClick={() => update()}>
@@ -192,7 +243,7 @@ function Board({ room, name, hz }: Room) {
               ))}
             </div>
           </nav>
-          <section className="planks" aria-label="게시글 목록">
+          <section key={filter + index + popular} className="planks" aria-label="게시글 목록">
             {list.slice(index * size, index * size + size).map((p) => (
               <button key={p.id} className="plank" onClick={() => go(p.id)}>
                 <strong>{p.title}</strong>
@@ -203,7 +254,7 @@ function Board({ room, name, hz }: Room) {
             {!list.length && (
               <>
                 <img alt="" className="boardSheep" src="/sauna/mascot.svg" />
-                <div className="plank emptyPost">
+                <div className="emptyPost">
                   <strong>
                     {busy
                       ? '글을 불러오고 있어요…'
@@ -243,10 +294,12 @@ function Board({ room, name, hz }: Room) {
           )}
           <footer>
             <button className="boardCTA" onClick={() => write('자유게시판')}>
-              {picture(5)}자유글 쓰기
+              <PenLine size={17} />
+              자유글 쓰기
             </button>
             <button className="boardCTA reviewCTA" onClick={() => write('후기')}>
-              {picture(1)}후기 남기기
+              <NotebookPen size={17} />
+              후기 남기기
             </button>
           </footer>
         </>
@@ -275,7 +328,7 @@ function Board({ room, name, hz }: Room) {
           <input
             name="title"
             aria-label="제목"
-            placeholder="제목을 입력하세요"
+            placeholder="제목을 입력해 주세요"
             required
             maxLength={40}
           />
@@ -289,7 +342,7 @@ function Board({ room, name, hz }: Room) {
             required
           />
           <button className="boardCTA" disabled={busy}>
-            {picture(5)}
+            <PenLine size={17} />
             {review ? '후기' : '자유글'} 등록
           </button>
         </form>
@@ -308,7 +361,7 @@ function Board({ room, name, hz }: Room) {
                   aria-pressed={current.vote === v}
                   onClick={() => update({ action: v, id: screen })}
                 >
-                  {picture(2 + i)}
+                  {i ? <ThumbsDown size={16} /> : <ThumbsUp size={16} />}
                   {i ? '비추천' : '추천'} {current[v]}
                 </button>
               ))}
@@ -357,7 +410,7 @@ function Board({ room, name, hz }: Room) {
           </form>
         </>
       )}
-      <small>{name} 싸우나에 24시간 공개돼요. 실명과 연락처는 적지 마세요.</small>
+      <small>{name} 싸우나에서 24시간 공개돼요. 실명과 연락처는 빼 주세요.</small>
     </>
   )
 }
