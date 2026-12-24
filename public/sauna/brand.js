@@ -8,7 +8,6 @@ import {
   towelWrap,
   shadow,
   mesh,
-  cloth,
 } from './art.js'
 import { voice } from './talk.js'
 
@@ -55,8 +54,15 @@ function faceShape(parent, material) {
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geometry.computeVertexNormals()
   const face = mesh(parent, geometry, material, 0, 0, 0)
-  face.scale.set(0.475, 0.393, 0.39)
+  face.scale.set(0.475, 0.435, 0.39)
   return face
+}
+
+// Place facial features directly on the rounded face, with no floating corners.
+function faceFront(x, y) {
+  const px = Math.pow(Math.abs(x / 0.475), 1 / 0.88)
+  const py = Math.pow(Math.abs(y / 0.435), 1 / 0.86)
+  return 0.39 * Math.pow(Math.max(0, 1 - px * px - py * py), 0.48)
 }
 
 function uniform(root) {
@@ -99,16 +105,18 @@ function uniform(root) {
 // Both desks call the same pose function, including handover and voice animation.
 export function attendant(parent, height) {
   const root = group(parent, 0, height, 0)
+  const size = 1.25
+  root.scale.setScalar(size)
   uniform(root)
-  const host = group(root, 0, 0.565, -0.05)
+  const host = group(root, 0, 0.607, -0.05)
   faceShape(host, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }))
   const cap = group(host, 0, 0.08, -0.012)
-  cap.scale.set(0.93, 0.72, 0.91)
-  towelWrap(cap, cloth(0xffdfab))
+  cap.scale.set(0.93, 1.03, 0.91)
+  towelWrap(cap, new T.MeshStandardMaterial({ color: 0xffdfab, roughness: 0.85 }))
   const eyes = [], arms = []
   const skin = 0xffd6a7, ink = 0x63321f
   for (const s of [-1, 1]) {
-    const eye = group(host, s * 0.142, -0.049, 0.378, s * 0.13)
+    const eye = group(host, s * 0.142, -0.049, faceFront(s * 0.142, -0.049) + 0.004, s * 0.13)
     ball(eye, 0, 0, 0, 0.026, 0.032, 0.015, ink)
     eyes.push(eye)
     // Sleeve and arm are anchored to the shoulder; the hand still tracks the key.
@@ -119,17 +127,26 @@ export function attendant(parent, height) {
     arms.push({ s, shoulder, sleeve, forearm, hand, direction: new T.Vector3() })
     shadow(root, s * 0.37, 0.22, 0.49, 0.46, 0.004)
   }
-  const smile = stroke(host, [[-0.054,-0.119,0.382],[0,-0.143,0.385],[0.054,-0.119,0.382]], 0.0075, ink)
-  for (const s of [-1, 1])
-    ball(host, s * 0.054, -0.119, 0.382, 0.0075, 0.0075, 0.0075, ink)
-  const mouth = ball(host, 0, -0.132, 0.385, 0.034, 0.028, 0.017, ink)
+  // All parts of the small U-shaped smile share the same visibility.
+  const smile = group(host)
+  const smilePoints = []
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 6 - 1
+    const x = 0.057 * u
+    const y = -0.145 + 0.024 * u * u
+    smilePoints.push([x, y, faceFront(x, y) + 0.002])
+  }
+  stroke(smile, smilePoints, 0.008, ink)
+  for (const [x, y, z] of [smilePoints[0], smilePoints[12]])
+    ball(smile, x, y, z, 0.008, 0.008, 0.008, ink)
+  const mouth = ball(host, 0, -0.136, faceFront(0, -0.136) + 0.002, 0.034, 0.018, 0.008, ink)
   mouth.visible = false
 
   return (t, issued, grip) => {
     const reach = grip ? grip.reach : 0
     for (const { s, shoulder, sleeve, forearm, hand, direction } of arms) {
       hand.position.set(s * 0.369, 0.068, 0.213)
-      if (reach) hand.position.lerp(hold.set(s * 0.43, grip.y - height, grip.z - 0.04), reach)
+      if (reach) hand.position.lerp(hold.set(s * 0.43 / size, (grip.y - height) / size, (grip.z - 0.04) / size), reach)
       direction.subVectors(hand.position, shoulder.position)
       const length = Math.max(0.15, direction.length())
       shoulder.quaternion.setFromUnitVectors(up, direction.normalize())
@@ -140,11 +157,11 @@ export function attendant(parent, height) {
     host.position.z = -0.05 + 0.16 * reach
     smile.visible = !voice.speaking
     mouth.visible = voice.speaking
-    mouth.scale.y = 0.01 + 0.022 * Math.abs(Math.sin(t * 11) * Math.cos(t * 4.3))
+    mouth.scale.y = 0.01 + 0.014 * Math.abs(Math.sin(t * 11) * Math.cos(t * 4.3))
     host.rotation.x = 0.1 * reach + (voice.speaking ? 0.022 * Math.sin(t * 7) : 0)
     host.rotation.z = (issued ? 0.064 : -0.012) + 0.019 * Math.sin(t * 1.5)
     host.rotation.y = 0.048 * Math.sin(t * 0.68)
-    host.position.y = 0.565 + 0.009 * Math.sin(2 * t)
+    host.position.y = 0.607 + 0.009 * Math.sin(2 * t)
     for (const e of eyes) e.scale.y = 1 - 0.93 * Math.pow(Math.max(0, Math.cos(t * 1.87 + 1)), 170)
   }
 }
