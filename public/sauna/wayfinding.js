@@ -47,7 +47,9 @@ const seats = (x, z, top) =>
   [-1, 1].map((s) => spot('벤치', 'armchair', s * x, z, 50 + s * 33, top))
 const exit = (z) => spot('로비', 'door-open', 0, z, 50, 90)
 const stove = (x, z, top) => spot('화로', 'flame', x, z, 50, top, 'bloom')
+names[10] = '옥상 족욕탕'
 const roomsInside = {
+  10: [spot('내 자리', 'waves', 0, 0, 50, 50), exit(5.3)],
   0: [
     spot('풍경', 'bell', -3.06, -6.06, 17, 14),
     spot('바다 벤치', 'sunset', 0, -5.7, 50, 15),
@@ -91,6 +93,7 @@ function marker(id, pos, points) {
     0: [6, -8, 5],
     1: [6.8, -13.2, 6.8],
     9: [6, -4.3, 5.7],
+    10: [6.2, -6.2, 6.2],
   }
   const [half, north, south] = bounds[id] ?? [5, -5, 5]
   const clamp = (n) => Math.max(3, Math.min(97, n))
@@ -116,6 +119,7 @@ function directory(current, solo, icon) {
   const active = (i) => (i === current ? 'aria-current="location"' : '')
   return `<section class="roomIndex" aria-label="싸우나">${banks.map((i) => `<button data-go="${i}" ${active(i)}>${roomLabel(i, icon)}${icon('chevron-right')}</button>`).join('')}</section>
   <section class="commonIndex" aria-label="공용 공간">${shared.map(([i, title, symbol]) => `<button data-go="${i}" ${active(i)}>${icon(symbol)}${title}</button>`).join('')}</section>
+  <button id="roofEntry">${icon('waves')}옥상 족욕탕<span>${current === 10 ? '고민방 채팅 열기' : '고민방 만들기 · 입장'}</span>${icon('chevron-right')}</button>
   <button id="mode" role="switch" aria-checked="${solo}">${icon(solo ? 'user-round' : 'users-round')}<span>혼자 쉬기<small>${solo ? '다른 손님과 전체 채팅이 보이지 않아요.' : '지금은 다른 손님과 함께 쉬고 있어요.'}</small></span><em></em></button>`
 }
 
@@ -144,7 +148,19 @@ function floor(id, points, pos, icon) {
   <footer><span><b class="locator"></b>내 위치</span>${lobby ? '방을 고르면 문 앞까지 걸어가요.' : '직접 움직이면 안내가 멈춰요.'}</footer>`
 }
 
-export function wayfinding({ panel, show, icon, id, pos, solo, walking, go, walk, changeMode }) {
+export function wayfinding({
+  roof,
+  panel,
+  show,
+  icon,
+  id,
+  pos,
+  solo,
+  walking,
+  go,
+  walk,
+  changeMode,
+}) {
   const room = rooms[id]
   const place = room ? room[0] + ' 싸우나' : names[id]
   function render(local, hallFromPostcards = false) {
@@ -174,7 +190,11 @@ export function wayfinding({ panel, show, icon, id, pos, solo, walking, go, walk
     panel
       .querySelectorAll('[data-stop]')
       .forEach((el) => (el.onclick = () => walk(points[+el.dataset.stop], hallFromPostcards)))
-    if (!local) find('#mode').onclick = changeMode
+    if (!local) {
+      find('#roofEntry').onclick = roof
+      if (id === 10) find('#mode').remove()
+      else find('#mode').onclick = changeMode
+    }
   }
   render(walking)
 }

@@ -3,7 +3,7 @@ import { rooms } from './catalog.js'
 import { colors } from './costumes.js'
 import { Vector3 } from '/sauna/three.js'
 
-export function createChat({ icon, send, stop, notify, outfit, wear }) {
+export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }) {
   const el = document.createElement('section')
   el.id = 'chat'
   el.innerHTML = `<button id="talk" title="전체 채팅" aria-label="전체 채팅" aria-expanded="false">${icon('message-circle')}<span>전체 채팅</span><small></small><b hidden></b></button>
@@ -11,6 +11,7 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
  <header><img class="host-icon" src="/sauna/mascot.svg" alt=""><div><strong>전체 채팅</strong><small></small></div>
  <button id="silence" aria-label="말풍선 끄기">${icon('bell')}</button>
  <button id="fold" aria-label="채팅 닫기">${icon('x')}</button></header>
+ <nav aria-label="대화 범위"><button data-channel="room"></button><button data-channel="global">전체 채팅</button><button id="chatRoof">옥상 고민방</button></nav>
  <div id="messages" role="log" aria-live="polite"></div>
  <div id="attachment" hidden></div>
  <form><button type="button" id="share" title="내 착장 첨부" aria-label="내 착장 첨부">${icon('shirt')}</button><input aria-label="채팅 메시지" placeholder="모두에게 한마디" maxlength="120" autocomplete="off" enterkeyhint="send"><button type="submit" aria-label="보내기">${icon('send-horizontal')}</button></form>
@@ -30,6 +31,16 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     muted = false,
     composing = false,
     alias = ''
+  const stream = () => ({ lines: [], unread: 0, text: '', look: null })
+  const streams = { room: stream(), global: stream() }
+  let channel = 'global',
+    localCount = 0,
+    bathName = ''
+  const tabs = el.querySelectorAll('[data-channel]')
+  const place = (n) =>
+    rooms[n]
+      ? rooms[n][0] + ' 싸우나'
+      : { 8: '휴게실', 9: '로비 · 엽서', 10: bathName }[n] || '로비'
   const bubbles = new Map()
   const attachment = find('#attachment')
   let draft = null
@@ -73,21 +84,69 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     bubbles.clear()
   }
   function status() {
-    toggle.querySelector('small').textContent = count ? count + '명' : '연결 중'
-    find('header small').textContent = count
-      ? alias + ' · 나 포함 ' + count + '명'
-      : '다시 연결하는 중…'
-    field.disabled = !count
-    form.querySelector('[type=submit]').disabled = !count
+    const local = channel === 'room'
+    const total = local ? localCount : count
+    const title = local ? place(room) : '전체 채팅'
+    const label = room === 10 ? '옥상 고민방' : local ? title + ' 채팅' : title
+    toggle.title = label
+    toggle.setAttribute('aria-label', label)
+    toggle.querySelector('span').textContent = label
+    toggle.querySelector('small').textContent = total ? total + '명' : '연결 중'
+    box.setAttribute('aria-label', label)
+    find('header strong').textContent = title
+    find('header small').textContent = total
+      ? alias + ' · ' + (room === 10 ? total + ' / 8명' : '나 포함 ' + total + '명')
+      : '연결 중…'
+    find('nav').hidden = room === 10
+    tabs[0].textContent = rooms[room] ? '이 싸우나' : '이 공간'
+    tabs.forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.channel === channel)
+      const n = streams[b.dataset.channel].unread
+      b.dataset.unread = n ? String(n) : ''
+    })
+    const n = streams.global.unread + streams.room.unread
+    unread.hidden = muted || !n
+    unread.textContent = String(n)
+    field.placeholder =
+      room === 10 ? '이 고민방에만 보내기' : local ? '이 공간에만 보내기' : '모든 방에 보내기'
+    field.disabled = !total
+    form.querySelector('[type=submit]').disabled = !total
   }
+  function display(next) {
+    channel = next
+    const state = streams[channel]
+    if (!box.hidden) state.unread = 0
+    const intro = document.createElement('p')
+    intro.textContent =
+      room === 10
+        ? '지금 이 방에 있는 사람만 읽어요. 실명과 연락처는 빼 주세요.'
+        : channel === 'room'
+          ? place(room) + '에 있는 사람만 읽어요.'
+          : '로비와 모든 싸우나, 휴게실에 보여요. 옥상 고민방에는 전달되지 않아요.'
+    log.replaceChildren(intro, ...state.lines)
+    field.value = state.text
+    attach(state.look)
+    clearBubbles()
+    status()
+    log.scrollTop = log.scrollHeight
+  }
+  tabs.forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (channel === b.dataset.channel || room === 10) return
+        streams[channel].text = field.value
+        streams[channel].look = draft
+        display(b.dataset.channel)
+      }),
+  )
   function open() {
     if (el.hidden) return
     stop()
     box.hidden = false
     toggle.hidden = true
     toggle.setAttribute('aria-expanded', 'true')
-    unread.hidden = true
-    unread.textContent = ''
+    streams[channel].unread = 0
+    status()
     log.scrollTop = log.scrollHeight
     if (matchMedia('(pointer:fine)').matches) field.focus({ preventScroll: true })
   }
@@ -97,25 +156,24 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     box.hidden = true
     toggle.setAttribute('aria-expanded', 'false')
   }
-  function enter(n) {
+  function enter(n, title = '') {
     close()
-    const keep = room !== -2 && n !== -2
+    const keep = room !== -2 && n !== -2 && room !== 10 && n !== 10
+    if (!keep) streams.global = stream()
+    else if (channel === 'global') {
+      streams.global.text = field.value
+      streams.global.look = draft
+    }
+    if (n !== room || !keep) {
+      streams.room = stream()
+      count = localCount = 0
+    }
+    bathName = title
     room = n
     el.hidden = n === -2
-    clearBubbles()
-    if (keep) return
-    attach(null)
-    count = 0
-    status()
-    field.value = ''
-    unread.hidden = true
-    unread.textContent = ''
-    clearBubbles()
-    log.replaceChildren()
-    const intro = document.createElement('p')
-    intro.textContent = '모든 방에서 함께 읽어요. 셔츠를 눌러 착장도 공유해 보세요.'
-    log.append(intro)
+    display(rooms[n] || n === 10 ? 'room' : 'global')
   }
+  find('#chatRoof').onclick = openBaths
   toggle.onclick = open
   find('#fold').onclick = close
   mute.onclick = () => {
@@ -134,7 +192,7 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     e.preventDefault()
     const text = field.value.trim()
     if (composing || (!text && !draft) || count === 0) return
-    if (!send({ type: draft ? 'look' : 'chat', channel: 'global', text, ...draft })) {
+    if (!send({ type: draft ? 'look' : 'chat', channel, room, text, ...draft })) {
       notify('채팅 연결을 확인해 주세요')
       return
     }
@@ -161,6 +219,8 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
   function receive(m) {
     if (room === -2) return
     if (m.type === 'presence') {
+      if (m.room != null && m.room !== room) return
+      localCount = m.local ?? m.count
       count = m.count
       alias = m.alias
       status()
@@ -171,25 +231,30 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
       return
     }
     if (m.type !== 'chat' && m.type !== 'look') return
+    const scope = m.channel === 'room' ? 'room' : 'global'
+    if ((scope === 'room' && m.room !== room) || (scope === 'global' && room === 10)) return
+    const state = streams[scope]
     const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 40 || m.mine
     const line = document.createElement('div'),
       name = document.createElement('small'),
       msg = document.createElement('span')
-    const place = rooms[m.room]?.[0] || { '-1': '로비', 8: '휴게실', 9: '익명 엽서' }[m.room]
-    name.textContent = m.mine ? '나' : [m.alias, place].filter(Boolean).join(' · ')
+    name.textContent = m.mine ? '나' : scope === 'room' ? m.alias : m.alias + ' · ' + place(m.room)
     msg.textContent = m.text
     line.className = m.mine ? 'mine' : 'guest'
     line.append(name)
     if (m.text) line.append(msg)
     if (m.type === 'look') line.append(card(m, false))
+    state.lines.push(line)
+    if (state.lines.length > 60) state.lines.shift()
+    if (!muted && !m.mine && (box.hidden || scope !== channel)) {
+      state.unread = Math.min(60, state.unread + 1)
+      status()
+    }
+    if (scope !== channel) return
     log.append(line)
     if (log.children.length > 61) log.children[1].remove()
     if (follow) log.scrollTop = log.scrollHeight
     if (muted) return
-    if (box.hidden && !m.mine) {
-      unread.hidden = false
-      unread.textContent = Math.min(60, Number(unread.textContent) + 1)
-    }
     if (m.room !== room) return
     const node = document.createElement('div')
     node.className = 'speech'
@@ -238,12 +303,13 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
   viewport()
   return {
     key,
+    open,
     enter,
     close,
     receive,
     project,
     disconnect() {
-      count = 0
+      localCount = count = 0
       status()
       clearBubbles()
     },
