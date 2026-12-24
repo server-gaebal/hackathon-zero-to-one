@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RoomState } from './christmas/Room'
 
 const google = vi.hoisted(() => ({
-  currentGoogleUser: vi.fn(), requireGoogle: vi.fn(), signOutGoogle: vi.fn(), cancelGoogle: vi.fn(), client: null,
+  onAccountChange: vi.fn(), currentGoogleUser: vi.fn(), requireGoogle: vi.fn(), signOutGoogle: vi.fn(), cancelGoogle: vi.fn(), client: null,
 }))
 const pairing = vi.hoisted(() => ({
   readSeason: vi.fn(), readPaired: vi.fn(), sealPaired: vi.fn(), requestPaired: vi.fn(), deletePaired: vi.fn(),
@@ -79,4 +79,14 @@ it('confirms before deleting a kept memory', async () => {
   await click('추억 지우기')
   expect(pairing.deletePaired).toHaveBeenCalledWith('me', letter.sealedAt)
   screen.getByText('아직 맡긴 추억이 없어요')
+})
+
+it('keeps reunions and crushes on separate tabs', async () => {
+  pairing.readPaired.mockResolvedValue(box({ state: 'unavailable' }))
+  await open()
+  screen.getByText('추억을 잘 맡아 두고 있어요')
+  expect(screen.getByRole('button', { name: '재회' }).getAttribute('aria-pressed')).toBe('true')
+  await click('썸')
+  expect(screen.queryByText('추억을 잘 맡아 두고 있어요')).toBeNull()
+  screen.getByText('보관함을 열지 못했어요')
 })

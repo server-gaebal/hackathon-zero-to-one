@@ -84,6 +84,13 @@ export type Database = {
       }
       memory_inbox_feed: { Args: { mode: string; actor: string; expected?: string; seen?: number }; Returns: Json }
       memory_room: { Args: { action?: string; expected?: string; preset?: string }; Returns: Json }
+      xauna_config: { Args: Record<PropertyKey, never>; Returns: Json }
+      xauna_mark: { Args: { action?: string; expected?: string | null }; Returns: Json }
+      xauna_register: {
+        Args: { mark: Json; adult: boolean; consent: boolean; consent_version: string }
+        Returns: Json
+      }
+      xauna_room: { Args: { action?: string; expected?: string | null; content?: string | null }; Returns: Json }
       delete_my_account: { Args: { expected_owner: string }; Returns: undefined }
       demo_mailbox: { Args: { command: Json }; Returns: Json }
       search_schools: {

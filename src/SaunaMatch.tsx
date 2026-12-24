@@ -7,8 +7,11 @@ import { places, type Answers } from './christmas/Questions'
 import { messageText, type Action, type RoomState } from './christmas/Room'
 import { useRoomSync } from './christmas/useRoomSync'
 import type { Mailbox } from './christmas/demo'
+import { Crush } from './SaunaCrush'
 import { xMatchingEnabled } from './config/x-matching'
 import './sauna-match.css'
+
+export { crushStatus, keepCrush, searchPlaces } from './SaunaCrush'
 
 // Only production compares answers across two accounts.
 const enabled = xMatchingEnabled && import.meta.env.VITE_MEMORY_MODE === 'paired'
@@ -209,8 +212,19 @@ function Match({ close }: { close: () => void }) {
   </>
 }
 
+function Box({ close }: { close: () => void }) {
+  const [tab, setTab] = useState<'reunion' | 'crush'>('reunion')
+  return <>
+    <div className="matchTabs" role="group" aria-label="보관함 종류">
+      <button aria-pressed={tab === 'reunion'} onClick={() => setTab('reunion')}>재회</button>
+      <button aria-pressed={tab === 'crush'} onClick={() => setTab('crush')}>썸</button>
+    </div>
+    {tab === 'reunion' ? <Match close={close} /> : <Crush close={close} />}
+  </>
+}
+
 export function mountMatch(container: HTMLElement, panel: HTMLDialogElement) {
   const root = createRoot(container)
   panel.addEventListener('close', () => root.unmount(), { once: true })
-  root.render(<Match close={() => panel.close()} />)
+  root.render(<Box close={() => panel.close()} />)
 }

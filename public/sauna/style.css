@@ -1675,7 +1675,9 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 .talkPick i.mail {color:#7d4fa8}
 .talkPick i:is(.eye,.compass) {color:#2c739c}
 .talkPick i:is(.droplet,.pen-line) {color:#21796c}
-.talkPick i.sparkles {color:#a86a00}
+.talkPick i:is(.sparkles,.calendar-heart,.dices) {color:#a86a00}
+.talkPick i:is(.heart-handshake,.message-circle-heart) {color:#c93d5c}
+.talkPick i.hand-heart {color:#21796c}
 .talkFoot {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;margin-top:8px;cursor:default}
 :is(#reception,#deskTalk) .talk .talkFoot :is(.talkBack,.talkPages button) {min-height:40px;padding:6px 14px;font-size:15px;color:#7a3a22;background:none;text-decoration:none}
 :is(#reception,#deskTalk) .talk .talkFoot :is(.talkBack,.talkPages button):hover {background:#fbe6c9}

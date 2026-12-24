@@ -38,3 +38,10 @@
 #matchRoot form {display:flex;gap:8px}
 #matchRoot form input {flex:1;min-width:0;margin:0;height:48px;padding:0 14px;font:500 16px Desk,sans-serif;color:#4a2318;background:#fff;border:2px solid #eccfae;border-radius:16px}
 #matchRoot form button {width:auto;flex:none}
+#matchRoot .matchTabs {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#fbe6c9;border-radius:24px}
+#matchRoot .matchTabs button {min-height:40px;background:none}
+#matchRoot .matchTabs [aria-pressed=true] {background:#fff}
+#matchRoot .matchReasons {display:grid;gap:10px}
+#matchRoot .matchReasons legend {padding:0;margin-bottom:8px;font-weight:700}
+#matchRoot .matchReasons label {display:flex;align-items:center;gap:10px;cursor:pointer}
+#matchRoot .matchReasons input {width:20px;height:20px;margin:0;flex:none;accent-color:#c2411c}

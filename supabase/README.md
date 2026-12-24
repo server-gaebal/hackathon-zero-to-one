@@ -155,3 +155,44 @@ values (now() + interval '10 minutes', now() + interval '11 minutes', now() + in
 ## 성별 설정
 
 활성 Google 세션에서 `memory_profile_gender(expected_owner)`로 본인 설정을 읽고 `set_memory_profile_gender(expected_owner, selected_gender)`로 변경합니다. `male` 또는 `female`만 저장합니다. 명시적인 `null`은 설정을 삭제합니다. 미설정 시에는 행이 없으며, 탈퇴하면 계정과 함께 삭제됩니다. [검증 SQL](checks/profile_gender.sql)은 타 계정 접근, 세션 만료와 삭제 동작을 확인합니다.
+
+# 썸 매칭
+
+썸은 `xauna_private` 스키마에 따로 저장합니다. 재회 매칭(`memory_*`)의 테이블과 함수는 바꾸지 않습니다. 브라우저는 `public.xauna_config`, `xauna_register`, `xauna_mark`, `xauna_room`만 호출합니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `20261223150000_xauna.sql` | 등록, 비교, 대화, 차단·신고 |
+| `20261224000000_xauna_postcards.sql` | 익명 엽서 함수. 이 앱은 사용하지 않지만 운영 DB에 이미 적용되어 있어 이력을 맞추려고 둡니다. |
+| `20261224030000_xauna_safety.sql` | 상대가 먼저 끝낸 대화의 차단·신고. **등록을 열기 전에 적용해야 합니다.** |
+| `20261224150000_xauna_both_births.sql` | 두 생년월일 필수, 시즌 끝까지 보관, 새 동의 버전. `memory_schedule` 일정이 접수 중일 때만 등록을 받습니다. 생년월일이 빠진 등록이 이미 있으면 적용이 멈춥니다. **등록을 열기 전에 적용해야 합니다.** |
+
+## 등록 열기
+
+처음에는 등록이 닫혀 있고, 카운터에 썸 항목이 나오지 않습니다.
+
+1. `supabase migration list --linked`로 적용할 파일을 확인한 뒤 `npm run db:push`를 실행합니다.
+2. SQL Editor에서 [점검 SQL](checks/xauna.sql)을 실행해 모든 줄의 `ok`가 `true`인지 봅니다.
+3. 아래 SQL로 등록을 엽니다. 닫을 때는 `false`로 바꿉니다. 닫아도 이미 맡긴 마음의 비교와 대화는 이어집니다.
+
+```sql
+update xauna_private.settings set registration_open = true;
+```
+
+연 직후 서로 다른 두 계정으로 등록, 일치, 동의, 대화, 차단, 삭제를 확인하세요.
+
+## 되돌리기
+
+썸 매칭의 데이터를 모두 지웁니다. 재회 매칭과 계정은 그대로 남습니다.
+
+```sql
+begin;
+select cron.unschedule(jobid) from cron.job where jobname in ('xauna-purge', 'xauna-rematch', 'xauna-postcards');
+drop function if exists public.xauna_register(jsonb, integer, boolean, boolean, text), public.xauna_register(jsonb, boolean, boolean, text);
+drop function public.xauna_postcards(text, text, text, jsonb), public.xauna_config(),
+  public.xauna_mark(text, uuid), public.xauna_room(text, uuid, text), public.xauna_alert(uuid, boolean),
+  public.xauna_alert_order(uuid), public.xauna_alert_confirmable(uuid),
+  public.xauna_alert_settle(uuid, uuid, integer, text);
+drop schema xauna_private cascade;
+commit;
+```

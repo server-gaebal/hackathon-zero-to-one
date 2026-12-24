@@ -2,6 +2,8 @@ import { conversation, Left } from './talk.js'
 import { reading, readDate } from './saju.js'
 import { picture } from './saju-art.js'
 import { loadMatch } from './match.js'
+import { contactTip, funChance, goodDay } from './advice.js'
+import { isoDate, keepCrush } from './crushMemory.js'
 
 const nameKey = 'xauna.visitor.name'
 const safe = (text) =>
@@ -88,11 +90,16 @@ function dateReader(form) {
 const omenCard = (art, title, note) =>
   `<figure class="omenCard">${art}<figcaption><strong>${title}</strong><small>${note}</small></figcaption></figure>`
 
-async function fortune(talk, name) {
+async function askFeeling(talk, name) {
   const feeling = await talk.choose(`${name}님, 요즘 어떤 마음이에요?`, feelings)
   await talk.say(hear[feeling])
+  return feeling
+}
+
+async function fortune(talk, name) {
+  const feeling = await askFeeling(talk, name)
   const birth = await talk.ask('제가 사주를 조금 볼 줄 알아요. 태어난 날을 알려 줄래요?', {
-    fields: dateField('내 생년월일 · 양력', '풀이에만 쓰고 저장하지 않아요.'),
+    fields: dateField('내 생년월일 · 양력', '이 기기에서 풀이할 때만 써요. 이어서 썸을 맡기면 미리 채워 드리고, 동의하기 전에는 보내지 않아요.'),
     read: dateReader,
   })
   const time = await talk.ask('태어난 시간도 알아요? 몰라도 괜찮아요.', {
@@ -120,15 +127,56 @@ async function fortune(talk, name) {
   await talk.say(told.heart)
   await talk.say(told.season)
   if (them) {
+    talk.card(omenCard(picture(them), them.title, '재미로 보는 그 사람'))
+    await talk.say(`그 사람은 ‘${them.title}’ 같은 사람이네요. ${told.theirSeason}`)
     talk.card(omenCard(picture(me, them), `${me.title}, 그리고 ${them.title}`, '재미로 보는 두 사람'))
-    await talk.say(`그 사람은 ‘${them.title}’ 같은 사람이네요.`)
     await talk.say(told.pair)
     talk.card(omenCard(picture(me), me.title, `${date} · 재미로 보는 사주`))
   }
   await talk.say(told.comfort)
   await talk.say(`${name}님, 오늘은 이 말만 가져가요. ${told.keepsake}`)
   talk.card()
-  return feeling
+  return { feeling, birth, partner }
+}
+
+// What the visitor asks after the reading. True when the other person asked not to be contacted:
+// the conversation then ends there, without another word about reaching them.
+async function counsel(talk, name, birth, partner) {
+  const topics = [
+    ['contact', '연락은 어떻게 할까요?', false, 'message-circle-heart'],
+    ['day', '언제가 좋은 날일까요?', false, 'calendar-heart'],
+    ...(partner ? [['chance', '우리 잘될 확률은요?', false, 'dices']] : []),
+    ['stop', '연락하지 말랬어요', false, 'hand-heart'],
+  ]
+  let line = '더 궁금한 게 있어요? 하나 골라 보세요.'
+  for (;;) {
+    const topic = await talk.choose(line, [...topics, [false, '이제 괜찮아요', true]])
+    if (!topic) return false
+    if (topic === 'stop') {
+      await talk.say('말해 줘서 고마워요. 그 말은 그대로 지켜 주는 게 좋아요.')
+      await talk.say('연락하지 않는 것도 그 사람을 아끼는 방법이에요. 못다 한 말은 여기에 내려놓고 가요.')
+      await talk.say(`${name}님 탓만은 아니에요. 오늘은 따뜻하게 쉬면서 나부터 챙겨요.`)
+      return true
+    }
+    if (topic === 'contact') {
+      await talk.say(contactTip(partner))
+      await talk.say('한 번만 보내고, 답이 없으면 거기서 멈춰요. 그 사람에게도 시간이 필요하니까요.')
+    }
+    if (topic === 'day') {
+      const { year, month, date } = goodDay(birth, partner)
+      const when = new Date(Date.UTC(year, month - 1, date)).toLocaleDateString('ko', {
+        month: 'long', day: 'numeric', weekday: 'long', timeZone: 'UTC',
+      })
+      await talk.say(`${when}이 좋아 보여요. ${partner ? '두 사람의' : `${name}님의`} 기운과 가장 닮은 날이거든요.`)
+      await talk.say('재미로 고른 날이에요. 마음이 편한 날이 제일 좋은 날이고요.')
+    }
+    if (topic === 'chance') {
+      await talk.say(`두근두근… ${funChance(birth, partner)}%!`)
+      await talk.say('두 사람의 사주로 만든 재미용 숫자예요. 그 사람의 마음이나 진짜 가능성은 저도 몰라요.')
+    }
+    topics.splice(topics.findIndex(([key]) => key === topic), 1)
+    line = '또 궁금한 게 있어요?'
+  }
 }
 
 const places = {
@@ -280,18 +328,37 @@ export async function keepMemory(talk, name, load = loadMatch) {
   }
 }
 
-export async function readFortune(talk, name, load) {
-  const feeling = await fortune(talk, name)
-  if (feeling === 'settle') return
-  await talk.say('혹시 그 사람과의 추억이 아직 남아 있다면, 저한테 맡겨 둘 수 있어요.')
-  await talk.say('그 사람도 똑같은 추억을 맡기면, 둘이 다시 대화할 수 있게 이어 드려요. 이것도 무료예요.')
-  if (
-    await talk.choose('나만 맡기면 아무 일도 안 생겨요. 그 사람도 몰라요. 맡겨 볼래요?', [
-      [true, '추억 맡기기'],
-      [false, '안 맡기고 쉬러 가기', true],
-    ])
+// Which boxes take something new right now: true or false, or undefined when one did not
+// answer in five seconds. Only an open one is offered, and a slow one never hides the other.
+const openBoxes = (load) => {
+  const match = load()
+  const late = new Promise((resolve) => setTimeout(resolve, 5000))
+  return Promise.all(
+    ['matchStatus', 'crushStatus'].map((status) =>
+      Promise.race([match.then((module) => module[status]()).then(({ open, kept }) => open && !kept), late])
+        .catch(() => undefined),
+    ),
   )
-    await keepMemory(talk, name, load)
+}
+const boxChoices = ([reunion, crush]) => [
+  ...(reunion ? [['reunion', '재회 · 추억 맡기기', false, 'heart']] : []),
+  ...(crush ? [['crush', '썸 · 마음 맡기기', false, 'heart-handshake']] : []),
+]
+
+// True when the conversation should end here.
+export async function readFortune(talk, name, load = loadMatch) {
+  const { feeling, birth, partner } = await fortune(talk, name)
+  if (feeling === 'settle') return
+  if (await counsel(talk, name, birth, partner)) return true
+  const boxes = boxChoices(await talk.wait('잠시만요, 확인해 볼게요.', openBoxes(load)))
+  if (!boxes.length) return
+  await talk.say('그 사람을 향한 마음을 저한테 맡겨 둘 수 있어요. 그 사람도 맡기면 둘이 대화할 수 있게 이어 드려요. 이것도 무료예요.')
+  const keep = await talk.choose('나만 맡기면 아무 일도 안 생겨요. 그 사람도 몰라요. 맡겨 볼래요?', [
+    ...boxes,
+    [false, '안 맡기고 쉬러 가기', true],
+  ])
+  if (keep === 'reunion') await keepMemory(talk, name, load)
+  if (keep === 'crush') await keepCrush(talk, load, { self: isoDate(birth), peer: partner && isoDate(partner) })
 }
 
 const offer = [
@@ -325,12 +392,7 @@ export async function welcome(root, { number, place, issue, take }) {
       )
         await explain(talk)
       await handKey(`자, ${Number(number)}번 사물함 키예요. 받아 주세요!`)
-      if (
-        await talk.choose(
-          `쉬기 전에 사주 봐 드릴까요? 무료예요. 로그인도 필요 없어요.`,
-          offer,
-        )
-      )
+      if (await talk.choose('쉬기 전에 사주 봐 드릴까요? 무료예요. 로그인도 필요 없어요.', offer))
         await readFortune(talk, name)
     }
     await talk.say(`그럼 ${name}님, 편히 쉬다 가세요. 궁금한 게 있으면 로비에서 저를 찾아 주세요!`)
@@ -341,23 +403,28 @@ export async function welcome(root, { number, place, issue, take }) {
 }
 
 // Talking to the same attendant again from the lobby.
-export async function chatAtDesk(root, panel) {
+export async function chatAtDesk(root, panel, load = loadMatch) {
   const talk = conversation(root)
   panel.addEventListener('close', talk.leave, { once: true })
   try {
     let name = visitorName() || (await askName(talk, '그러고 보니 이름을 못 여쭤봤네요. 뭐라고 불러 드릴까요?'))
     let line = `${name}님, 무엇을 도와드릴까요?`
+    let boxes
     for (;;) {
+      // Keeping something, or signing in on the way, changes what is still open.
+      if (!boxes || boxes.includes(undefined)) boxes = await talk.wait('잠시만요, 확인해 볼게요.', openBoxes(load))
       const pick = await talk.choose(line, [
         ['fortune', '무료로 사주 보기', false, 'sparkles'],
-        ['memory', '추억 맡기기', false, 'heart'],
+        ...boxChoices(boxes),
         ['guide', '이용법 듣기', false, 'compass'],
         ['name', '이름 바꾸기', false, 'pen-line'],
         ['bye', '다음에 올게요', true],
       ])
       if (pick === 'bye') return panel.close()
-      if (pick === 'fortune') await readFortune(talk, name)
-      if (pick === 'memory') await keepMemory(talk, name)
+      if (pick === 'fortune' && (await readFortune(talk, name, load))) return panel.close()
+      if (pick === 'reunion') await keepMemory(talk, name, load)
+      if (pick === 'crush') await keepCrush(talk, load)
+      if (['fortune', 'reunion', 'crush'].includes(pick)) boxes = undefined
       if (pick === 'guide') await explain(talk)
       if (pick === 'name') name = await askName(talk, '이제 뭐라고 불러 드릴까요?', name)
       talk.card()

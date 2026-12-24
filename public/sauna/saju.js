@@ -166,6 +166,7 @@ export function reading(birth, time, partner, feeling = 'unsure') {
     them,
     heart: hearts[me.stem],
     season: seasons[me.season],
+    theirSeason: them && seasons[them.season],
     pair: them && pairs[mod(stemElement[them.stem] - self, 5)],
     comfort: comforts[feeling][self],
     keepsake: keepsakes[counts.indexOf(Math.min(...counts))],
