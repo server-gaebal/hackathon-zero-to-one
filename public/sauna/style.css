@@ -1391,40 +1391,40 @@ dialog button:disabled {
 }
 
 /* Keep the hall floor and the doors unobstructed. */
-.hall #hud::before {
+:is(.hall,.dusk) #hud::before {
   content:"";position:absolute;inset:0 0 auto;height:155px;
   background:linear-gradient(#121510b8,transparent);pointer-events:none;
 }
-.hall #top {position:relative}
-.hall #where,.hall #tools,.hall #tools button {
+:is(.hall,.dusk) #top {position:relative}
+:is(.hall,.dusk) #where,:is(.hall,.dusk) #tools,:is(.hall,.dusk) #tools button {
   background:none;box-shadow:none;backdrop-filter:none;border:0;color:#fff;
 }
-.hall #tools button {width:44px;height:44px;filter:drop-shadow(0 1px 3px #19191399)}
-.hall #tools button:hover,.hall #tools button:focus-visible {background:#19191555}
-.hall #tools button::before,.hall #where i,.hall #talk span,.hall #talk small,.hall #stick::before {display:none}
-.hall #tools i,.hall #talk i,.hall #action i {width:21px;height:21px}
-.hall #where {
+:is(.hall,.dusk) #tools button {width:44px;height:44px;filter:drop-shadow(0 1px 3px #19191399)}
+:is(.hall,.dusk) #tools button:hover,:is(.hall,.dusk) #tools button:focus-visible {background:#19191555}
+:is(.hall,.dusk) #tools button::before,:is(.hall,.dusk) #where i,:is(.hall,.dusk) #talk span,:is(.hall,.dusk) #talk small,:is(.hall,.dusk) #stick::before {display:none}
+:is(.hall,.dusk) #tools i,:is(.hall,.dusk) #talk i,:is(.hall,.dusk) #action i {width:21px;height:21px}
+:is(.hall,.dusk) #where {
   padding:0;gap:12px;font:500 15px Desk,sans-serif;letter-spacing:-.035em;
   text-shadow:0 1px 4px #171410;
 }
-.hall .brand-pill {width:82px;height:auto;background:none;margin:0}
-.hall .brand-pill img {width:100%}
-.hall #talk,.hall #action,.hall #bottom {
+:is(.hall,.dusk) .brand-pill {width:82px;height:auto;background:none;margin:0}
+:is(.hall,.dusk) .brand-pill img {width:100%}
+:is(.hall,.dusk) #talk,:is(.hall,.dusk) #action,:is(.hall,.dusk) #bottom {
   background:#1b1c19b8;color:#fffdf6;box-shadow:none;border:1px solid #ffffff40;
   font:500 15px Desk,sans-serif;letter-spacing:-.02em;border-radius:5px;
 }
-.hall #talk {width:46px;height:46px;min-width:0;padding:0;border-radius:50%}
-.hall #action {height:50px;padding:0 19px;background:#f6f3eaf2;color:#322f29}
-.hall #stick {border:1px solid #ffffff83;background:#22231e35;box-shadow:none}
-.hall #stick div {width:42%;background:#fffdf3bb;box-shadow:none}
-.hall #visitKey {top:calc(clamp(12px,2vw,32px) + 48px);width:74px}
-.hall #visitKey b {font-size:12px}
+:is(.hall,.dusk) #talk {width:46px;height:46px;min-width:0;padding:0;border-radius:50%}
+:is(.hall,.dusk) #action {height:50px;padding:0 19px;background:#f6f3eaf2;color:#322f29}
+:is(.hall,.dusk) #stick {border:1px solid #ffffff83;background:#22231e35;box-shadow:none}
+:is(.hall,.dusk) #stick div {width:42%;background:#fffdf3bb;box-shadow:none}
+:is(.hall,.dusk) #visitKey {top:calc(clamp(12px,2vw,32px) + 48px);width:74px}
+:is(.hall,.dusk) #visitKey b {font-size:12px}
 @media(max-width:540px){
-  .hall #where {font-size:13px;gap:7px}
-  .hall .brand-pill {width:67px}
-  .hall #tools button {width:clamp(36px,11vw,44px)}
-  .hall #visitKey {top:52px;width:65px}
-  .hall #visitKey b {font-size:11px}
+  :is(.hall,.dusk) #where {font-size:13px;gap:7px}
+  :is(.hall,.dusk) .brand-pill {width:67px}
+  :is(.hall,.dusk) #tools button {width:clamp(36px,11vw,44px)}
+  :is(.hall,.dusk) #visitKey {top:52px;width:65px}
+  :is(.hall,.dusk) #visitKey b {font-size:11px}
 }
 
 .hall #panel:has(.street) {
@@ -1458,3 +1458,52 @@ dialog button:disabled {
   .claimNumber {padding-block:0}
 }
 #visitPanel #exchangeEntry {background:#ede9dc;color:#414838;border-radius:5px;margin-top:9px;font-size:15px}
+
+.dusk #roomBoard:not([hidden]) {
+  position:relative;color:#fffaf0;background:#222019a8;box-shadow:none;
+  border:1px solid #fff4;border-radius:5px;font:500 14px Desk,sans-serif;
+}
+.dusk #where small {font:500 13px Desk,sans-serif;color:#ffdead}
+.dusk #bottom:has(#restClock){font:500 14px Desk,sans-serif;border:1px solid #fff3}
+.dusk #restClock {background:transparent;border-left:1px solid #fff3;box-shadow:none}
+@media(max-width:660px){
+ .dusk #where .brand-pill {display:none}
+ .dusk #where {padding-left:4px;gap:5px;flex-wrap:wrap;align-content:center;justify-content:flex-start}
+ .dusk #where small {display:inline;font-size:12px}
+ .dusk #tools button {width:clamp(34px,9.8vw,44px)}
+ .dusk #bottom:has(#restClock) {font-size:12px}
+}
+
+.dusk #stick[hidden] {display:none}
+.dusk #wish {
+  top:clamp(106px,16%,148px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:min(420px,85vw);padding:8px 14px;border-radius:5px;
+  font:500 16px/1.45 Desk,sans-serif;text-shadow:none;
+  background:#26221cc9;color:#fff9eb;border:1px solid #fff3;box-shadow:none;
+}
+.dusk #panel:has(.floor, input[aria-label="소원"]) {
+  background:#faf7ef;color:#362e25;font:500 16px/1.5 Desk,sans-serif;
+  border:0;border-radius:10px;box-shadow:0 12px 44px #1d171446;
+}
+.dusk #panel:has(.floor, input[aria-label="소원"]) h2 {font:600 22px Desk,sans-serif}
+.dusk #panel:has(.floor, input[aria-label="소원"]) .host-icon {display:none}
+.dusk #panel:has(.floor, input[aria-label="소원"]) p {font-size:15px;color:#686056}
+.dusk #panel:has(.floor, input[aria-label="소원"]) button {box-shadow:none;backdrop-filter:none}
+.dusk #panel:has(.floor, input[aria-label="소원"]) .primary {
+  background:#37473d;color:#fffaf2;border:0;border-radius:6px;height:46px;margin-top:4px;
+}
+.dusk #panel input[aria-label="소원"] {
+  margin:0 0 12px;border:1px solid #c7bca9;border-radius:5px;background:#fffefa;
+}
+.dusk .floor {
+  border:0;border-radius:6px;
+  background:linear-gradient(180deg,#b2beb4 0 7%,#c4c9bc 7% 30%,#847764 30% 32%,#e5dbcb 32% 100%);
+}
+.dusk .floor .ocean {padding:0;color:#343f36;letter-spacing:.25em;font-size:12px}
+.dusk .floor button {
+  font:500 14px Desk,sans-serif;border:none;border-radius:4px;
+  padding:0 10px;height:36px;background:#42483d;color:#fffaf0;
+}
+.dusk .floor button.fire {color:white;background:#954c31;height:44px}
+.dusk .floor button:hover {background:#754830}
+.dusk .floor b {padding:5px;box-shadow:0 0 0 2px #fffc;background:#db6836}

@@ -332,7 +332,7 @@ function go(n, returning = false) {
             : -1.32
           : 0,
     0,
-    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.5 : 1.47,
+    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.15 : 1.47,
   )
   if (entrance) {
     const [, x, z] = returning && entrances[from] ? entrances[from] : ['', 0, 22.6]
@@ -358,9 +358,10 @@ let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
   document.body.classList.toggle('hall', inLobby)
-  hemi.color.set(inLobby ? 0xfffcf4 : 0xfff0da)
-  hemi.groundColor.set(inLobby ? 0xc3b9aa : 0xf6ad8e)
-  sun.color.set(inLobby ? 0xfff6e6 : 0xffead2)
+  document.body.classList.toggle('dusk', id === 0)
+  hemi.color.set(inLobby || id === 0 ? 0xfffcf4 : 0xfff0da)
+  hemi.groundColor.set(inLobby || id === 0 ? 0xc3b9aa : 0xf6ad8e)
+  sun.color.set(inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2)
   tools()
   const board = $('roomBoard')
   board.hidden = !rooms[id]
@@ -750,10 +751,12 @@ function act() {
       pitch = 0
       return
     }
-    me.rotation.y = angle
+    // Turn the front pair of seats toward the sunset without shifting their anchor.
+    const inward = id === 0 && z > 0 ? Math.sign(angle) * 0.54 : 0
+    me.rotation.y = angle + inward
     const depth = id === 0 ? 0.51 : id === 9 ? 0.43 : 0.41
     pos.set(x - Math.sin(angle) * depth, 0, z - Math.cos(angle) * depth)
-    yaw = angle + Math.PI
+    yaw = me.rotation.y + Math.PI
     pitch = 0
   } else if (v === 'egg') {
     eggGame(panel, show, (level) => {
@@ -1064,6 +1067,7 @@ function frame(now) {
   const survey =
     centre && !sit && !path.length && speed < 0.05 && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
+  if (stick.hidden !== (id === 0 && sit)) stick.hidden = id === 0 && sit
   let view = yaw
   if (sit) {
     // Keep the eye point stable while the seated head idles and the player looks around.
@@ -1092,14 +1096,17 @@ function frame(now) {
     if (id === 1 || themes[id])
       distance +=
         (portrait ? 1.64 : 0.52) - (portrait ? 2.27 : 1.93) * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
-    if (id === 0) distance += (portrait ? 0.46 : 0.44) + cinematic * 0.45
+    if (id === 0) {
+      // Keep the ladle, stones and towel in frame as the camera arcs on phones.
+      distance += (portrait ? 0.46 : 0.44) + cinematic * (portrait ? 1.68 : 0.45)
+    }
     view = yaw + cinematic * (id === 1 || themes[id] ? 1.24 : id === 0 ? 1.55 : 1.14)
     let offset =
       id === -1
         ? 0
         : (portrait
             ? id === 0
-              ? 0.41
+              ? 0.4
               : 0.5
             : id === 1 || themes[id] || id === 0 || id === 9
               ? 1.26
@@ -1113,7 +1120,7 @@ function frame(now) {
         (1 - cinematic) *
         (1 - 0.57 * T.MathUtils.smoothstep(-pos.z, 7, 9.1))
     if (id === 0 && pos.z < -4) offset *= 0.86
-    let focus = cinematic * 1.16
+    let focus = cinematic * (id === 0 && portrait ? 0.96 : 1.16)
     let fx = pos.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
       fz = pos.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
     camera.position.set(
@@ -1133,7 +1140,9 @@ function frame(now) {
     )
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
-  const fov = (innerWidth < innerHeight ? 68 : 51) + (sit ? 0 : 14 * overview)
+  const portraitFov = id === 0 && !sit ? 72 + 5 * cinematic : 68
+  const fov =
+    (innerWidth < innerHeight ? portraitFov : id === 0 && !sit ? 55 : 51) + (sit ? 0 : 14 * overview)
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov
     camera.updateProjectionMatrix()

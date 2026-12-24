@@ -12,7 +12,7 @@ export function sunset(root, updates, late = false) {
     ;['#222040', '#442958', '#85416b', '#da5064', '#ff795b', '#ffb166'].forEach((s, i) =>
       g.addColorStop(
         [0, 0.28, 0.55, 0.77, 0.93, 1][i],
-        late ? ['#222040', '#332645', '#502544', '#922843', '#da3946', '#ff8451'][i] : s,
+        late ? ['#202235', '#393649', '#685769', '#b57269', '#ea9670', '#ffd8a5'][i] : s,
       ),
     )
     c.fillStyle = g
@@ -26,7 +26,7 @@ export function sunset(root, updates, late = false) {
         y = 280 + rand() * 508,
         s = 0.25 + rand()
       let width = 32 + rand() * 238
-      c.fillStyle = y < 620 ? '#6e365b47' : '#c544514f'
+      c.fillStyle = late ? '#80627330' : y < 620 ? '#6e365b47' : '#c544514f'
       c.beginPath()
       for (let k = 0; k < 36; k++) {
         let u = (rand() - 0.5) * width,
@@ -46,7 +46,7 @@ export function sunset(root, updates, late = false) {
       c.fillStyle = '#ffb78066'
       c.fillRect(x - width * 0.4, y + 7, width * 0.83, 1.4)
     }
-    const sy = late ? 766 : 728
+    const sy = late ? 739 : 728
     g = c.createRadialGradient(sx, sy, late ? 14 : 35, sx, sy, late ? 184 : 345)
     g.addColorStop(0, '#ffef9d')
     g.addColorStop(0.23, '#ff912caa')
@@ -57,11 +57,11 @@ export function sunset(root, updates, late = false) {
     c.shadowBlur = 33
     c.fillStyle = late ? '#ffdd87' : '#ffffdd'
     c.beginPath()
-    c.ellipse(sx, sy, late ? 12 : 54, late ? 17 : 54, 0, 0, 7)
+    c.ellipse(sx, sy, late ? 27 : 54, late ? 38 : 54, 0, 0, 7)
     c.fill()
     c.shadowBlur = 0
-    for (let k = 0; k < (late ? 0 : 4); k++) {
-      c.fillStyle = ['#ca5c64', '#9d465f', '#6c364f', '#432841'][k]
+    for (let k = 0; k < (late ? 3 : 4); k++) {
+      c.fillStyle = late ? ['#c48475','#965d59','#563e49'][k] : ['#ca5c64', '#9d465f', '#6c364f', '#432841'][k]
       c.beginPath()
       c.moveTo(0, 900)
       for (let x = 0; x <= w; x += 2) {
@@ -72,7 +72,7 @@ export function sunset(root, updates, late = false) {
           14 * Math.cos(x * 0.041 + k) +
           Math.sin(x * 0.084) * 6 +
           rand() * 5
-        c.lineTo(x, 806 - edge * m + k * 9)
+        c.lineTo(x, 806 - edge * m * (late ? 0.72 : 1) + k * 9)
       }
       c.lineTo(w, 900)
       c.fill()
