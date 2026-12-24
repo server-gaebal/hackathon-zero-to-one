@@ -1,12 +1,13 @@
 import { designs } from './accessories.js'
-import { sets } from './costumes.js'
+import { rooms } from './catalog.js'
+import { colors } from './costumes.js'
 import { Vector3 } from '/sauna/three.js'
 
 export function createChat({ icon, send, stop, notify, outfit, wear }) {
   const el = document.createElement('section')
   el.id = 'chat'
-  el.innerHTML = `<button id="talk" aria-label="전체 채팅" aria-expanded="false">${icon('message-circle')}<span>전체 채팅</span><small></small><b hidden></b></button>
- <aside hidden>
+  el.innerHTML = `<button id="talk" title="전체 채팅" aria-label="전체 채팅" aria-expanded="false">${icon('message-circle')}<span>전체 채팅</span><small></small><b hidden></b></button>
+ <aside aria-label="전체 채팅" hidden>
  <header><img class="host-icon" src="/sauna/mascot.svg" alt=""><div><strong>전체 채팅</strong><small></small></div>
  <button id="silence" aria-label="말풍선 끄기">${icon('bell')}</button>
  <button id="fold" aria-label="채팅 닫기">${icon('x')}</button></header>
@@ -35,8 +36,8 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
   function card({ shirt, towel, accessories = [0, 0] }, preview) {
     const button = document.createElement('button')
     button.className = 'look'
-    const title = sets[shirt][1],
-      hat = sets[towel]?.[1] || '기본'
+    const title = colors[shirt],
+      hat = colors[towel] || '기본'
     button.innerHTML = `<i style="background-position:${shirt * 25}% ${towel * 20}%"></i><div>${title} 찜질복<br>${hat} 양머리</div><em>${preview ? '취소' : '입어보기'}</em>`
     const names = accessories
       .map((code, k) => (code ? designs[code - 1][0] + (k ? ' 백팩' : ' 핀') : ''))
@@ -59,6 +60,7 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     attachment.hidden = !draft
     attachment.replaceChildren()
     if (draft) attachment.append(card(draft, true))
+    if (!box.hidden && draft) log.scrollTop = log.scrollHeight
     find('#share').setAttribute('aria-pressed', String(!!draft))
   }
   find('#share').onclick = () => {
@@ -87,7 +89,7 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     unread.hidden = true
     unread.textContent = ''
     log.scrollTop = log.scrollHeight
-    field.focus({ preventScroll: true })
+    if (matchMedia('(pointer:fine)').matches) field.focus({ preventScroll: true })
   }
   function close() {
     if (el.contains(document.activeElement)) document.activeElement.blur()
@@ -111,7 +113,7 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     clearBubbles()
     log.replaceChildren()
     const intro = document.createElement('p')
-    intro.textContent = '모든 방에 보여요. 셔츠 버튼으로 내 착장도 공유해 보세요.'
+    intro.textContent = '모든 방에서 함께 읽어요. 셔츠를 눌러 착장도 공유해 보세요.'
     log.append(intro)
   }
   toggle.onclick = open
@@ -173,7 +175,8 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     const line = document.createElement('div'),
       name = document.createElement('small'),
       msg = document.createElement('span')
-    name.textContent = m.mine ? '나' : m.alias
+    const place = rooms[m.room]?.[0] || { '-1': '로비', 8: '휴게실', 9: '익명 엽서' }[m.room]
+    name.textContent = m.mine ? '나' : [m.alias, place].filter(Boolean).join(' · ')
     msg.textContent = m.text
     line.className = m.mine ? 'mine' : 'guest'
     line.append(name)
@@ -231,6 +234,7 @@ export function createChat({ icon, send, stop, notify, outfit, wear }) {
     }
   }
   window.visualViewport?.addEventListener('resize', viewport)
+  window.visualViewport?.addEventListener('scroll', viewport)
   viewport()
   return {
     key,

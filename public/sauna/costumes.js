@@ -1,5 +1,6 @@
 import * as T from '/sauna/three.js'
 
+export const colors = ['코랄', '세이지', '살구', '라벤더', '로즈', '화이트']
 export const sets = [
   ['yuja', '유자 노을', '#f69675', '#fff3e7', '#c96951'],
   ['sprout', '새싹 정원', '#a2c6a4', '#f9f0e4', '#769879'],

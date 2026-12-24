@@ -1,6 +1,6 @@
 import * as T from '/sauna/three.js'
 import { avatar } from './art.js'
-import { sets, towels } from './costumes.js'
+import { colors, sets, towels } from './costumes.js'
 import { designs, products } from './accessories.js'
 import { fittingRoom, thumbnails } from './fitting.js'
 
@@ -114,7 +114,6 @@ export function fittingPanel(panel, viewer, store, dress, openShop) {
   return panel.querySelector('.cabinetBody')
 }
 
-const colors = ['코랄', '세이지', '살구', '라벤더', '로즈', '화이트']
 export function controls(body, viewer, shirt, towel, save, rest, openShop) {
   const row = (which, values) =>
     values
