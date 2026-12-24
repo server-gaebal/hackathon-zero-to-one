@@ -2,6 +2,7 @@ import { get, put } from '@vercel/blob'
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp, perMinute } from '../server/request-limits.js'
+import { report } from '../server/sauna-reports.js'
 import { seeds } from '../src/village/storySeeds.js'
 
 const day = 24 * 60 * 60 * 1000
@@ -11,6 +12,7 @@ const retryPost = perMinute(90)
 const retryAuthor = perMinute(16)
 const salt = randomBytes(32)
 const exchange = 'exchange'
+const dailyTopics = new Set(['하루 한 줄'])
 const exchangeTopics = new Set(['한 줄 고민'])
 const roomCategories = new Set(['자유게시판', '후기'])
 const categories = new Set(['그리움', '미안해', '고마워', '재회 후기'])
@@ -168,7 +170,16 @@ function update(board: Story[], owner: string, payload: unknown, topics: Set<str
   if (!payload || typeof payload !== 'object') throw new Problem(400, '요청을 확인해 주세요.')
   const data = payload as Record<string, unknown>
   const { action, category, id, commentId } = data
-  const short = topics === exchangeTopics
+  const daily = topics === dailyTopics
+  if (daily && !['write', 'report', 'remove'].includes(String(action)))
+    throw new Problem(400, '한 줄만 남길 수 있어요.')
+  if (
+    daily &&
+    action === 'write' &&
+    (typeof data.keyNumber !== 'string' || !/^[0-9]{3}$/.test(data.keyNumber))
+  )
+    throw new Problem(400, '손목키 번호를 확인해 주세요.')
+  const short = topics === exchangeTopics || daily
   if (short && !['write', 'comment', 'report', 'remove'].includes(String(action)))
     throw new Problem(400, '지원하지 않는 요청이에요.')
   const name = () => '익명 ' + randomUUID().slice(0, 4).toUpperCase()
@@ -183,7 +194,7 @@ function update(board: Story[], owner: string, payload: unknown, topics: Set<str
       title: short ? category : text(data.title, 40),
       body: short ? oneLine(data.body) : text(data.body, 3000),
       owner,
-      author: name(),
+      author: daily ? String(data.keyNumber) : name(),
       created: Date.now(),
       comments: [],
       hidden: new Map(),
@@ -224,8 +235,19 @@ function update(board: Story[], owner: string, payload: unknown, topics: Set<str
   } else if (action === 'remove' || action === 'report') {
     const entry = commentId === undefined ? story : story.comments.find((c) => c.id === commentId)
     if (!entry) throw new Problem(404, '댓글을 찾을 수 없어요.')
-    if (action === 'report') mark(entry.hidden, owner)
-    else if (entry.owner !== owner) throw new Problem(403, '직접 쓴 글만 삭제할 수 있어요.')
+    if (action === 'report') {
+      if (entry.owner === owner || entry.hidden.has(owner))
+        throw new Problem(400, '신고할 수 없는 글이에요.')
+      mark(entry.hidden, owner)
+      return {
+        kind: entry === story ? 'post' : 'comment',
+        target: entry.id,
+        body: entry.body,
+        title: story.title,
+        alias: entry.author,
+        sent: entry.created,
+      }
+    } else if (entry.owner !== owner) throw new Problem(403, '직접 쓴 글만 삭제할 수 있어요.')
     else if (entry === story) board.splice(board.indexOf(story), 1)
     else story.comments.splice(story.comments.indexOf(entry), 1)
   } else throw new Problem(400, '요청을 확인해 주세요.')
@@ -246,10 +268,16 @@ async function roomStories(room: string, owner: string, payload?: unknown) {
     ? JSON.parse(await new Response(data.stream).text(), (key, value) =>
         ['hidden', 'up', 'down'].includes(key) ? new Map(value) : value,
       )
-    : (localRooms.get(room) ?? [])
+    : structuredClone(localRooms.get(room) ?? [])
   prune(rows)
   if (payload !== undefined) {
-    update(rows, owner, payload, room === exchange ? exchangeTopics : roomCategories)
+    const evidence = update(
+      rows,
+      owner,
+      payload,
+      room === 'daily' ? dailyTopics : room === exchange ? exchangeTopics : roomCategories,
+    )
+    if (evidence) await report({ ...evidence, scope: room })
     if (remote) {
       const body = JSON.stringify(rows, (_, value) => (value instanceof Map ? [...value] : value))
       if (Buffer.byteLength(body) > 3500000) throw new Problem(409, '게시판이 가득 찼어요.')
@@ -267,6 +295,8 @@ async function roomStories(room: string, owner: string, payload?: unknown) {
       }
     } else localRooms.set(room, rows)
   }
+  if (room === 'daily')
+    return view(rows, owner).map(({ id, body, mine, author }) => ({ id, body, mine, author }))
   if (room === exchange) {
     // Filter on the server before serializing. Never return a pair to a third reader.
     const visible = rows.filter(
@@ -298,7 +328,7 @@ export async function stories(req: IncomingMessage, res: ServerResponse) {
     const room = req.headers['x-sauna-room']
     if (
       room !== undefined &&
-      (typeof room !== 'string' || (room !== exchange && !/^[0-7]$/.test(room)))
+      (typeof room !== 'string' || (room !== 'daily' && room !== exchange && !/^[0-7]$/.test(room)))
     )
       throw new Problem(400, '싸우나를 확인해 주세요.')
     const owner =

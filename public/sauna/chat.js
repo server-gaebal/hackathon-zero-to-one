@@ -3,13 +3,14 @@ import { rooms } from './catalog.js'
 import { colors } from './costumes.js'
 import { Vector3 } from '/sauna/three.js'
 
-export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }) {
+export function createChat({ openBaths, members, icon, send, stop, notify, outfit, wear }) {
   const el = document.createElement('section')
   el.id = 'chat'
   el.innerHTML = `<button id="talk" title="전체 채팅" aria-label="전체 채팅" aria-expanded="false">${icon('message-circle')}<span>전체 채팅</span><small></small><b hidden></b></button>
  <aside aria-label="전체 채팅" hidden>
  <header><img class="host-icon" src="/sauna/mascot.svg" alt=""><div><strong>전체 채팅</strong><small></small></div>
- <button id="silence" aria-label="말풍선 끄기">${icon('bell')}</button>
+ <button id="bathMembers" aria-label="참여자 · 방장 관리" title="참여자 · 방장 관리" hidden>${icon('users-round')}</button>
+ <button id="silence"  aria-label="말풍선 끄기">${icon('bell')}</button>
  <button id="fold" aria-label="채팅 닫기">${icon('x')}</button></header>
  <nav aria-label="대화 범위"><button data-channel="room"></button><button data-channel="global">전체 채팅</button><button id="chatRoof">옥상 고민방</button></nav>
  <div id="messages" role="log" aria-live="polite"></div>
@@ -101,6 +102,7 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
           ? bath.topic + ' · ' + bath.number + '호 · ' + total + ' / 8명'
           : '나 포함 ' + total + '명')
       : '연결 중…'
+    find('#bathMembers').hidden = room !== 10
     find('nav').hidden = room === 10
     tabs[0].textContent = rooms[room] ? '이 싸우나' : '이 공간'
     tabs.forEach((b) => {
@@ -177,6 +179,7 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
     el.hidden = n === -2
     display(rooms[n] || n === 10 ? 'room' : 'global')
   }
+  find('#bathMembers').onclick = members
   find('#chatRoof').onclick = openBaths
   toggle.onclick = open
   find('#fold').onclick = close
@@ -222,6 +225,23 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
   }
   function receive(m) {
     if (room === -2) return
+    if (m.type === 'report') {
+      if (m.error) return notify(m.error)
+      for (const state of Object.values(streams)) {
+        state.lines = state.lines.filter((line) => {
+          if (line.dataset.ref !== m.ref) return true
+          line.remove()
+          const bubble = bubbles.get(line.dataset.sender)
+          if (bubble?.ref === m.ref) {
+            bubble.node.remove()
+            bubbles.delete(line.dataset.sender)
+          }
+          return false
+        })
+      }
+      notify('신고를 접수하고 메시지를 숨겼어요.')
+      return
+    }
     if (m.type === 'presence') {
       if (m.room != null && m.room !== room) return
       localCount = m.local ?? m.count
@@ -249,6 +269,18 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
     name.textContent = m.mine ? '나' : scope === 'room' ? m.alias : m.alias + ' · ' + place(m.room)
     msg.textContent = m.text
     line.className = m.mine ? 'mine' : 'guest'
+    if (m.ref && !m.mine) {
+      line.dataset.ref = m.ref
+      line.dataset.sender = m.id
+      const button = document.createElement('button')
+      button.className = 'flagChat'
+      button.textContent = '신고'
+      button.onclick = () => {
+        if (!confirm('이 메시지를 운영팀에 신고하고 내 화면에서 숨길까요?')) return
+        if (!send({ type: 'report', ref: m.ref })) notify('채팅 연결을 확인해 주세요.')
+      }
+      name.append(button)
+    }
     line.append(name)
     if (m.text) line.append(msg)
     if (m.type === 'look') line.append(card(m, false))
@@ -270,7 +302,7 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
     node.hidden = true
     hud.append(node)
     bubbles.get(m.id)?.node.remove()
-    bubbles.set(m.id, { node, mine: m.mine, until: performance.now() + 5200 })
+    bubbles.set(m.id, { node, ref: m.ref, mine: m.mine, until: performance.now() + 5200 })
   }
   const v = new Vector3()
   function project(camera, me, others) {

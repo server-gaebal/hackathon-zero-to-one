@@ -2,6 +2,7 @@ import type { Server } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import { WebSocketServer, WebSocket } from 'ws'
 import { clientIp, perMinute } from './request-limits.js'
+import { report } from './sauna-reports.js'
 import { postcards } from './sauna-cards.js'
 
 import { directory, blobStore, memoryStore, type Store, type Bath } from './sauna-directory.js'
@@ -17,6 +18,9 @@ class Visitor extends WebSocket {
   lease = ''
   until = 0
   busy = false
+  evidence = new Map<string, Record<string, unknown>>()
+  blocked = new Set<string>()
+  evict?: () => void
   pose?: number[]
   get scope() {
     return this.bath?.id ?? this.room
@@ -38,8 +42,22 @@ export function attachSauna(
     dispatch,
   )
   function dispatch(scope: Scope | null, packet: Record<string, unknown>, sender?: Visitor) {
-    for (const p of scope === null ? online().filter((p) => !p.bath) : members(scope))
-      deliver(p, sender ? { ...packet, mine: p === sender } : packet)
+    if (packet.type === 'evict') {
+      for (const p of online()) if (p.scope === scope && p.lease === packet.lease) p.evict?.()
+      return
+    }
+    for (const p of scope === null ? online().filter((p) => !p.bath) : members(scope)) {
+      if (packet.type === 'chat' || packet.type === 'look') {
+        if (p === sender) {
+          deliver(p, { ...packet, mine: true })
+          continue
+        }
+        const ref = crypto.randomUUID()
+        p.evidence.set(ref, { ...packet, scope })
+        if (p.evidence.size > 120) p.evidence.delete(p.evidence.keys().next().value!)
+        deliver(p, { ...packet, ref })
+      } else deliver(p, packet)
+    }
   }
 
   const letters = postcards()
@@ -167,6 +185,13 @@ export function attachSauna(
       s.lease = ''
       if (s.room !== -2) move(-2)
     }
+    s.evict = () => {
+      if (!s.bath) return
+      s.blocked.add(s.bath.id)
+      s.lease = ''
+      move(-2)
+      deliver(s, { type: 'bath', kicked: true })
+    }
     s.on('message', async (raw, binary) => {
       if (Date.now() - start > 1000) {
         start = Date.now()
@@ -181,6 +206,31 @@ export function attachSauna(
       } catch {
         return
       }
+      if (a?.type === 'report') {
+        const m = s.evidence.get(a.ref)
+        if (!m || writes(s.ip))
+          return deliver(s, {
+            type: 'report',
+            error: '신고할 수 없어요. 잠시 후 다시 시도해 주세요.',
+          })
+        s.evidence.delete(a.ref)
+        try {
+          await report({
+            kind: String(m.type),
+            target: String(m.messageId),
+            scope: m.scope as Scope | null,
+            body: String(m.text),
+            alias: String(m.alias),
+            sent: Number(m.sent),
+            outfit: m.type === 'look' ? [m.shirt, m.towel, m.accessories] : undefined,
+          })
+          deliver(s, { type: 'report', ref: a.ref })
+        } catch {
+          s.evidence.set(a.ref, m)
+          deliver(s, { type: 'report', error: '신고를 저장하지 못했어요. 다시 시도해 주세요.' })
+        }
+        return
+      }
       if (a?.type === 'bath') {
         if (a.op === 'leave') {
           if (s.bath) leave()
@@ -193,6 +243,24 @@ export function attachSauna(
         s.busy = true
         try {
           if (a.op === 'list') return deliver(s, { type: 'bath', rooms: await registry.list() })
+          if (s.bath && (a.op === 'members' || a.op === 'kick')) {
+            const scope = s.bath.id,
+              current = s.lease
+            if (a.op === 'kick') {
+              if (typeof a.peer !== 'string') return fail('참여자를 선택해 주세요.')
+              const lease = await registry.kick(current, a.peer)
+              if (!lease) return fail('방장만 다른 참여자를 내보낼 수 있어요.')
+              const event = { type: 'evict', lease }
+              dispatch(scope, event)
+              await bridge.message(scope, event)
+            }
+            const roster = await registry.roster(current)
+            if (s.lease === current)
+              deliver(s, { type: 'bath', roster: roster ?? [], removed: a.op === 'kick' })
+            return
+          }
+          if (a.op === 'join' && s.blocked.has(a.id))
+            return fail('방장이 내보낸 방에는 다시 입장할 수 없어요.')
           if (s.bath) return fail('이미 고민방에 참여하고 있어요.')
           const title =
             typeof a.title === 'string'
@@ -208,7 +276,7 @@ export function attachSauna(
                 : null
           if (!request) return fail('방을 확인해 주세요.')
           const lease = crypto.randomUUID()
-          const result = await registry.claim(lease, request)
+          const result = await registry.claim(lease, request, { peer: id, alias: s.alias })
           if (typeof result === 'string') return fail(result)
           if (s.readyState !== 1 || !bridge.ready()) {
             release(lease)
@@ -265,6 +333,8 @@ export function attachSauna(
         const scope = local ? s.scope : null
         const packet = {
           type: a.type,
+          messageId: crypto.randomUUID(),
+          sent: now,
           channel: a.channel,
           room: s.room,
           id,

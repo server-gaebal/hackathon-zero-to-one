@@ -10,6 +10,9 @@ import { attachSauna } from '../../server/sauna'
 
 type Packet = {
   type: string
+  ref?: string
+  kicked?: boolean
+  roster?: { peer: string; host: boolean; mine: boolean }[]
   room?: number
   local?: number
   mine?: boolean
@@ -194,6 +197,14 @@ it('syncs public and scoped traffic, avatars, membership and rooftop capacity ac
     expect(seats.filter((p) => p.error)).toHaveLength(1)
     expect(new Set(seats.filter((p) => !p.error).map((p) => p.seat)).size).toBe(6)
     expect((await b.bath('list')).rooms?.[0].count).toBe(8)
+    const roster = (await a.bath('members')).roster!
+    expect(roster[0]).toMatchObject({ host: true, mine: true })
+    b.send({ type: 'bath', op: 'kick', peer: roster[0].peer })
+    expect((await b.until((p) => p.type === 'bath')).error).toContain('방장')
+    a.send({ type: 'bath', op: 'kick', peer: roster[1].peer })
+    await expect.poll(() => b.log.some((p) => p.kicked)).toBe(true)
+    expect((await b.bath('join', id)).error).toContain('다시 입장')
+    expect((await b.bath('list')).rooms?.[0].count).toBe(7)
   } finally {
     for (const c of clients) c.ws.terminate()
     for (const s of servers) s.close()
@@ -220,4 +231,33 @@ it('reclaims seats after server loss without expiring the guests on another serv
   } finally {
     now.mockRestore()
   }
+})
+
+it('transfers the host role by join order, not by seat number', async () => {
+  const registry = directory(memoryStore())
+  const first = await registry.claim('one', { topic: '가족' }, { peer: 'a', alias: 'A' })
+  if (typeof first === 'string') throw Error(first)
+  const join = { id: first.bath.id }
+  await registry.claim('two', join, { peer: 'b', alias: 'B' })
+  await registry.release('one')
+  await registry.claim('three', join, { peer: 'c', alias: 'C' })
+  expect((await registry.roster('two'))?.[0]).toMatchObject({ mine: true, host: true })
+  expect(await registry.kick('two', 'b')).toBeNull()
+  expect(await registry.kick('two', 'c')).toBe('three')
+  expect(JSON.stringify(await registry.list())).not.toContain('peer')
+})
+it('only accepts a chat report once from the actual recipient', async () => {
+  await session(3, async ([a, b, c]) => {
+    await Promise.all([a.move(0), b.move(0), c.move(1)])
+    a.send({ type: 'chat', room: 0, channel: 'room', text: 'hello' })
+    const { ref } = await b.until((p) => p.text === 'hello')
+    expect(ref).toBeTruthy()
+    for (const peer of [c, b, b]) {
+      peer.send({ type: 'report', ref })
+      const result = await peer.until((p) => p.type === 'report')
+      if (peer === c || b.log.filter((p) => p.type === 'report').length === 2)
+        expect(result.error).toBeTruthy()
+      else expect(result.ref).toBe(ref)
+    }
+  })
 })

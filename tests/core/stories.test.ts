@@ -195,3 +195,26 @@ it('pairs one anonymous question with exactly one other guest and hides complete
   expect(await request(c, undefined, 200, room)).toHaveLength(1)
   expect(await request(a, { action: 'remove', id: q.id }, 200, room)).toEqual([])
 })
+
+it('keeps daily lines separate, anonymous and hideable', async () => {
+  const a = randomUUID(),
+    b = randomUUID()
+  const message = {
+    action: 'write',
+    category: '하루 한 줄',
+    body: '잘 쉬고 가요',
+    keyNumber: '019',
+  }
+  await request(a, { ...message, keyNumber: 'fake' }, 400, 'daily')
+  await request(a, { ...message, body: 'a\nb' }, 400, 'daily')
+  const [entry] = await request(a, message, 200, 'daily')
+  expect((await request(b, undefined, 200, 'daily'))[0]).toEqual({
+    id: entry.id,
+    author: '019',
+    body: message.body,
+    mine: false,
+  })
+  await request(b, { action: 'comment', id: entry.id, body: 'hello' }, 400, 'daily')
+  expect(await request(b, { action: 'report', id: entry.id }, 200, 'daily')).toEqual([])
+  expect(await request(a, { action: 'remove', id: entry.id }, 200, 'daily')).toEqual([])
+})

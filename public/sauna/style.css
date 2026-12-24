@@ -1596,3 +1596,25 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 @media(max-width:760px),(max-height:555px){
   .rooftop #hud:has(#chat aside:not([hidden])) #roomBoard {visibility:visible}
 }
+
+/* Rooftop directory and guest management */
+.bathRooms [hidden] {display:none!important}
+.bathRooms .bathHead {margin-top:18px}
+#panel #newBath {width:100%;margin-top:16px;height:48px;background:var(--ink);color:white;font-size:16px}
+#panel #bathBack {width:auto;background:none;color:var(--muted);margin:0 0 10px;height:32px;font-size:14px}
+#panel .bathRooms form {margin:14px 0}
+#panel #bathList {max-height:min(43dvh,400px)}
+#panel #bathList p,#memberStatus {color:var(--muted);text-align:center;font-size:14px;padding:14px 0}
+#memberStatus:empty {display:none}
+#roster>div {display:flex;align-items:center;gap:9px;min-height:54px;border-bottom:1px solid var(--line)}
+#roster b {font-size:13px;background:#e1e8dc;color:#304b3b;padding:4px 9px;border-radius:4px}
+#panel #roster button {width:auto;margin-left:auto;color:#99452d;font-size:14px}
+#chat aside .flagChat {width:auto;height:26px;margin-left:8px;padding:0 5px;font:500 12px Desk,sans-serif;color:var(--muted)}
+#chat aside .flagChat:hover {color:#984331}
+#visitPanel #dailyEntry {background:#ebe8dd;color:#384638;margin-bottom:10px;border-radius:6px;font-size:15px}
+#visitPanel #dailyLine {font:450 16px Desk,sans-serif;width:100%;color:#363d33;padding:12px;background:white;border-radius:5px;border:1px solid #cec5b3;margin:8px 0}
+#visitPanel #dailyLine+small {display:block;color:#75634e;line-height:1.55;margin:0 0 16px}
+#visitPanel #dailyList article {padding:14px 0;color:#806045;font-size:14px;border-top:1px solid #ded6c8}
+#visitPanel #dailyList button {float:right;width:auto;height:26px;padding:0 8px;font-size:13px;background:none;color:#88452b}
+#dailyList article div {color:#344134;overflow-wrap:anywhere;margin-top:8px;font-size:16px}
+#visitPanel [role=status]:not(:empty){margin-bottom:12px;color:#983a26}

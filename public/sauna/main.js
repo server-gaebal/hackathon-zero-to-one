@@ -234,6 +234,7 @@ function wear(i, j) {
 }
 const chat = createChat({
   openBaths: () => baths.open(),
+  members: () => baths.members(),
   outfit: () => ({ shirt, towel, accessories: [...rest.equipped] }),
   wear(i, j, extras) {
     wear(i, j)
@@ -281,6 +282,9 @@ const baths = bathRooms({
     if (ws?.readyState !== 1) return false
     ws.send(JSON.stringify(packet))
     return true
+  },
+  resume: () => {
+    if (id === 10) chat.open()
   },
   enter(joined, seat) {
     bath = { ...joined, seat }
@@ -846,7 +850,12 @@ function connect() {
     const packet = JSON.parse(e.data)
     if (packet.type) {
       if (['postcard', 'refreshCards'].includes(packet.type)) letters.receive(packet)
-      else if (packet.type === 'bath') baths.receive(packet)
+      else if (packet.type === 'bath' && packet.kicked) {
+        if (id === 10) {
+          go(-1)
+          notify('방장이 내보내서 로비로 돌아왔어요.')
+        }
+      } else if (packet.type === 'bath') baths.receive(packet)
       else chat.receive(packet)
       return
     }
