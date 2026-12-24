@@ -226,6 +226,10 @@ export function createChat({ openBaths, icon, send, stop, notify, outfit, wear }
       status()
       return
     }
+    if (m.type === 'chatError') {
+      notify('전송을 확인하지 못했어요. 연결을 확인해 주세요.')
+      return
+    }
     if (m.type === 'slow') {
       notify('잠시 후 다시 보내주세요')
       return

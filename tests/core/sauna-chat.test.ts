@@ -1,8 +1,11 @@
 // @vitest-environment node
+import { randomBytes } from 'node:crypto'
+import { realtime, type Connect, type Event } from '../../server/sauna-relay'
+import { directory, leaseMs, memoryStore } from '../../server/sauna-directory'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { WebSocket } from 'ws'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { attachSauna } from '../../server/sauna'
 
 type Packet = {
@@ -114,4 +117,96 @@ it('isolates rooftop conversations and movement by bath, including from global c
         false,
       )
   })
+})
+
+function testBus(): Connect {
+  const listeners = new Set<(event: Event) => void>()
+  return async (receive, status) => {
+    listeners.add(receive)
+    status(true)
+    return {
+      async send(event) {
+        for (const listener of listeners)
+          if (listener !== receive) queueMicrotask(() => listener(structuredClone(event)))
+        return true
+      },
+      close() {
+        listeners.delete(receive)
+      },
+    }
+  }
+}
+
+it('syncs public and scoped traffic, avatars, membership and rooftop capacity across independent servers', async () => {
+  const key = randomBytes(32).toString('hex')
+  const connect = process.env.XAUNA_RELAY_TEST === '1' ? realtime(async () => key) : testBus()
+  const store = memoryStore()
+  const servers = [createServer(), createServer()]
+  const clients: Client[] = []
+  try {
+    for (const server of servers) {
+      attachSauna(server, { connect, store })
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      const address = server.address()
+      if (!address || typeof address === 'string') throw Error('No port')
+      for (let i = 0; i < 5; i++) {
+        const c = new Client('127.0.0.1:' + address.port)
+        clients.push(c)
+        await once(c.ws, 'open')
+      }
+    }
+    const [a, , , , , b, c, d] = clients
+    await Promise.all([a.move(0), b.move(0), c.move(1), d.move(1)])
+    await expect
+      .poll(() => b.log.some((p) => p.type === 'presence' && p.local === 2), { timeout: 12000 })
+      .toBe(true)
+    a.send({ type: 'look', channel: 'room', room: 0, text: 'outfit', shirt: 1, towel: 2 })
+    await b.until((p) => p.text === 'outfit')
+    a.send({ type: 'chat', channel: 'global', text: 'everyone' })
+    await c.until((p) => p.text === 'everyone')
+    expect(c.log.some((p) => p.text === 'outfit')).toBe(false)
+    const room = await a.bath('create')
+    const id = room.joined!.id
+    expect((await b.bath('list')).rooms).toEqual([expect.objectContaining({ id, count: 1 })])
+    await b.bath('join', id)
+    await c.bath('create')
+    a.send([10, 1, 2, 0, 1, 1, 1, 0])
+    await b.until((p) => p.a?.[0] === 10)
+    a.send({ type: 'chat', channel: 'room', room: 10, text: 'rooftop' })
+    await b.until((p) => p.text === 'rooftop')
+    for (const peer of [c, d])
+      expect(peer.log.some((p) => p.text === 'rooftop' || p.a?.[0] === 10)).toBe(false)
+    const seats = await Promise.all(
+      clients.filter((p) => p !== a && p !== b && p !== c).map((p) => p.bath('join', id)),
+    )
+    expect(seats.filter((p) => p.error)).toHaveLength(1)
+    expect(new Set(seats.filter((p) => !p.error).map((p) => p.seat)).size).toBe(6)
+    expect((await b.bath('list')).rooms?.[0].count).toBe(8)
+  } finally {
+    for (const c of clients) c.ws.terminate()
+    for (const s of servers) s.close()
+  }
+}, 25000)
+
+it('reclaims seats after server loss without expiring the guests on another server', async () => {
+  const storage = memoryStore()
+  const first = directory(storage)
+  const second = directory(storage)
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1000)
+  try {
+    const created = await first.claim('a', { topic: '자유 고민' })
+    if (typeof created === 'string') throw Error(created)
+    const { id } = created.bath
+    await second.claim('b', { id })
+    now.mockReturnValue(1000 + leaseMs / 2)
+    await second.renew(new Set(['b']))
+    now.mockReturnValue(1001 + leaseMs)
+    expect(await second.list()).toEqual([expect.objectContaining({ id, count: 1 })])
+    expect(await second.claim('c', { id })).toMatchObject({ seat: { index: 0 } })
+    now.mockReturnValue(1002 + 2 * leaseMs)
+    expect(await first.list()).toEqual([])
+  } finally {
+    now.mockRestore()
+  }
 })
