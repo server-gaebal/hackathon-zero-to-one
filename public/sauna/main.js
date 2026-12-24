@@ -358,10 +358,12 @@ let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
   document.body.classList.toggle('hall', inLobby)
-  document.body.classList.toggle('dusk', id === 0)
-  hemi.color.set(inLobby || id === 0 ? 0xfffcf4 : 0xfff0da)
-  hemi.groundColor.set(inLobby || id === 0 ? 0xc3b9aa : 0xf6ad8e)
-  sun.color.set(inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2)
+  const spa = id === 0 || id === 1
+  document.body.classList.toggle('dusk', spa)
+  document.body.classList.toggle('blossom', id === 1)
+  hemi.color.set(inLobby || spa ? 0xfffcf4 : 0xfff0da)
+  hemi.groundColor.set(inLobby || spa ? 0xc3b9aa : 0xf6ad8e)
+  sun.color.set(id === 1 ? 0xffeee1 : inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2)
   tools()
   const board = $('roomBoard')
   board.hidden = !rooms[id]
@@ -529,7 +531,7 @@ function plan() {
   if (id === 1) {
     show(
       '짝사랑 싸우나　528 Hz',
-      '<p>벚꽃 사이로 걸어 나가면 바다가 보여요.</p><button class="primary" id="soak">노을 족욕탕으로 걷기</button><button id="bloom">벚꽃 화로로 걷기</button>',
+      '<p>벚꽃 화로에 마음을 담거나 바다를 보며 발을 담가 보세요.</p><button class="primary" id="soak">노을 족욕탕으로 걷기</button><button id="bloom">벚꽃 화로로 걷기</button>',
     )
     $('soak').onclick = () => walkTo(0, -9.21)
     $('bloom').onclick = () => walkTo(-1.86, 0.95)
@@ -740,7 +742,7 @@ function act() {
       me.rotation.y = Math.PI
       pos.set(x, 0, -10.12)
       yaw = 0
-      pitch = 0
+      pitch = 0.18
       return
     }
     if (watching) {
@@ -752,7 +754,7 @@ function act() {
       return
     }
     // Turn the front pair of seats toward the sunset without shifting their anchor.
-    const inward = id === 0 && z > 0 ? Math.sign(angle) * 0.54 : 0
+    const inward = (id === 0 || id === 1) && z > 0 ? Math.sign(angle) * 0.54 : 0
     me.rotation.y = angle + inward
     const depth = id === 0 ? 0.51 : id === 9 ? 0.43 : 0.41
     pos.set(x - Math.sin(angle) * depth, 0, z - Math.cos(angle) * depth)
@@ -1067,7 +1069,8 @@ function frame(now) {
   const survey =
     centre && !sit && !path.length && speed < 0.05 && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
-  if (stick.hidden !== (id === 0 && sit)) stick.hidden = id === 0 && sit
+  const resting = (id === 0 || id === 1) && sit
+  if (stick.hidden !== resting) stick.hidden = resting
   let view = yaw
   if (sit) {
     // Keep the eye point stable while the seated head idles and the player looks around.
@@ -1096,6 +1099,7 @@ function frame(now) {
     if (id === 1 || themes[id])
       distance +=
         (portrait ? 1.64 : 0.52) - (portrait ? 2.27 : 1.93) * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
+    if (id === 1) distance += (portrait ? cinematic * 1.1 : 0) + 0.34 * T.MathUtils.smoothstep(-pos.z, 7, 9.1)
     if (id === 0) {
       // Keep the ladle, stones and towel in frame as the camera arcs on phones.
       distance += (portrait ? 0.46 : 0.44) + cinematic * (portrait ? 1.68 : 0.45)
@@ -1116,11 +1120,11 @@ function frame(now) {
     if (inLobby) offset = (portrait ? 0.35 : 0.84) * (1 - T.MathUtils.smoothstep(pos.z, 18, 22.5))
     if (id === 1 || themes[id])
       offset =
-        (portrait ? 0.73 : 1.96) *
+        (id === 1 ? (portrait ? 0.56 : 1.76) : portrait ? 0.73 : 1.96) *
         (1 - cinematic) *
         (1 - 0.57 * T.MathUtils.smoothstep(-pos.z, 7, 9.1))
     if (id === 0 && pos.z < -4) offset *= 0.86
-    let focus = cinematic * (id === 0 && portrait ? 0.96 : 1.16)
+    let focus = cinematic * ((id === 0 || id === 1) && portrait ? 0.96 : 1.16)
     let fx = pos.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
       fz = pos.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
     camera.position.set(
@@ -1140,7 +1144,7 @@ function frame(now) {
     )
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
-  const portraitFov = id === 0 && !sit ? 72 + 5 * cinematic : 68
+  const portraitFov = (id === 0 || id === 1) && !sit ? 72 + 5 * cinematic : 68
   const fov =
     (innerWidth < innerHeight ? portraitFov : id === 0 && !sit ? 55 : 51) + (sit ? 0 : 14 * overview)
   if (Math.abs(camera.fov - fov) > 0.01) {

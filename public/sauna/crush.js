@@ -1,26 +1,13 @@
-import { exitPlate } from './finishes.js'
+import { blossomFloor, blossomWalls, porcelainHearth } from './blossom.js'
+import { exitPlate, finishes } from './finishes.js'
 import { seatRunner } from './furnishings.js'
 import { terrace } from './terrace.js'
 import * as T from '/sauna/three.js'
-import {
-  group,
-  box,
-  plane,
-  mesh,
-  avatar,
-  wood,
-  planks,
-  strip,
-  solid,
-  glow,
-  shadow,
-  draw,
-  imageMat,
-} from './art.js'
+import { group, box, plane, mesh, avatar, wood, cyl, solid, glow, shadow } from './art.js'
 import { batch } from './art.js'
 import { hearth } from './ritual.js'
 const pi = Math.PI
-const pink = [0xffb2c6, 0xffdae0, 0xff869e, 0xfff0df, 0xff9fb3]
+const pink = [0xffced5, 0xffe1de, 0xffbac9, 0xfff4ee, 0xf5a7b1]
 function instances(g, geo, mat, count) {
   const m = new T.InstancedMesh(geo, mat, count)
   g.add(m)
@@ -54,7 +41,7 @@ function petals(n) {
   for (let k = 0; k < n; k++) {
     let a = (k * 2 * pi) / n
     for (let i = 1; i < rim.length; i++) {
-      point(a, 0, 0.23, 0, 0xe04364)
+      point(a, 0, 0.23, 0, 0xdc6676)
       for (let j of [i, i - 1]) {
         let [x, y] = rim[j]
         point(a, x, y, x * x + 0.18 * y, y < 0.12 ? 0xcb3350 : 0xffffff)
@@ -74,9 +61,9 @@ function petals(n) {
 }
 function orchard(root, updates, rand) {
   const o = new T.Object3D(),
-    bark = new T.MeshStandardMaterial({ color: 0x572727, map: wood[0].map })
+    bark = new T.MeshStandardMaterial({ color: 0x56413c, map: wood[0].map })
   const geo = petals(5),
-    mat = new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, emissive: 0x581728 })
+    mat = new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, emissive: 0x461a20 })
   for (let s of [-1, 1]) {
     const tree = group(root),
       blooms = []
@@ -102,7 +89,7 @@ function orchard(root, updates, rand) {
         vec(5.95, 1.82, -6.1),
         vec(4.84, 2.68, -5.5),
         vec(2.95, 3.24, -4.59),
-        vec(0.44, 3.53 + s * 0.29, -3.13),
+        vec(0.71 + s * 0.36, 3.71 + s * 0.23, -3.13),
       ],
       0.216,
     )
@@ -139,41 +126,91 @@ function orchard(root, updates, rand) {
     blooms.forEach((b, i) => {
       o.position.copy(b)
       o.rotation.set(rand() * 2.2 - 0.6, rand() * 2.8 - 1.4, rand() * 6)
-      o.scale.setScalar(0.066 + rand() * 0.11)
+      o.scale.setScalar(0.058 + rand() * 0.095)
       place(flowers, i, o)
       flowers.setColorAt(i, new T.Color(pink[i % 5]))
     })
     updates.push((t, p, v, cam) => {
-      tree.visible = cam.position.z > -5.88 && cam.position.x * s < 6.25
+      tree.visible = cam.position.x * s < 6.25
     })
   }
+  const flower = mesh(
+    root,
+    geo,
+    new T.MeshBasicMaterial({
+      color: 0xffbdcf,
+      vertexColors: true,
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+    }),
+    0,
+    2.18,
+    -1,
+  )
+  flower.renderOrder = 3
   const drift = instances(root, petals(1), mat, 320)
   drift.frustumCulled = false
   const seeds = Array.from({ length: drift.count }, (_, i) => {
     drift.setColorAt(i, new T.Color(pink[i % 5]))
     return [rand(), rand(), rand()]
   })
-  let wind = 0
-  updates.push((t, pour) => {
+  let wind = 0,
+    started = -10,
+    active = false
+  updates.push((t, pour, view, cam) => {
+    if (pour && !active) started = t
+    active = pour
+    const time = cam.userData.still ? 0 : t
+    const age = t - started
+    const open =
+      T.MathUtils.smoothstep(age, 0.28, 1.55) * (1 - T.MathUtils.smoothstep(age, 3.05, 4.85))
+    t = time
+    flower.visible = open > 0
+    flower.material.opacity = 0.88 * open * open
+    flower.position.y = 2.18 + 0.06 * Math.sin(t)
+    flower.rotation.y = view
+    flower.scale.setScalar(0.58 * open)
     wind += ((pour ? 1 : 0) - wind) * 0.115
     seeds.forEach(([a, b, c], i) => {
-      let r = 0.058 + a * 0.067
-      if (i < 100) {
+      let r = 0.049 + a * 0.055
+      if (i < 66) {
         const f = (t * (0.105 + 0.08 * b) + c) % 1
         o.position.set(a * 10 - 5 + 0.36 * Math.sin(t + i), 4.2 * (1 - f), b * 7 - 5.6)
         o.rotation.set(t * 2 + i, t + b * 9, i + t * 0.48)
         r *= Math.sin(pi * f)
       } else if (i < 162) {
-        const f = (t * 0.37 + c) % 1,
+        // Petals gather into a single five-lobed blossom, then drift apart.
+        const f = (t * 0.31 + c) % 1,
           angle = 6 * a + f * 5.3,
           d = 0.46 + f * (1 + b)
-        o.position.set(d * Math.cos(angle), 1 + f * 2.4, d * Math.sin(angle) - 1)
-        o.rotation.set(i + t, t * 3, i)
-        r *= wind * Math.sin(pi * f)
+        const theta = ((i - 66) * pi) / 48
+        const radius = 0.49 + 0.18 * Math.sin(5 * theta) + 0.04 * c
+        const across = radius * Math.cos(theta)
+        o.position.set(
+          T.MathUtils.lerp(d * Math.cos(angle), across * Math.cos(view), open),
+          T.MathUtils.lerp(1 + f * 2.4, 2.18 + radius * Math.sin(theta) + 0.06 * Math.sin(t), open),
+          -1 +
+            T.MathUtils.lerp(
+              d * Math.sin(angle),
+              -across * Math.sin(view) + 0.08 * (a - 0.5),
+              open,
+            ),
+        )
+        o.rotation.set((1 - open) * Math.sin(i + t), view + Math.cos(t + i) * 0.4, theta + i)
+        r *= wind * (Math.sin(pi * f) * (1 - open) + open * 1.2)
       } else {
-        if (i < 239) o.position.set((i % 2 ? 1 : -1) * (0.95 + a * 4.67), 0.555, -6.26 + b * 0.76)
+        if (i >= 270) {
+          o.position.set(
+            10.25 * (a - 0.5) + 0.135 * Math.sin(0.48 * t + i),
+            0.496 + 0.002 * Math.sin(t + i),
+            -11.55 + (b - 0.5) * 2.48 + 0.076 * Math.cos(0.54 * t + i),
+          )
+          r *= 1.29
+        } else if (i < 215)
+          o.position.set((i % 2 ? 1 : -1) * (0.95 + a * 4.67), 0.555, -6.26 + b * 0.76)
         else o.position.set(a * 11.4 - 5.7, 0.009, b * 9.8 - 5.3)
-        o.rotation.set(-pi / 2, 0, 6 * c)
+        o.rotation.set(-pi / 2, 0, 6 * c + (i >= 270 ? 0.26 * Math.sin(t * 0.52 + i) : 0))
       }
       o.scale.setScalar(r)
       place(drift, i, o)
@@ -260,68 +297,38 @@ export function crush(scene, solo) {
     group(root, -w, 0, 0, pi / 2),
     group(root, 0, 0, d, pi),
   ]
-  for (const [index, wall] of walls.entries()) {
-    if (index === 0) continue
-    const span = 2 * (index === 1 || index === 2 ? d : w)
-    planks(wall, span, 5)
-    for (let y of [0.16, 1.53, 4.23]) box(wall, 0, y, 0.07, span, 0.156, 0.146, wood[5])
-    strip(wall, 0, 4.11, 0.15, span)
-    for (let x of [-5.5, -2.75, 2.75, 5.5]) {
-      box(wall, x, 2.86, 0.074, 0.105, 2.58, 0.142, wood[5])
-      box(wall, x, 2.86, 0.15, 0.035, 2.57, 0.01, wood[1])
-    }
-    batch(wall)
-  }
+  const f = finishes()
   const ceiling = group(root)
-  for (let j = 0; j < 34; j++)
-    box(ceiling, 0, 5, -d + 0.2 + j * 0.4, 2 * w, 0.12, 0.398, wood[j % 2 ? 5 : 0])
-  for (let j = -4; j <= 4; j++) box(ceiling, j * 1.5, 4.85, 0, 0.16, 0.23, 2 * d, wood[5])
-  batch(ceiling)
+  blossomWalls(walls, ceiling, f)
   const door = walls[3]
-  box(door, 0, 1.33, 0.21, 1.86, 2.66, 0.19, wood[5])
-  for (let j = -4; j <= 4; j++)
-    box(door, j * 0.19, 1.3, 0.32, 0.184, 2.55, 0.045, wood[j % 2 ? 0 : 2])
-  box(door, -0.65, 1.15, 0.4, 0.067, 0.5, 0.08, 0xe8b76d)
-  exitPlate(door, 0.36)
+  box(door, 0, 1.465, 0.111, 2.17, 2.93, 0.134, f.ash)
+  box(door, 0, 1.36, 0.201, 1.894, 2.72, 0.056, f.ebony)
+  for (let j = -4; j <= 4; j++) box(door, j * 0.193, 1.315, 0.25, 0.187, 2.62, 0.044, f.walnut)
+  cyl(door, -0.65, 1.15, 0.349, 0.033, 1.01, f.brass)
+  for (const y of [0.81, 1.49]) box(door, -0.65, y, 0.313, 0.035, 0.05, 0.105, f.brass)
+  exitPlate(door, 0.289)
+  for (const part of [ceiling, ...walls.slice(1)]) batch(part)
   zones.push(
     { x: 0, z: d - 0.65, r: 1.62, target: -1, label: '대청으로', icon: 'door-open' },
     { x: 0, z: -1, r: 3.04, target: 'pour', label: '물 붓기', icon: 'droplet' },
   )
-  for (let i = 0; i < 34; i++)
-    box(
-      fixed,
-      -w + 0.2 + 0.4 * i,
-      -0.061,
-      0,
-      0.398,
-      2 * d,
-      0.12,
-      wood[[0, 2, 1, 2, 0][i % 5]],
-    ).rotateX(-pi / 2)
-  const wash = imageMat(
-    draw(4, 128, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, '#ffde96')
-      g.addColorStop(0.17, '#ff862cac')
-      g.addColorStop(1, '#ff632000')
-      c.fillStyle = g
-      c.fillRect(0, 0, w, h)
-    }),
-    { blending: T.AdditiveBlending },
-  )
-  const layRunner = seatRunner('#b65a6d')
+  blossomFloor(fixed, f)
+  const layRunner = seatRunner('#a67871')
+  const lightLine = solid(0xffe3b3),
+    lightPool = glow(0xffc888, 0.36)
   function bench(x, z, len, angle, seats) {
     const b = group(fixed, x, 0, z, angle)
-    box(b, 0, 0.244, 0, len, 0.486, 0.94, wood[0])
-    for (let i = -2; i <= 2; i++) box(b, 0, 0.5, i * 0.195, len, 0.096, 0.19, wood[i % 2 ? 2 : 3])
-    for (let i = 0; i < Math.round(len / 0.16); i++)
-      box(b, i * 0.16 - len / 2 + 0.08, 0.25, 0.47, 0.151, 0.46, 0.033, wood[i % 2 ? 0 : 2])
-    box(b, 0, 1.37, -0.41, len, 0.265, 0.153, wood[0])
-    box(b, 0, 1.51, -0.41, len, 0.04, 0.165, wood[3])
-    strip(b, 0, 1.23, -0.37, len)
-    plane(b, 0, 0.89, -0.35, len, 0.68, wash)
-    strip(b, 0, 0.101, 0.496, len)
-    plane(b, 0, 0.014, 0.82, len, 1.3, glow(0xff843a, 0.56)).rotateX(-pi / 2)
+    box(b, 0, 0.223, -0.066, len, 0.446, 0.77, f.walnut)
+    for (let j = -2; j <= 2; j++)
+      box(b, 0, 0.5, j * 0.195, 0.188, 0.096, len, f.oak).rotateY(pi / 2)
+    box(b, 0, 0.444, 0.442, len, 0.113, 0.081, f.walnut)
+    box(b, 0, 0.373, 0.36, len, 0.015, 0.024, lightLine)
+    for (let j = 0; j < 3; j++)
+      box(b, 0, 0.825 + 0.195 * j, -0.36 - 0.021 * j, 0.178, len, 0.124, f.oak).rotateZ(pi / 2)
+    box(b, 0, 1.335, -0.406, len, 0.032, 0.128, f.walnut)
+    box(b, 0, 1.36, -0.407, len, 0.013, 0.056, lightLine)
+    plane(b, 0, 1.367, -0.32, len * 1.38, 0.9, lightPool)
+    plane(b, 0, 0.014, 0.81, len * 1.35, 1.54, lightPool).rotateX(-pi / 2)
     shadow(b, 0, 0.5, len * 1.42, 1.32)
     for (const u of seats) layRunner(b, u, 0.548, 0.493)
     for (let u of seats)
@@ -346,15 +353,14 @@ export function crush(scene, solo) {
       actors.push(a)
       updates.push((t) => a.pose(t + s, 0, true, false))
     }
-    const light = new T.PointLight(0xff8b7b, 6, 5.6, 1.6)
+    const light = new T.PointLight(0xffd3b3, 4.3, 5.6, 1.6)
     light.position.set(s * 2.66, 2.52, -4.24)
     root.add(light)
   }
   const facade = walls[0]
-  terrace(root, facade, zones, updates, obstacles)
+  terrace(root, facade, zones, updates, obstacles, f)
   batch(fixed)
   orchard(root, updates, rand)
-  hearth(root, updates, true)
-  pulse(root, updates)
+  hearth(root, updates, true, 0xffc4ae, (g) => porcelainHearth(g, f))
   return { root, updates, zones, actors, obstacles, walls, w, d, north: 13.2 }
 }
