@@ -1,3 +1,4 @@
+import { warmthHours } from './warmth.js'
 import { rooms } from './catalog.js'
 import { products, designs } from './accessories.js'
 
@@ -30,7 +31,7 @@ export function shop({ panel, viewer, rest, me, room, icon, dress }) {
         : '구매한 장식이에요. 언제든 착용할 수 있어요.'
       : available >= cost
         ? name + ' 온기 ' + cost + '개로 구매하고 바로 착용해요.'
-        : name + '에서 5분마다 온기 1개를 모을 수 있어요.'
+        : name + '에서 누적 ' + warmthHours + '시간마다 온기 1개를 모을 수 있어요.'
     trade.disabled = !owned && available < cost
     trade.textContent = equipped
       ? '빼기'
