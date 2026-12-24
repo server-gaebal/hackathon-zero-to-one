@@ -277,7 +277,6 @@ export function crush(scene, solo) {
     box(ceiling, 0, 5, -d + 0.2 + j * 0.4, 2 * w, 0.12, 0.398, wood[j % 2 ? 5 : 0])
   for (let j = -4; j <= 4; j++) box(ceiling, j * 1.5, 4.85, 0, 0.16, 0.23, 2 * d, wood[5])
   batch(ceiling)
-  updates.push((t, p, v, cam) => (ceiling.visible = cam.position.y < 4.61))
   const door = walls[3]
   box(door, 0, 1.33, 0.21, 1.86, 2.66, 0.19, wood[5])
   for (let j = -4; j <= 4; j++)
@@ -353,13 +352,9 @@ export function crush(scene, solo) {
   }
   const facade = walls[0]
   terrace(root, facade, zones, updates, obstacles)
-  updates.push((t, p, v, cam) => {
-    const z = cam.userData.z
-    facade.visible = (z + d) * (cam.position.z + d) > 0 && Math.abs(cam.position.z + d) > 0.2
-  })
   batch(fixed)
   orchard(root, updates, rand)
   hearth(root, updates, true)
   pulse(root, updates)
-  return { root, updates, zones, actors, obstacles, walls, w, d, north: 13.2, customFacade: true }
+  return { root, updates, zones, actors, obstacles, walls, w, d, north: 13.2 }
 }

@@ -228,7 +228,7 @@ export function finishGooglePopup(): boolean {
     return !error
   }
   void finish().catch(() => false).then(success => {
-    status.textContent = (success ? t('로그인했어요.', 'Signed in.', 'ログインしました。') : failed) + t(' 이 창을 닫고 원래 화면으로 돌아가세요.', ' Close this window and return to x-mas.', 'この画面を閉じて x-mas に戻ってください。')
+    status.textContent = (success ? t('로그인했어요.', 'Signed in.', 'ログインしました。') : failed) + t(' 이 창을 닫고 원래 화면으로 돌아가세요.', ' Close this window and return to X-AUNA.', 'この画面を閉じて X-AUNA に戻ってください。')
     // Signal only the outcome. The opener verifies the user from Supabase again.
     localStorage.setItem(id, success ? 'ok' : 'error')
     localStorage.removeItem(id)

@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/((?!carol(?:/|$)|sauna(?:/|$)).*)",
+      "source": "/((?!sauna(?:/|$)).*)",
       "headers": [
         {
           "key": "Permissions-Policy",
@@ -32,7 +32,7 @@
       ]
     },
     {
-      "source": "/((?!alert-checkout[.]html$|carol(?:/|$)|sauna(?:/|$)).*)",
+      "source": "/((?!alert-checkout[.]html$|sauna(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -46,19 +46,6 @@
         {
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://*.tosspayments.com; object-src 'none'; frame-src https://*.tosspayments.com; script-src 'self' https://js.tosspayments.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.tosspayments.com"
-        }
-      ]
-    },
-    {
-      "source": "/carol((?:/.*)?)",
-      "headers": [
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(self), geolocation=(), usb=(), payment=()"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://*.tosspayments.com; object-src 'none'; frame-src https://*.tosspayments.com; script-src 'self' https://js.tosspayments.com; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://*.tosspayments.com; worker-src 'self'"
         }
       ]
     },
@@ -85,12 +72,6 @@
   "redirects": [
     {
       "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "xauna.app"
-        }
-      ],
       "missing": [
         {
           "type": "query",
@@ -99,6 +80,10 @@
         {
           "type": "query",
           "key": "code"
+        },
+        {
+          "type": "query",
+          "key": "alertPayment"
         }
       ],
       "destination": "/sauna/index.html",

@@ -2,11 +2,11 @@ import { expect, it, vi } from 'vitest'
 import { postcards } from '../../server/sauna-cards'
 import { readFileSync } from 'node:fs'
 
-it('routes only the game host and leaves login callbacks to the existing app', () => {
+it('opens X-AUNA across hosts while preserving account and payment callbacks', () => {
   const config = JSON.parse(readFileSync('vercel.json', 'utf8'))
   const route = config.redirects.find((entry: { source: string }) => entry.source === '/')
-  expect(route.has).toContainEqual({ type: 'host', value: 'xauna.app' })
-  for (const key of ['google', 'code']) expect(route.missing).toContainEqual({ type: 'query', key })
+  expect(route.has).toBeUndefined()
+  for (const key of ['google', 'code', 'alertPayment']) expect(route.missing).toContainEqual({ type: 'query', key })
   expect(readFileSync('public' + route.destination, 'utf8')).toContain('/sauna/main.js')
 })
 

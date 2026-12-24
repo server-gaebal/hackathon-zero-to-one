@@ -305,17 +305,11 @@ export function reunion(scene, solo) {
     bell.rotation.z =
       0.057 * Math.sin(t * 1.64) +
       0.52 * Math.exp(-Math.max(0, t - rang)) * Math.sin(11 * (t - rang))
-    const indoor = cam.userData.z > -4
-    const through = indoor ? cam.position.z < -3.82 : cam.position.z > -4.18
-    rear.visible = door.visible = !through
     door.position.x =
       -3.3 -
       1.84 *
         (1 -
           T.MathUtils.smoothstep(Math.hypot(cam.userData.x + 3.3, cam.userData.z + 4), 0.92, 2.64))
-    right.visible = cam.position.x < 6
-    left.visible = cam.position.x > -6
-    south.visible = cam.position.z < 5
   })
   return {
     root,
