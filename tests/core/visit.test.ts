@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { checkIn } from '../../public/sauna/visit.js'
-import { chatAtDesk, keepMemory } from '../../public/sauna/intro.js'
+import { chatAtDesk, keepMemory, readFortune } from '../../public/sauna/intro.js'
+import { keepCrush } from '../../public/sauna/crushMemory.js'
 import { conversation } from '../../public/sauna/talk.js'
 
 vi.mock('../../public/sauna/counter.js', () => ({
@@ -178,10 +179,26 @@ it('asks nothing when the memory box is closed, and stops when the desk panel cl
   await closed
   local.items.set('xauna.visitor.name', '봄날')
   const panel = document.body.appendChild(document.createElement('dialog'))
-  const chat = chatAtDesk(root, panel)
+  const chat = chatAtDesk(root, panel, async () => boxes(false, false))
   await heard('무엇을 도와드릴까요')
   panel.dispatchEvent(new Event('close'))
   await chat
+})
+
+it.each([
+  [false, false, []],
+  [true, false, ['재회 · 추억 맡기기']],
+  [false, true, ['썸 · 마음 맡기기']],
+])('lists only the open boxes in the lobby: reunion %s, crush %s', async (reunion, crush, expected) => {
+  local.items.set('xauna.visitor.name', '봄날')
+  const root = document.body.appendChild(document.createElement('div'))
+  const panel = Object.assign(new EventTarget(), { close: vi.fn() })
+  const chat = chatAtDesk(root, panel, async () => boxes(reunion, crush))
+  await heard('무엇을 도와드릴까요')
+  expect(answers()).toEqual(['무료로 사주 보기', ...expected, '이용법 듣기', '이름 바꾸기', '다음에 올게요'])
+  await pick('다음에 올게요')
+  await chat
+  expect(panel.close).toHaveBeenCalled()
 })
 
 it('looks back at earlier lines and answers without losing what is being typed', async () => {
@@ -207,4 +224,219 @@ it('looks back at earlier lines and answers without losing what is being typed',
   expect(document.querySelector<HTMLElement>('.talkPast')!.hidden).toBe(true)
   await pick('다 적었어요')
   expect(await flow).toBe('봄날')
+})
+
+const boxes = (reunion: boolean, crush: boolean) => ({
+  ...crushBox({ crushStatus: async () => ({ open: crush, kept: false, signedIn: true, owner: 'me', until: '2027-01-10' }) }),
+  matchStatus: async () => ({ open: reunion, kept: false, signedIn: true, until: '2027-01-10' }),
+})
+/** Reads the saju up to the counselling question. */
+async function readUp(partner: string | null) {
+  await pick('다시 연락하고 싶어요')
+  await next('몇 번이나 했겠어요')
+  await fill({ date: '19980314' })
+  await pick('다 적었어요')
+  await pick('몰라요')
+  if (partner) {
+    await fill({ date: partner })
+    await pick('다 적었어요')
+  } else await pick('비워 두고 내 사주만 볼게요')
+  const order: string[] = []
+  while (!line().includes('더 궁금한 게')) {
+    order.push(line())
+    document.querySelector<HTMLElement>('.talkNext:not([hidden])')?.click()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+  return order.join('\n')
+}
+const answers = () => [...document.querySelectorAll('.talkReply button')].map((button) => button.textContent)
+
+it('reads me, then the other, then both, answers questions and offers both open boxes', async () => {
+  const root = document.body.appendChild(document.createElement('div'))
+  const match = boxes(true, true)
+  const done = readFortune(conversation(root), '봄날', async () => match)
+  const told = await readUp('19971102')
+  const [me, them, both] = ['봄날님은 ‘', '그 사람은 ‘', '사이'].map((text) => told.indexOf(text))
+  expect(me).toBeGreaterThan(-1)
+  expect(them).toBeGreaterThan(me)
+  expect(both === -1 || both > them).toBe(true)
+  await pick('연락은 어떻게 할까요?')
+  await next('그 사람')
+  await next('답이 없으면 거기서 멈춰요')
+  await pick('언제가 좋은 날일까요?')
+  await next('요일이 좋아 보여요')
+  await next('재미로 고른 날')
+  await pick('우리 잘될 확률은요?')
+  await next('%!')
+  await next('진짜 가능성은 저도 몰라요')
+  await heard('또 궁금한 게')
+  expect(answers()).toEqual(['연락하지 말랬어요', '이제 괜찮아요'])
+  await pick('이제 괜찮아요')
+  await next('맡겨 둘 수 있어요')
+  await heard('맡겨 볼래요?')
+  expect(answers()).toEqual(['재회 · 추억 맡기기', '썸 · 마음 맡기기', '안 맡기고 쉬러 가기'])
+  await pick('썸 · 마음 맡기기')
+  await next('아무것도 알리지 않아요')
+  await pick('회사')
+  await fill({ place: '달빛 회사' })
+  await pick('다 적었어요')
+  await heard('이렇게 맡아 둘까요')
+  // Both birthdays came from the reading.
+  expect(document.querySelector('.talkCard')!.textContent).toMatch(/1998\.03\.14.*1997\.11\.02.*1월 10일/)
+  await pick('적은 내용 수정하기')
+  await vi.waitFor(() => expect(document.querySelector<HTMLInputElement>('[name=self]')?.value).toBe('1998.03.14'))
+  await fill({ peer: '19971103' })
+  await pick('다 적었어요')
+  await pick('회사')
+  await fill({ place: '달빛 회사' })
+  await pick('다 적었어요')
+  await pick('네, 맞아요')
+  await agree('비공개로 맡기기')
+  await next('잘 맡아 둘게요')
+  await next('마음 보관함')
+  await done
+  expect(match.keepCrush).toHaveBeenCalledExactlyOnceWith(
+    { kind: 'crush', placeType: 'work', place: '달빛 회사', selfBirth: '1998-03-14', peerBirth: '1997-11-03' }, 'me')
+})
+
+it('ends without matching when the other person asked not to be contacted', async () => {
+  const root = document.body.appendChild(document.createElement('div'))
+  const load = vi.fn()
+  const done = readFortune(conversation(root), '봄날', load)
+  await readUp(null)
+  expect(answers()).not.toContain('우리 잘될 확률은요?')
+  await pick('연락하지 말랬어요')
+  await next('그대로 지켜 주는')
+  await next('내려놓고 가요')
+  await next('나부터 챙겨요')
+  expect(await done).toBe(true)
+  expect(load).not.toHaveBeenCalled()
+})
+
+it.each([
+  [true, false, ['재회 · 추억 맡기기', '안 맡기고 쉬러 가기']],
+  [false, true, ['썸 · 마음 맡기기', '안 맡기고 쉬러 가기']],
+])('offers only the boxes that are open: reunion %s, crush %s', async (reunion, crush, expected) => {
+  const root = document.body.appendChild(document.createElement('div'))
+  const done = readFortune(conversation(root), '봄날', async () => boxes(reunion, crush))
+  await readUp(null)
+  await pick('이제 괜찮아요')
+  await next('맡겨 둘 수 있어요')
+  await heard('맡겨 볼래요?')
+  expect(answers()).toEqual(expected)
+  await pick('안 맡기고 쉬러 가기')
+  await done
+})
+
+it.each([['closed', async () => boxes(false, false)], ['offline', async () => { throw new Error('offline') }]])(
+  'never asks about matching while the boxes are %s', async (_, load) => {
+    const root = document.body.appendChild(document.createElement('div'))
+    const done = readFortune(conversation(root), '봄날', load)
+    await readUp(null)
+    await pick('이제 괜찮아요')
+    await done
+    expect(line()).not.toContain('맡겨')
+  })
+
+function crushBox(more = {}) {
+  return {
+    crushStatus: async () => ({ open: true, kept: false, signedIn: false, owner: 'me', until: '2027-01-10' }),
+    keepCrush: vi.fn().mockResolvedValue({ duplicate: false, met: false }),
+    searchPlaces: vi.fn().mockResolvedValue([{ value: '달빛고등학교', detail: '서울 · 고등학교' }]),
+    cancelMemory: vi.fn(),
+    ...more,
+  }
+}
+async function agree(label = 'Google로 로그인하고 맡기기') {
+  await vi.waitFor(() => expect(document.querySelector('[name=processing]')).toBeTruthy())
+  for (const box of document.querySelectorAll<HTMLInputElement>('[type=checkbox]')) box.checked = true
+  await pick(label)
+}
+
+it('keeps a crush with one place, both birthdays and both consents', async () => {
+  const match = crushBox()
+  const root = document.body.appendChild(document.createElement('div'))
+  const done = keepCrush(conversation(root), async () => match)
+  await next('아무것도 알리지 않아요')
+  await fill({ self: '19980314' })
+  await pick('다 적었어요')
+  expect(document.querySelector('.talkError')!.textContent).toContain('그 사람 생년월일')
+  await fill({ peer: '1997.11.2' })
+  await pick('다 적었어요')
+  await pick('학교')
+  await fill({ place: ' \u200b\u3164' })
+  await pick('다 적었어요')
+  expect(document.querySelector('.talkError')!.textContent).toContain('이름을 적어')
+  // One character here becomes three once it is normalized.
+  await fill({ place: '㈜' + '가'.repeat(58) })
+  await pick('다 적었어요')
+  expect(document.querySelector('.talkError')!.textContent).toContain('60자')
+  await fill({ place: '달빛고' })
+  document.querySelector('[name=place]')!.dispatchEvent(new Event('input', { bubbles: true }))
+  await vi.waitFor(() => expect(document.querySelector('datalist option')).toBeTruthy())
+  expect(match.searchPlaces).toHaveBeenLastCalledWith('school', '달빛고')
+  await fill({ place: '달빛고등학교' })
+  await pick('다 적었어요')
+  await heard('이렇게 맡아 둘까요')
+  expect(document.querySelector('.memoryRows')!.textContent).toContain('달빛고등학교')
+  await pick('네, 맞아요')
+  await pick('Google로 로그인하고 맡기기')
+  expect(match.keepCrush).not.toHaveBeenCalled()
+  await agree()
+  await next('잘 맡아 둘게요')
+  await next('마음 보관함')
+  await done
+  expect(match.keepCrush).toHaveBeenCalledExactlyOnceWith(
+    { kind: 'crush', placeType: 'school', place: '달빛고등학교', selfBirth: '1998-03-14', peerBirth: '1997-11-02' },
+    'me',
+  )
+})
+
+it('asks nothing about a crush while the box is closed or already used', async () => {
+  const root = document.body.appendChild(document.createElement('div'))
+  for (const [status, text] of [
+    [{ open: false }, '맡는 기간이 아니에요'],
+    [{ open: true, kept: true }, '이미 맡긴 썸'],
+  ] as const) {
+    const done = keepCrush(conversation(root), async () => crushBox({ crushStatus: async () => status }))
+    await next(text)
+    await done
+  }
+})
+
+it.each(['.talkReply button', '.talkNext'])('does not skip a line when a click on %s reaches the box late', async (pressed) => {
+  const root = document.body.appendChild(document.createElement('div'))
+  const talk = conversation(root)
+  let ended = false
+  const flow = (async () => {
+    if (pressed === '.talkNext') await talk.say('첫 줄')
+    else await talk.choose('첫 줄', [[1, '재회'], [2, '행운'], [3, '숙면']])
+    await talk.say('다음 줄')
+    ended = true
+  })()
+  await heard('첫 줄')
+  const button = document.querySelector<HTMLElement>(pressed)!
+  // A real click lets promises settle between the button and the box, so by the time
+  // the box hears it the next line is already up. A synthetic one needs that spelled out.
+  const late = new MouseEvent('click', { bubbles: true })
+  Object.defineProperty(late, 'target', { value: button })
+  button.click()
+  await heard('다음 줄')
+  document.querySelector('.talk')!.dispatchEvent(late)
+  await new Promise(resolve => setTimeout(resolve))
+  expect(ended).toBe(false)
+  // Tapping the box itself still moves on.
+  document.querySelector<HTMLElement>('.talkLine')!.click()
+  await flow
+})
+
+it('keeps nothing when the other birthday is unknown', async () => {
+  const match = crushBox()
+  const root = document.body.appendChild(document.createElement('div'))
+  const done = keepCrush(conversation(root), async () => match, { self: '1998-03-14', peer: null })
+  await next('아무것도 알리지 않아요')
+  await pick('그 사람 생일을 몰라요')
+  await next('두 생일이 모두 있을 때만')
+  await done
+  expect(match.keepCrush).not.toHaveBeenCalled()
 })

@@ -22,7 +22,7 @@ export async function readSeason() {
 }
 
 // Pin RPCs to the account that opened this form, even if a different tab signs in.
-async function authorization(owner: string) {
+export async function authorization(owner: string) {
   const session = (await client?.auth.getSession())?.data.session
   if (!session || session.user.id !== owner) throw new Error('Account changed')
   return 'Bearer ' + session.access_token

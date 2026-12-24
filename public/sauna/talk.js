@@ -113,7 +113,8 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
   }
 
   box.addEventListener('click', (event) => {
-    if (page >= 0 || event.target.closest('.talkSkip,.talkFoot button:not(.talkNext)')) return
+    // Buttons act on their own, and the line may have changed before their click gets here.
+    if (page >= 0 || event.target.closest('button')) return
     if (finish) finish()
     else if (!next.hidden && !event.target.closest('a')) next.onclick()
   })
@@ -166,11 +167,13 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
   }
 
   // read(form) returns { value } to continue or { error } to stay on the question.
-  function ask(line, { fields, submit = '다 적었어요', options = [], read }) {
+  // prepare(form) runs once, before the question is shown.
+  function ask(line, { fields, submit = '다 적었어요', options = [], read, prepare }) {
     return pending((resolve) => {
       reply.className = 'talkReply'
       reply.innerHTML = `<form class="talkForm" novalidate autocomplete="off">${fields}<p class="talkError" role="alert"></p><button class="talkOption">${submit}</button></form>`
       const form = reply.firstElementChild
+      prepare?.(form)
       form.onsubmit = (event) => {
         event.preventDefault()
         const { value, error } = read(form)
