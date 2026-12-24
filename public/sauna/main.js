@@ -1,3 +1,5 @@
+import { heatCycle } from './heat.js'
+import { shimmer } from './shimmer.js'
 import { cameraBounds } from './camera.js'
 let constrainCamera
 import { shop } from './shop.js'
@@ -31,6 +33,13 @@ const icon = (s) => '<i style="--icon:url(/sauna/icons/' + s + '.svg)"></i>'
 const renderer = new T.WebGLRenderer({ canvas: world, antialias: true })
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(51, 1, 0.045, 80)
+const refract = shimmer(scene)
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const veil = document.createElement('div')
+veil.id = 'saunaHeat'
+veil.setAttribute('aria-hidden', 'true')
+world.after(veil)
+let heat, guests
 scene.background = new T.Color(0x45231a)
 function resize() {
   renderer.setPixelRatio(Math.min(1.6, devicePixelRatio))
@@ -289,6 +298,13 @@ function go(n, returning = false) {
         : n === 1
           ? crush(scene, solo)
           : build(scene, n, solo)
+  heat = rooms[n] ? heatCycle() : null
+  guests = []
+  if (heat) area.root.traverse(o => { if (o.sweat) guests.push(o) })
+  me.sweat(0, 0, true)
+  veil.hidden = !heat
+  veil.classList.remove('seated')
+  if (!heat) refract(camera, null, true)
   constrainCamera = cameraBounds(n, area)
   hemi.intensity = themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78)
   sun.intensity = themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
@@ -897,7 +913,8 @@ let overview = 0,
   previous = 0,
   lastText = ''
 function frame(now) {
-  let dt = Math.min(0.05, (now - previous) / 1000),
+  const elapsed = Math.min(0.25, (now - previous) / 1000)
+  let dt = Math.min(0.05, elapsed),
     t = now / 1000
   previous = now
   let x = jx + !!(keys.KeyD || keys.ArrowRight) - !!(keys.KeyA || keys.ArrowLeft),
@@ -1141,6 +1158,22 @@ function frame(now) {
   camera.userData.watching = watching
   camera.userData.x = pos.x
   camera.userData.z = pos.z
+  if (heat) {
+    const still = reducedMotion.matches
+    const state = heat(id, pos.x, pos.z, pouring, elapsed)
+    refract(camera, state, still)
+    me.sweat(t, state.skin, still)
+    for (const guest of guests) guest.sweat(t + guest.id % 17, 0.63 + 0.25 * state.steam, still)
+    for (const guest of others.values()) {
+      guest.heat ??= heatCycle()
+      const other = guest.heat(id, guest.position.x, guest.position.z, pouring, elapsed)
+      guest.sweat(t + guest.id % 17, other.skin, still)
+    }
+    veil.style.opacity = state.warmth.toFixed(2)
+    veil.classList.toggle('seated', sit && !watching && state.indoor > 0)
+    camera.userData.heat = state
+    camera.userData.still = still
+  }
   for (let f of area.updates) f(t, pouring, view, camera)
   if ((id === 0 || id === 9 || id === 1) && shore && !quiet) {
     let mix =

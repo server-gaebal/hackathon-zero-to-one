@@ -124,24 +124,24 @@ export function hearth(root, updates, stoneRim = false, tint) {
     ).rotateX(-pi / 2),
   )
   if (!stoneRim) hearts(g, updates)
-  let energy = 0
-  updates.push((t, pour) => {
-    energy += ((pour ? 1 : 0) - energy) * 0.14
+  updates.push((t, pour, view, camera) => {
+    const { steam: energy, phase } = camera.userData.heat
+    const still = camera.userData.still
     let b = 0.24 + 0.76 * energy
     const breath = Math.sin(t * 1.27) * 0.5 + 0.5
     warmth.material.opacity = 0.53 + breath * 0.14 + energy * 0.28
     light.intensity = 3.3 + energy * 4 + 0.53 * breath + 0.09 * Math.sin(t * 5)
 
     puffs.forEach((p, i) => {
-      let f = (t * 0.205 + i / puffs.length) % 1
-      p.material.opacity = ((stoneRim ? 0.158 : 0.12) + 0.063 * energy) * Math.sin(pi * f)
-      p.material.rotation = t * 0.42 + i * 1.3
+      let f = ((still ? 0 : phase * 0.205) + i / puffs.length) % 1
+      p.material.opacity = ((stoneRim ? 0.158 : 0.12) + 0.16 * energy) * Math.sin(pi * f)
+      p.material.rotation = (still ? 0 : t) * 0.42 + i * 1.3
       p.position.set(
-        (0.36 + f * 0.31) * Math.sin(i * 2 + t + f),
-        1.11 + f * (1.44 + b * 0.32),
+        (0.32 + f * (0.39 + energy * 0.32)) * Math.sin(i * 2 + (still ? 0 : t) + f),
+        1.11 + f * (1.44 + b * 1.08),
         0.26 * Math.cos(i * 3 + t),
       )
-      p.scale.setScalar(0.43 + Math.sin(pi * f) * (0.54 + b * 0.25))
+      p.scale.setScalar(0.43 + Math.sin(pi * f) * (0.54 + b * 0.66))
     })
     rings.forEach((r, i) => {
       r.visible = !stoneRim || energy > 0.05
