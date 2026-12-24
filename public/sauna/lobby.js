@@ -84,7 +84,7 @@ function rounded(g, x, y, z, w, h, d, r, m) {
   })
   return mesh(g, geo, m, x, y - h / 2, z).rotateX(-pi / 2)
 }
-function towels(g, x, y, z, n) {
+export function towels(g, x, y, z, n) {
   for (let k = 0; k < n; k++) {
     const p = group(
       g,

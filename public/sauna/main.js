@@ -1,3 +1,4 @@
+import { checkIn, visitPanel, wrist } from './visit.js'
 import { heatCycle } from './heat.js'
 import { shimmer } from './shimmer.js'
 import { cameraBounds } from './camera.js'
@@ -62,6 +63,13 @@ await Promise.all([
   ),
   document.fonts.load('50px Jua', '639 Hz'),
 ])
+const keyNumber = await checkIn(renderer)
+const keyButton = document.createElement('button')
+keyButton.id = 'visitKey'
+keyButton.setAttribute('aria-label', keyNumber + '번 손목키 · 마음 보관함')
+keyButton.innerHTML = wrist(keyNumber)
+keyButton.onclick = () => visitPanel(panel, keyNumber, show)
+$('hud').append(keyButton)
 let shirt = Number(localStorage.shirt) || 0,
   towel = Number(localStorage.towel) || 0
 if (!sets[shirt]) shirt = 0
@@ -127,6 +135,9 @@ function notify(msg) {
 }
 const rest = restClock(show, notify, openShop)
 me.accessorize(...rest.equipped)
+cyl(me.hand, 0, -0.308, 0, 0.088, 0.071, 0xf05d28)
+cyl(me.hand, 0.085, -0.31, 0, 0.058, 0.021, 0xff7638).rotateZ(Math.PI / 2)
+cyl(me.hand, 0.098, -0.31, 0, 0.048, 0.009, 0xffe3b7).rotateZ(Math.PI / 2)
 let updateShop
 const mixer = $('mixer')
 function adjustMix() {
@@ -656,6 +667,11 @@ function end() {
     b.onclick = () => go(9)
     panel.append(b)
   }
+  const checkout = document.createElement('button')
+  checkout.className = 'keyLink checkout'
+  checkout.textContent = '손목키 반납하고 나가기'
+  checkout.onclick = () => visitPanel(panel, keyNumber, show, true)
+  panel.append(checkout)
   $('rest').onclick = () => go(8)
   $('exit').onclick = () => go(-1, true)
 }
@@ -793,6 +809,7 @@ window.onkeydown = (e) => {
     return
   }
   if (mixer.contains(e.target) && !mixer.hidden && e.code.startsWith('Arrow')) return
+  if (e.target === keyButton && (e.code === 'Space' || e.code === 'Enter')) return
   if (panel.open || e.repeat || e.isComposing || chat.key(e)) return
   if ((id === 9 || id === 0 || id === 1 || themes[id]) && e.code === 'KeyH') {
     document.body.classList.toggle('clean')

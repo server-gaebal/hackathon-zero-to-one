@@ -1322,3 +1322,93 @@ dialog button:disabled {
 @media (max-width: 555px), (max-height: 480px) {
   #roomBoard:not([hidden]) {height:35px;font-size:15px;padding:0 10px}
 }
+
+@font-face {
+  font-family: Desk;
+  src: url('/fonts/PretendardVariable.woff2') format('woff2');
+  font-weight:100 900;
+  font-display:swap;
+}
+#hud[hidden], #load[hidden] {display:none}
+#reception, #visitPanel {
+  font: 500 16px/1.5 Desk,sans-serif;
+  letter-spacing:-.035em;
+  word-break:keep-all;
+}
+#reception {
+  position:fixed;inset:0;display:grid;place-items:end center;
+  background:linear-gradient(transparent 55%,#200b0152 76%,#190804e6);
+  padding:0 5vw max(6dvh,env(safe-area-inset-bottom));
+}
+.welcome {
+  width:min(840px,100%);display:flex;align-items:center;justify-content:space-between;
+  gap:24px;color:#fff6e4;text-shadow:0 2px 8px #2a0c03;
+}
+.staff {color:#ffcf98;font-size:15px;font-weight:700}
+.welcome h1 {font:400 clamp(29px,3.1vw,42px)/1.18 Jua,sans-serif;margin:6px 0}
+.welcome p {font-size:18px;margin:0;color:inherit}
+.collect {text-align:center;min-width:215px}
+.collect small {display:block;font:500 14px Desk,sans-serif;margin-top:10px;color:#ffe5cd}
+#reception button,#visitPanel button,.keyLink.checkout {
+  font:700 17px Desk,sans-serif;width:100%;letter-spacing:-.025em;
+  border:0;box-shadow:none;backdrop-filter:none;
+}
+#reception .keyAction,#visitPanel .keyAction {color:#fff;background:#bc3f1a;border-radius:10px}
+#reception .collect .keyAction {color:#4c1a0d;background:#ffebc9;box-shadow:0 4px 0 #d49a68}
+#reception.issued {place-items:center;padding:14px;background:#20100675;backdrop-filter:blur(5px)}
+.keyTicket {
+  background:#fffaf3;color:#57271a;width:min(403px,92vw);border-radius:17px;
+  box-shadow:0 14px 48px #28110470;padding:0 24px 13px;max-height:93dvh;overflow:auto;
+}
+.keyTicket, .keyTicket * {touch-action:pan-y}
+.keyTicket header {
+  display:flex;justify-content:space-between;align-items:center;
+  padding:0 24px;margin:0 -24px 22px;background:#ffefd8;border-bottom:1px solid #f3cdae;
+  height:56px;font-size:14px;font-weight:700;
+}
+.keyTicket header span {width:86px;height:30px;background:#c34319;mask:url(/sauna/x-auna-wordmark.png) center/contain no-repeat}
+.keyTicket h1,.keyTicket h2 {font:750 25px/1.4 Desk,sans-serif;letter-spacing:-.05em;margin:0}
+.keyTicket p {font:500 16px/1.6 Desk,sans-serif;margin:14px 0 24px;color:#694638}
+#reception .keyLink,#visitPanel .keyLink,.keyLink.checkout {color:#7c412f;background:transparent;font-size:15px;height:46px;text-decoration:underline;text-underline-offset:4px}
+.keyLink.checkout {color:#ffdaaa}
+.keyTicket textarea {font:500 16px/1.5 Desk,sans-serif;color:#402718;background:white;border:1px solid #e0bd9e;width:100%;height:144px;border-radius:8px;padding:12px;resize:vertical;margin-bottom:12px;user-select:text;touch-action:auto}
+.wrist {position:relative;display:grid;place-items:center;aspect-ratio:3.11;width:100%;margin:25px auto}
+.wrist img,.wrist b {position:absolute}
+.wrist img:first-child {width:100%}
+.wrist img:nth-child(2){width:32.1%}
+.wrist b {font:800 31px/1 Desk,sans-serif;color:#57271a;top:41%;font-variant-numeric:tabular-nums}
+#visitKey {position:absolute;top:calc(clamp(12px,2vw,32px) + 63px);left:clamp(12px,2vw,32px);height:46px;width:91px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;filter:drop-shadow(0 2px 3px #210b0666)}
+#visitKey .wrist {margin:0}
+#visitKey img:nth-child(2) {width:44%}
+#visitKey b {font-size:14px;top:36%}
+#panel:has(#visitPanel) {padding:0;width:fit-content;background:none;border:none;box-shadow:none}
+#panel:has(#visitPanel)>.row {position:absolute;top:9px;right:12px;z-index:1}
+#panel:has(#visitPanel)>.row h2 {display:none}
+#panel:has(#visitPanel) .close {height:36px;width:36px;background:transparent;box-shadow:none;color:#6b3220;border:none}
+#visitPanel header {padding-right:58px}
+@media(prefers-reduced-motion:no-preference) {
+ .keyTicket .wrist {animation:handOver .54s cubic-bezier(.16,1,.3,1)}
+ @keyframes handOver {from{opacity:.1;transform:translateY(24px) scale(.65) rotate(-6deg)}}
+}
+@media(max-width:760px) {
+  #visitKey {top:57px;width:80px;left:12px}
+  #visitKey b {font-size:13px}
+  #reception {padding-bottom:max(4dvh,env(safe-area-inset-bottom))}
+  .welcome {flex-direction:column;text-align:center;gap:18px}
+  .welcome p {font-size:15px}
+  .collect {width:min(350px,100%)}
+  .collect small {font-size:13px}
+  .keyTicket p {font-size:15px}
+}
+@media(max-height:530px) {
+  .welcome {flex-direction:row;text-align:left;gap:10px}
+  .welcome h1 {font-size:23px;margin:2px 0}
+  .welcome p,.staff {font-size:13px}
+  .collect {min-width:164px;width:32%}
+  #reception .collect .keyAction {height:42px}
+  .collect small {font-size:12px;margin-top:5px}
+  .keyTicket .wrist {width:206px;margin:8px auto}
+  .keyTicket .wrist b {font-size:21px}
+  .keyTicket p {margin:6px 0 10px}
+  .keyTicket header {height:38px;margin-bottom:8px}
+}
