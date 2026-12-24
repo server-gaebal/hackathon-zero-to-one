@@ -2,12 +2,15 @@ import { expect, it, vi } from 'vitest'
 import { postcards } from '../../server/sauna-cards'
 import { readFileSync } from 'node:fs'
 
-it('opens X-AUNA across hosts while preserving account and payment callbacks', () => {
-  const config = JSON.parse(readFileSync('vercel.json', 'utf8'))
-  const route = config.redirects.find((entry: { source: string }) => entry.source === '/')
-  expect(route.has).toBeUndefined()
-  for (const key of ['google', 'code', 'alertPayment']) expect(route.missing).toContainEqual({ type: 'query', key })
-  expect(readFileSync('public' + route.destination, 'utf8')).toContain('/sauna/main.js')
+it('keeps the game at the root and redirects old links in one hop', () => {
+  const { redirects } = JSON.parse(readFileSync('vercel.json', 'utf8'))
+  expect(redirects.some((r: { source: string }) => r.source === '/')).toBe(false)
+  for (const source of ['/sauna/index.html', '/sauna', '/index.html']) {
+    expect(redirects).toContainEqual({ source, destination: '/', permanent: true })
+  }
+  const html = readFileSync('index.html', 'utf8')
+  expect(html).toContain('<canvas id="world">')
+  expect(html).toContain('rel="canonical" href="https://xauna.app/"')
 })
 
 it('isolates anonymous sauna cards from account records and rejects non-owner deletes', async () => {

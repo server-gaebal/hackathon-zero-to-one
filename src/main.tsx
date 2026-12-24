@@ -1,12 +1,12 @@
 const query = new URLSearchParams(location.search)
-function enterSauna() {
-  location.replace('/sauna/index.html' + location.search + location.hash)
-}
-
 if (query.has('google') || query.has('code') || query.has('alertPayment')) {
   void import('./accountReturn').then(({ handleReturn }) => {
-    if (!handleReturn()) location.replace('/sauna/index.html')
+    if (!handleReturn()) location.replace('/')
   })
 } else {
-  enterSauna()
+  const game = document.querySelector<HTMLTemplateElement>('#game')!
+  const entry = document.createElement('script')
+  entry.type = 'module'
+  entry.src = '/sauna/main.js'
+  document.body.replaceChildren(game.content, entry)
 }

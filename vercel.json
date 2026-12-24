@@ -32,7 +32,7 @@
       ]
     },
     {
-      "source": "/((?!alert-checkout[.]html$|sauna(?:/|$)).*)",
+      "source": "/((?!$|alert-checkout[.]html$|sauna(?:/|$)).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -61,6 +61,15 @@
           "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://xauna.app wss://merry-post-demo.vercel.app"
         }
       ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; frame-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://bflujzyraeqknpiynmyo.supabase.co wss://merry-post-demo.vercel.app wss://xauna.app"
+        }
+      ]
     }
   ],
   "functions": {
@@ -71,23 +80,19 @@
   "buildCommand": "npm run build",
   "redirects": [
     {
-      "source": "/",
-      "missing": [
-        {
-          "type": "query",
-          "key": "google"
-        },
-        {
-          "type": "query",
-          "key": "code"
-        },
-        {
-          "type": "query",
-          "key": "alertPayment"
-        }
-      ],
-      "destination": "/sauna/index.html",
-      "permanent": false
+      "source": "/sauna/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/sauna",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }
