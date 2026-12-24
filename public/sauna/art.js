@@ -313,11 +313,8 @@ function fringe(side) {
   return g
 }
 function expression(head, eyes) {
-  mesh(head, prim('complexion', complexion), porcelain, 0, -0.046, 0.082).scale.set(
-    0.398,
-    0.34,
-    0.361,
-  )
+  const face = mesh(head, prim('complexion', complexion), porcelain, 0, -0.046, 0.082)
+  face.scale.set(0.398, 0.34, 0.361)
   for (const s of [-1, 1]) {
     mesh(
       head,
@@ -345,6 +342,91 @@ function expression(head, eyes) {
   })
   mesh(head, lip, 0x8c342e, 0, 0, 0)
   for (let s of [-1, 1]) ball(head, s * 0.034, -0.13, 0.432, 0.0066, 0.0066, 0.0066, 0x8c342e)
+  return face
+}
+
+// Pearled sweat follows the curved cheek, slowly gathering before sliding down.
+function perspiration(head, face, tee) {
+  // Darken the cotton from the collar down, preserving the chosen outfit dye.
+  const cotton = tee.material
+  tee.material = cotton.clone()
+  tee.material.color = cotton.color
+  tee.material.vertexColors = true
+  const pos = tee.geometry.attributes.position
+  const weights = new Float32Array(pos.count)
+  for (let i = 0; i < pos.count; i++) {
+    const shoulder = Math.max(0, 1 - (pos.getX(i) / 0.24) ** 2)
+    const collar = T.MathUtils.smoothstep(pos.getY(i), 0.53, 0.82)
+    weights[i] = shoulder * collar * (pos.getZ(i) < 0 ? 0.35 : 0.17)
+  }
+  const colors = new T.BufferAttribute(new Float32Array(pos.count * 3), 3)
+  tee.geometry.setAttribute('color', colors)
+  let last = -1
+  const flush = porcelain.clone()
+  face.material = flush
+  const water = new T.MeshBasicMaterial({
+    color: 0xd2f5ff,
+    transparent: true,
+    opacity: 0.6,
+    depthWrite: false,
+  })
+  const shape = prim('sweat', () => {
+    const g = new T.SphereGeometry(1, 14, 12)
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const taper = 0.87 - 0.44 * p.getY(i)
+      p.setXYZ(i, p.getX(i) * taper, p.getY(i), p.getZ(i) * taper)
+    }
+    return g
+  })
+  const beads = [-1, 1, -1, 1].map((side) => {
+    const drop = mesh(head, shape, water, 0, 0, 0)
+    ball(drop, side * 0.21, 0.18, 0.8, 0.27, 0.2, 0.14, shine)
+    return drop
+  })
+  return (t, heat, still) => {
+    const damp = Math.round(heat * 32)
+    if (damp !== last) {
+      last = damp
+      for (let i = 0; i < pos.count; i++) {
+        const v = 1 - (weights[i] * damp) / 32
+        colors.setXYZ(i, v, v, v)
+      }
+      colors.needsUpdate = true
+    }
+    flush.color.setRGB(1, 1 - heat * 0.29, 1 - heat * 0.26)
+    flush.roughness = 0.84 - heat * 0.42
+    beads.forEach((drop, i) => {
+      const side = i % 2 ? 1 : -1
+      const f = still ? 0.48 : (t * (0.173 + i * 0.013) + i * 0.37) % 1
+      const size =
+        T.MathUtils.smoothstep(heat, 0.18, 0.64) *
+        T.MathUtils.smoothstep(f, 0.02, 0.43) *
+        (1 - T.MathUtils.smoothstep(f, 0.78, 1))
+      drop.visible = size > 0.05
+      if (!drop.visible) return
+      const slide = f ** 3
+      if (i >= 2) {
+        // The rear pair follows the outer lock below the towel, behind the ears.
+        const y = -0.105 - slide * 0.2
+        const r = Math.sqrt(1 - ((y + 0.098) / 0.238) ** 2)
+        drop.position.set(side * (0.279 + r * 0.091), y, -0.119 - r * 0.099)
+        drop.rotation.set(0.6 * slide, side * 2.4, 0, 'YXZ')
+        drop.scale.set(0.027, 0.033 + slide * 0.05, 0.02).multiplyScalar(size)
+        return
+      }
+      const y = -0.045 - slide * 0.26
+      const angle = side * 0.94
+      const radius = Math.sqrt(1 - ((y + 0.046) / 0.34) ** 2)
+      drop.position.set(
+        0.408 * radius * Math.sin(angle),
+        y,
+        0.082 + 0.372 * radius * Math.cos(angle),
+      )
+      drop.rotation.set(slide * 0.84, angle, 0, 'YXZ')
+      drop.scale.set(0.027, 0.034 + 0.05 * slide, 0.021).multiplyScalar(size)
+    })
+  }
 }
 
 export function avatar(g, shirt = 0, towel = 0) {
@@ -365,7 +447,13 @@ export function avatar(g, shirt = 0, towel = 0) {
   ball(body, 0, 0.85, 0, 0.13, 0.096, 0.13, skin)
   const contour = prim('face', () => new T.SphereGeometry(1, 64, 48))
   mesh(head, contour, hair, 0, 0, -0.037).scale.set(0.409, 0.356, 0.355)
-  expression(head, eyes)
+  const face = expression(head, eyes)
+  let sweat
+  a.sweat = (t, heat, still) => {
+    if (!sweat && heat <= 0) return
+    sweat ??= perspiration(head, face, body.getObjectByName('crew-tee'))
+    sweat(t, heat, still)
+  }
   towelWrap(head, hat)
   for (let i = -3; i <= 3; i++) {
     let a = i * 0.38

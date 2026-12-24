@@ -1137,14 +1137,41 @@ dialog button:disabled {
 #mixer label:not([hidden]) {display:grid;grid-template-columns:73px 1fr 42px;align-items:center;margin-top:7px}
 #mixer input {width:100%;margin:0;accent-color:#ffb079;height:25px;cursor:pointer}
 #mixer output {text-align:right;font-size:14px}
-.warming #hud::before {
+/* Keep the optical layer behind the HUD and the central sightline clear. */
+#saunaHeat {
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ background:
+   radial-gradient(ellipse at 50% 46%,transparent 40%,#ffab501f 70%,#ce461598 106%),
+   linear-gradient(0deg,#ff8b3d30,transparent 26%);
+}
+#saunaHeat::before, #saunaHeat::after {
  content:"";
  position:absolute;
- inset:0;
- opacity:var(--warmth, .45);
- background:radial-gradient(ellipse at 50% 46%,transparent 43%,#ff873420 78%,#af431b7a 108%);
- pointer-events:none;
+ inset:-6%;
+ opacity:0;
+ transition:opacity 1.4s;
 }
+#saunaHeat.seated::before {
+ opacity:.82;
+ background:
+   radial-gradient(ellipse 26% 60% at 0 64%,#ffedc29c,transparent),
+   radial-gradient(ellipse 33% 43% at 100% 18%,#ffc79091,transparent),
+   radial-gradient(ellipse 60% 20% at 54% 104%,#fff0d987,transparent);
+}
+@media(prefers-reduced-motion:no-preference) {
+ #saunaHeat.seated::before {animation:humidAir 8s ease-in-out alternate infinite}
+ #saunaHeat.seated::after {
+   background:
+     radial-gradient(ellipse 5px 8px at 12% 35%,#fff8dfaa,transparent 48%,#ffdfae44 76%,transparent),
+     radial-gradient(ellipse 4px 6px at 88% 18%,#fff7db99,transparent 46%,#ffffff45 72%,transparent),
+     radial-gradient(ellipse 3px 4px at 89% 16%,#fff7db88,transparent);
+   animation:condense 12s ease-in infinite;
+ }
+}
+@keyframes humidAir {from{transform:translate(-2%,3%)}to{transform:translate(3%,-4%)}}
+@keyframes condense {0%,30%{opacity:0;transform:translateY(0)}65%{opacity:.84;transform:translateY(1%)}100%{opacity:0;transform:translateY(21%)}}
 .warming #bottom {
  padding:5px 6px 5px 18px;
  gap:13px;

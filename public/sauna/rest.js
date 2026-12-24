@@ -98,10 +98,6 @@ export function restClock(show, notify, openShop) {
       }
       if (last !== Math.floor(elapsed / 1000)) {
         last = Math.floor(elapsed / 1000)
-        document.body.style.setProperty(
-          '--warmth',
-          String(0.45 + 0.55 * Math.min(1, elapsed / 90000)),
-        )
         const f = ledgers[room].progress(elapsed)
         const depth = 15 * Math.sqrt(1 - f)
         top.setAttribute('y', 23 - depth)
