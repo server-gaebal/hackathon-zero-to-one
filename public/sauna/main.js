@@ -274,6 +274,7 @@ const letters = createLetters({
 })
 let bath = null
 const baths = bathRooms({
+  icon,
   panel,
   show,
   send(packet) {
@@ -1015,7 +1016,7 @@ function frame(now) {
         : ''
   else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : ''
   if (themes[id]) info = ''
-  if (id === 10) info = bath.topic + ' · ' + bath.number + '호'
+  if (id === 10) info = ''
   if (id === 8) info = path.length ? '이동 중' : ''
   if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '족욕탕' : ''
   $('benchMail').hidden = !(id === 9 && watching)
@@ -1107,6 +1108,7 @@ function frame(now) {
               ? 1.26
               : 1.01) *
           (1 - cinematic)
+    if (id === 10) offset = portrait ? 0.74 : 1.8
     if (id === 8) offset = portrait ? 0.67 : 1.49
     if (id === 9) offset *= 1 - 0.72 * T.MathUtils.smoothstep(pos.z, 3, 8)
     if (inLobby) offset = (portrait ? 0.35 : 0.84) * (1 - T.MathUtils.smoothstep(pos.z, 18, 22.5))
