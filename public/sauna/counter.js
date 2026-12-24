@@ -120,8 +120,32 @@ export function counter(renderer, number) {
   const greet = attendant(scene, 1.036)
   batch(fixed)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const smooth = T.MathUtils.smoothstep
+  const mix = T.MathUtils.lerp
   let frame,
-    issued = false
+    issued = 0,
+    taken = 0
+  // Pick the key up from the tray, hold it out, then pass it below the camera to the visitor.
+  function handOver(now) {
+    const since = (start, seconds) =>
+      !start ? 0 : reduce.matches ? 1 : Math.min(1, (now - start) / 1000 / seconds)
+    const offer = since(issued, 1.5)
+    const pass = smooth(since(taken, 0.75), 0, 1)
+    const lift = smooth(offer, 0.32, 1)
+    const swing = Math.sin(lift * Math.PI) * 0.14
+    band.position.set(
+      0,
+      mix(mix(1.105, 1.25, lift) + swing, 1.02, pass),
+      mix(mix(0.642, 1.27, lift), 3.1, pass),
+    )
+    band.rotation.x = mix(0, 1.16, lift)
+    band.visible = pass < 1
+    return {
+      reach: smooth(offer, 0, 0.3) * (1 - pass),
+      y: mix(band.position.y, 1.25, pass),
+      z: mix(band.position.z, 1.27, pass),
+    }
+  }
   function animate(ms) {
     const t = reduce.matches ? 0 : ms * 0.001
     const aspect = innerWidth / innerHeight
@@ -130,15 +154,17 @@ export function counter(renderer, number) {
     camera.position.set(0, 1.99, 4.04)
     camera.lookAt(0, aspect < 0.85 ? 1.16 : 1.38, 0)
     camera.updateProjectionMatrix()
-    greet(t, issued)
+    greet(t, issued, handOver(performance.now()))
     renderer.render(scene, camera)
     frame = requestAnimationFrame(animate)
   }
   animate(0)
   return {
     issue() {
-      issued = true
-      band.visible = false
+      issued = performance.now()
+    },
+    take() {
+      taken = performance.now()
     },
     close() {
       cancelAnimationFrame(frame)

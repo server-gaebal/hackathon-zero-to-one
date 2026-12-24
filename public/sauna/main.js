@@ -1,10 +1,15 @@
 import { rooftop } from './rooftop.js'
 import { bathRooms } from './bathRooms.js'
 import { checkIn, visitPanel, wrist } from './visit.js'
+import { chatAtDesk } from './intro.js'
 import { heatCycle } from './heat.js'
 import { shimmer } from './shimmer.js'
-import { cameraBounds } from './camera.js'
+import { crowd } from './crowd.js'
+import { cameraBounds, chaseCamera, insideActor } from './camera.js'
 let constrainCamera
+const chase = chaseCamera()
+const nudge = crowd()
+let lookedAt = -Infinity
 import { shop } from './shop.js'
 import { restClock } from './rest.js'
 import { soundtrack, masterLevel } from './music.js'
@@ -472,6 +477,10 @@ function show(title, content) {
   panel.querySelector('.close').onclick = () => panel.close()
   panel.showModal()
 }
+function talk() {
+  show('카운터', '<div id="deskTalk"></div>')
+  chatAtDesk(panel.querySelector('#deskTalk'), panel)
+}
 function help() {
   show(
     'X-AUNA 이용 안내',
@@ -757,7 +766,7 @@ function act() {
   } else if (v === 'drink') {
     notify('시원한 식혜 한 모금!')
     hiss()
-  } else ({ dress, pour, end })[v]()
+  } else ({ dress, pour, end, talk })[v]()
 }
 action.onclick = act
 $('benchMail').onclick = letters.read
@@ -830,6 +839,7 @@ world.onpointermove = (e) => {
   if (!world.hasPointerCapture(e.pointerId)) return
   if (tapOrigin && Math.hypot(e.clientX - tapOrigin.x, e.clientY - tapOrigin.y) > 7)
     tapOrigin = null
+  lookedAt = performance.now()
   yaw -= (e.clientX - px) * 0.006
   pitch = T.MathUtils.clamp(
     pitch + (e.clientY - py) * 0.003,
@@ -957,7 +967,16 @@ function frame(now) {
     if (allowed(nx, pos.z)) pos.x = nx
     if (allowed(pos.x, nz)) pos.z = nz
     me.rotation.y +=
-      Math.atan2(Math.sin(a - me.rotation.y), Math.cos(a - me.rotation.y)) * Math.min(1, dt * 15)
+      Math.atan2(Math.sin(a - me.rotation.y), Math.cos(a - me.rotation.y)) * (1 - Math.exp(-dt * 11))
+  }
+  // Routes steer the view themselves, and a manual look wins for a second after the drag.
+  yaw += chase.update(pos, yaw, dt, !path.length && now - lookedAt > 1000, sit)
+  if (!sit && !pouring && !path.length) {
+    const push = nudge(pos, [...area.actors, ...others.values()], dt)
+    const { x: fromX, z: fromZ } = pos
+    if (push.x && allowed(pos.x + push.x, pos.z)) pos.x += push.x
+    if (push.z && allowed(pos.x, pos.z + push.z)) pos.z += push.z
+    chase.shift(pos.x - fromX, pos.z - fromZ)
   }
   if (id === 9 && pos.z > 4.18 !== inLobby) updateLocation()
   me.pose(t, Math.min(1, speed), sit, now < pourEnd - 2250, seatHeight(pos.x, pos.z))
@@ -1131,8 +1150,8 @@ function frame(now) {
         (1 - 0.57 * T.MathUtils.smoothstep(-pos.z, 7, 9.1))
     if (id === 0 && pos.z < -4) offset *= 0.86
     let focus = cinematic * (rooms[id] && portrait ? 0.96 : 1.16)
-    let fx = pos.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
-      fz = pos.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
+    let fx = chase.focus.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
+      fz = chase.focus.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
     camera.position.set(
       fx + distance * Math.sin(view),
       1.08 + distance * Math.tan(pitch + 0.076) + (id === 0 ? 0.21 : 0),
@@ -1207,16 +1226,8 @@ function frame(now) {
     shore.move(t, 0.12 + 0.88 * mix)
     track?.shore(mix)
   }
-  for (let actor of [...area.actors, ...others.values()]) {
-    let dx = actor.position.x - pos.x,
-      dz = actor.position.z - pos.z
-    actor.visible =
-      Math.hypot(dx, dz) > 0.48 &&
-      !(
-        Math.abs(dx * Math.cos(view) - dz * Math.sin(view)) < 0.52 &&
-        dx * Math.sin(view) + dz * Math.cos(view) > 0.2
-      )
-  }
+  for (let actor of [...area.actors, ...others.values()])
+    actor.visible = !insideActor(camera.position, actor.position)
   if (panel.open && panel.classList.contains('closet')) {
     updateShop?.()
     viewer.render(renderer, t)

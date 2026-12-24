@@ -1,4 +1,6 @@
 import { rooms } from './catalog.js'
+import { welcome } from './intro.js'
+import { openMatch } from './match.js'
 
 const keyName = 'xauna.visit.key'
 const noteName = 'xauna.visit.note'
@@ -26,49 +28,20 @@ export async function checkIn(renderer) {
   document.body.append(desk)
   document.getElementById('load').hidden = true
   const room = rooms.find(([, hz]) => '#' + hz === location.hash)
-  const place = room ? room[0] + ' 싸우나' : '로비'
-  desk.innerHTML = `<section class="welcome" aria-labelledby="greeting">
-    <div class="greeting">
-      <div class="deskMark"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M3 14c0 11 30 11 30 0M8 14c0 6 20 6 20 0M12 11c2-3-4-4-1-8m7 8c3-3-4-5-1-10m7 10c2-3-4-4-1-8"/></svg> X-AUNA <span>CHECK IN</span></div>
-      <h1 id="greeting">${room ? place + '로 오셨어요?' : '어서 오세요.'}</h1>
-      <p>손목키를 챙겨 편히 쉬다 가세요.</p>
-    </div>
-    <div class="claimNumber"><span>사물함</span><strong>${number}</strong></div>
-    <div class="collect"><button class="keyAction" id="takeKey">손목키 받기<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></svg></button><small>로그인 없이 입장할 수 있어요</small></div>
-  </section>`
-  return new Promise((resolve) => {
-    const take = desk.querySelector('#takeKey')
-    take.onclick = () => {
-      stage.issue()
-      desk.className = 'issued'
-      function receipt() {
-        desk.innerHTML = ticket(
-          '손목키 수령',
-          `
-        <h1>${Number(number)}번 키, 여기 있어요.</h1>
-        ${wrist(number)}
-        <p>손목키를 누르면 나만 볼 수 있는<br>메모를 남길 수 있어요.</p>
-        <button class="keyAction" id="enterHall">쉬러 가기</button>
-        <button class="keyLink" id="firstNote">내 메모 쓰기</button>`,
-        )
-        const enter = () => {
-          sessionStorage.setItem(keyName, number)
-          stage.close()
-          desk.remove()
-          hud.hidden = false
-          resolve(number)
-        }
-        desk.querySelector('#enterHall').onclick = enter
-        desk.querySelector('#enterHall').focus({ preventScroll: true })
-        desk.querySelector('#firstNote').onclick = () =>
-          noteEditor(desk, number, enter, '저장하고 입장하기', receipt)
-      }
-      receipt()
-    }
+  await welcome(desk, {
+    number,
+    place: room && room[0] + ' 싸우나',
+    issue: stage.issue,
+    take: stage.take,
   })
+  sessionStorage.setItem(keyName, number)
+  stage.close()
+  desk.remove()
+  hud.hidden = false
+  return number
 }
 
-function noteEditor(container, number, done, submitLabel, cancel = done) {
+function noteEditor(container, number, done, submitLabel) {
   container.innerHTML = ticket(
     number + '번 손목키',
     `
@@ -86,7 +59,7 @@ function noteEditor(container, number, done, submitLabel, cancel = done) {
     else sessionStorage.removeItem(noteName)
     done()
   }
-  container.querySelector('.keyLink').onclick = cancel
+  container.querySelector('.keyLink').onclick = done
   field.focus({ preventScroll: true })
 }
 
@@ -158,11 +131,12 @@ export function visitPanel(panel, number, show, returning = false) {
       <p>${checkout ? '반납하면 이 키와 메모는 사라져요. 모아 둔 온기와 구매한 장식은 그대로 남아요.' : '지금 자리를 떠나지 않고 나만의 메모를 남기거나 다시 읽을 수 있어요.'}</p>
       ${checkout ? '<label for="dailyLine">하루 한 줄 · 선택</label><input id="dailyLine" maxlength="80" placeholder="오늘도 여기까지 오느라 수고했어요."><small>적으면 키 번호와 함께 24시간 공개돼요. 실명과 연락처는 빼 주세요.</small><div role="status"></div>' : '<button id="dailyEntry">다녀간 사람들의 하루 한 줄</button>'}
       <button class="keyAction">${checkout ? '키 반납하고 나가기' : '내 메모 열기'}</button>
-      ${checkout ? '' : '<button id="exchangeEntry">익명 한 줄 고민 · 답변</button>'}
+      ${checkout ? '' : '<button id="matchEntry">마음 보관함 열기</button><button id="exchangeEntry">익명 한 줄 고민 · 답변</button>'}
       <button class="keyLink">${checkout ? '더 쉬기' : '손목키 반납하기'}</button>`,
     )
     if (!checkout)
       target.querySelector('#dailyEntry').onclick = () => dailyList(target, () => display(false))
+    if (!checkout) target.querySelector('#matchEntry').onclick = () => openMatch(panel, show)
     if (!checkout)
       target.querySelector('#exchangeEntry').onclick = () => {
         show('한 줄 고민', '<div id="boardRoot">한 줄 고민을 불러오는 중…</div>')

@@ -1,0 +1,40 @@
+/* Same paper as the wrist key panel. */
+#panel:has(#matchRoot) {
+  width:min(440px,94vw);max-height:94dvh;overflow:auto;padding:0;color:#4a2318;background:#fff8ec;
+  border:0;border-radius:18px;box-shadow:0 20px 65px #15080066;word-break:keep-all
+}
+#panel:has(#matchRoot)>.row {margin:0;padding:12px 14px 12px 24px;background:#ffefd8}
+#panel:has(#matchRoot)>.row h2 {font:700 17px Desk,sans-serif;margin:0}
+#panel:has(#matchRoot)>.row img {display:none}
+#panel:has(#matchRoot) .close {width:38px;height:38px;min-height:0;padding:0;color:#4a2318;background:none;border:0;box-shadow:none}
+#matchRoot {display:grid;gap:14px;padding:24px;font:500 16px/1.55 Desk,sans-serif;letter-spacing:-.025em}
+#matchRoot fieldset {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;border:0;margin:0;padding:0;min-width:0}
+#matchRoot h2 {display:block;font:750 23px/1.35 Desk,sans-serif;letter-spacing:-.045em;margin:0}
+#matchRoot p {margin:0;color:#6b4434}
+#matchRoot button {
+  width:100%;min-height:48px;font:600 16px Desk,sans-serif;letter-spacing:-.025em;color:#4a2318;background:#fbe6c9;
+  border:0;border-radius:24px;box-shadow:none;backdrop-filter:none;padding:0 18px
+}
+#matchRoot button:hover {transform:none;filter:none}
+#matchRoot button.main {color:#fff;background:#c2411c}
+#matchRoot button:disabled {opacity:.55}
+#matchRoot :focus-visible {outline:3px solid #2f6f62;outline-offset:2px}
+#matchRoot dl {margin:0}
+#matchRoot dl div {display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eccfae}
+#matchRoot dt {color:#7a5140}
+#matchRoot dd {margin:0;font-weight:700}
+#matchRoot .matchTools {display:flex;gap:8px;justify-content:center}
+#matchRoot :is(.quiet,.account button) {width:auto;min-height:40px;padding:0 8px;font-size:14px;color:#8f3216;background:none;text-decoration:underline;text-underline-offset:3px}
+#matchRoot .matchConfirm {display:grid;gap:10px}
+#matchRoot .matchError {color:#a52814}
+#matchRoot .account {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;font-size:14px;border-top:1px solid #eccfae;padding-top:12px}
+#matchRoot .account a {color:#8f3216;text-underline-offset:3px}
+#matchRoot dialog {color:#4a2318;background:#fff8ec;border:0}
+#matchRoot dialog .actions {display:grid;gap:8px;margin-top:16px}
+#matchRoot dialog p {margin-top:12px}
+#matchRoot .matchLog {height:min(340px,44dvh);overflow:auto;display:flex;flex-direction:column;gap:8px;background:#ffefd8;border-radius:14px;padding:14px}
+#matchRoot .matchLog p {align-self:flex-start;max-width:82%;padding:8px 13px;color:#4a2318;background:#fff;border-radius:15px;overflow-wrap:anywhere}
+#matchRoot .matchLog .mine {align-self:flex-end;color:#fff;background:#c2411c}
+#matchRoot form {display:flex;gap:8px}
+#matchRoot form input {flex:1;min-width:0;margin:0;height:48px;padding:0 14px;font:500 16px Desk,sans-serif;color:#4a2318;background:#fff;border:2px solid #eccfae;border-radius:16px}
+#matchRoot form button {width:auto;flex:none}

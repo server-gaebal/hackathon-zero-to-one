@@ -5,8 +5,9 @@ import { locale, t } from './locale'
 
 type Status = 'idle' | 'verifying' | 'failed' | 'deleting' | { confirm: () => Promise<void> }
 
-export function Account({ owner, busy, logout, reset }: {
+export function Account({ owner, profile = true, busy, logout, reset }: {
   owner: string | null
+  profile?: boolean
   busy: boolean
   logout: () => void
   reset: () => void
@@ -70,7 +71,7 @@ export function Account({ owner, busy, logout, reset }: {
       <a href={'/privacy.html' + lang} target="_blank" rel="noopener noreferrer">{t('개인정보 처리방침', 'Privacy policy', 'プライバシーポリシー')}</a>
       <a href={'/terms.html' + lang} target="_blank" rel="noopener noreferrer">{t('이용약관', 'Terms of use', '利用規約')}</a>
       {owner && <>
-        <GenderSetting key={owner} owner={owner} busy={busy} />
+        {profile && <GenderSetting key={owner} owner={owner} busy={busy} />}
         <button disabled={busy} onClick={logout}>{t('로그아웃', 'Sign out', 'ログアウト')}</button>
         <button disabled={busy} onClick={() => {
           setStatus('idle')

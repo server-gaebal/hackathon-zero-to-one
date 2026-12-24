@@ -22,6 +22,7 @@ const names = Object.fromEntries(shared.map(([id, title]) => [id, title]))
 const hallIcons = {
   평상: 'armchair',
   로비: 'compass',
+  카운터: 'message-circle',
   탈의실: 'shirt',
   입구: 'door-open',
   식혜: 'cup-soda',
