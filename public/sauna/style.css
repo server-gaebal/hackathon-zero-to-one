@@ -727,7 +727,7 @@ dialog button:disabled {
    radial-gradient(ellipse at 50% 46%,transparent 40%,#ffab501f 70%,#ce461598 106%),
    linear-gradient(0deg,#ff8b3d30,transparent 26%);
 }
-#saunaHeat::before, #saunaHeat::after {
+#saunaHeat::before {
  content:"";
  position:absolute;
  inset:-6%;
@@ -735,24 +735,39 @@ dialog button:disabled {
  transition:opacity 1.4s;
 }
 #saunaHeat.seated::before {
- opacity:.82;
+ opacity:calc(.42 + .58 * var(--radiant, 0));
  background:
+   radial-gradient(ellipse 53% 50% at 47% 106%,#ff9a45ad,transparent),
+   radial-gradient(ellipse 24% 64% at 100% 78%,#ff80328c,transparent),
+   radial-gradient(ellipse 25% 55% at 2% 74%,#ff7c3399,transparent),
    radial-gradient(ellipse 26% 60% at 0 64%,#ffedc29c,transparent),
    radial-gradient(ellipse 33% 43% at 100% 18%,#ffc79091,transparent),
    radial-gradient(ellipse 60% 20% at 54% 104%,#fff0d987,transparent);
 }
 @media(prefers-reduced-motion:no-preference) {
  #saunaHeat.seated::before {animation:humidAir 8s ease-in-out alternate infinite}
- #saunaHeat.seated::after {
-   background:
-     radial-gradient(ellipse 5px 8px at 12% 35%,#fff8dfaa,transparent 48%,#ffdfae44 76%,transparent),
-     radial-gradient(ellipse 4px 6px at 88% 18%,#fff7db99,transparent 46%,#ffffff45 72%,transparent),
-     radial-gradient(ellipse 3px 4px at 89% 16%,#fff7db88,transparent);
-   animation:condense 12s ease-in infinite;
+ #saunaHeat.seated i {
+   position:absolute;
+   top:27%;left:7%;width:9px;height:12px;
+   border-radius:53% 47% 52% 48% / 63% 64% 36% 37%;
+   background:radial-gradient(ellipse at 34% 24%,#fffbe2 3%,transparent 24%),
+     linear-gradient(155deg,#66341055,transparent 50%,#ffebc88a);
+   box-shadow:inset 0 -1px 1px #ffecb5b0,0 1px 3px #4a16073b;
+   opacity:0;
+   animation:condense 22s ease-in 2s infinite;
  }
+ #saunaHeat.seated i:nth-child(2) {left:92%;top:18%;animation-duration:26s;animation-delay:9s}
+ #saunaHeat.seated i:nth-child(3) {left:94%;top:21%;width:5px;height:7px;animation-duration:26s;animation-delay:10s}
+ #saunaHeat.seated i:nth-child(4) {left:4%;top:49%;width:6px;height:8px;animation-duration:31s;animation-delay:16s}
 }
 @keyframes humidAir {from{transform:translate(-2%,3%)}to{transform:translate(3%,-4%)}}
-@keyframes condense {0%,30%{opacity:0;transform:translateY(0)}65%{opacity:.84;transform:translateY(1%)}100%{opacity:0;transform:translateY(21%)}}
+@keyframes condense {
+ 0%{opacity:0;transform:scale(.15)}
+ 16%{opacity:.72;transform:translate(0,4px) scale(.85)}
+ 29%{opacity:.83;transform:translate(1px,12px)}
+ 38%{opacity:.65;transform:translate(-3px,10vh) scale(.93,1.32)}
+ 47%,100%{opacity:0;transform:translate(-2px,35vh) scale(.74,1.6)}
+}
 .warming #bottom {
  padding:5px 6px 5px 18px;
  gap:13px;

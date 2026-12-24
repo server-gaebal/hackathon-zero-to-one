@@ -21,6 +21,7 @@ export function hearth(root, updates, stoneRim = false, tint, housing) {
     (color) =>
       new T.MeshStandardMaterial({
         color,
+        emissive: 0xf64209,
         map: grain,
         bumpMap: grain,
         bumpScale: 0.027,
@@ -43,24 +44,24 @@ export function hearth(root, updates, stoneRim = false, tint, housing) {
     stone.rotation.set(0.2, j, 0.1)
   }
   cyl(g, 0, 0.868, 0, 0.74, 0.043, heat)
-  if (stoneRim) {
-    const emberMap = glow(0xffffff).map
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.4,
-        d = 0.6 * Math.sqrt(i / 12)
-      const ember = new T.Sprite(
-        new T.SpriteMaterial({
-          map: emberMap,
-          color: 0xff7424,
-          blending: T.AdditiveBlending,
-          depthWrite: false,
-          opacity: 0.84,
-        }),
-      )
-      ember.position.set(d * Math.cos(a), 1.19 - d * 0.24, d * Math.sin(a))
-      ember.scale.setScalar(0.53)
-      g.add(ember)
-    }
+  const embers = []
+  const emberMap = glow(0xffffff).map
+  for (let i = 0; i < 12; i++) {
+    const a = i * 2.4,
+      d = 0.6 * Math.sqrt(i / 12)
+    const ember = new T.Sprite(
+      new T.SpriteMaterial({
+        map: emberMap,
+        color: 0xff7424,
+        blending: T.AdditiveBlending,
+        depthWrite: false,
+        opacity: 0.84,
+      }),
+    )
+    ember.position.set(d * Math.cos(a), 1.17 - d * 0.24, d * Math.sin(a))
+    ember.scale.setScalar(0.53)
+    embers.push(ember)
+    g.add(ember)
   }
   if (housing) housing(g)
   else kiln(g, brass, tint)
@@ -126,21 +127,33 @@ export function hearth(root, updates, stoneRim = false, tint, housing) {
   )
   if (!stoneRim) hearts(g, updates)
   updates.push((t, pour, view, camera) => {
-    const { steam: energy, phase } = camera.userData.heat
+    const { steam: energy, phase, radiant, plume } = camera.userData.heat
     const still = camera.userData.still
-    let b = 0.24 + 0.76 * energy
-    const breath = Math.sin(t * 1.27) * 0.5 + 0.5
-    warmth.material.opacity = 0.53 + breath * 0.14 + energy * 0.28
-    light.intensity = 3.3 + energy * 4 + 0.53 * breath + 0.09 * Math.sin(t * 5)
+    const vapor = Math.max(plume, energy)
+    const b = 0.24 + 0.76 * vapor
+    const breath = still ? 0.5 : Math.sin(t * 1.27) * 0.5 + 0.5
+    for (const stone of basalt) stone.emissiveIntensity = radiant * 0.115 + energy * 0.08
+    embers.forEach((ember, i) => {
+      const flicker = still ? 0 : Math.sin(t * 1.55 + i * 2.4)
+      ember.material.opacity = Math.min(
+        1,
+        (stoneRim ? 0.68 : 0.09) + 0.52 * radiant + energy * 0.36 + flicker * 0.09,
+      )
+      ember.scale.setScalar(0.49 + radiant * (0.09 + 0.05 * flicker))
+    })
+    warmth.material.opacity = 0.53 + breath * 0.14 + energy * 0.28 + radiant * 0.26
+    light.distance = 6 + radiant * 3
+    light.intensity = 3.3 + energy * 4 + 0.53 * breath + radiant * 4.6 + plume * 1.5
 
     puffs.forEach((p, i) => {
       let f = ((still ? 0 : phase * 0.205) + i / puffs.length) % 1
-      p.material.opacity = ((stoneRim ? 0.158 : 0.12) + 0.16 * energy) * Math.sin(pi * f)
+      p.material.opacity =
+        ((stoneRim ? 0.158 : 0.12) + 0.16 * energy + 0.04 * plume) * Math.sin(pi * f)
       p.material.rotation = (still ? 0 : t) * 0.42 + i * 1.3
       p.position.set(
         (0.32 + f * (0.39 + energy * 0.32)) * Math.sin(i * 2 + (still ? 0 : t) + f),
         1.11 + f * (1.44 + b * 1.08),
-        0.26 * Math.cos(i * 3 + t),
+        0.26 * Math.cos(i * 3 + (still ? 0 : t)),
       )
       p.scale.setScalar(0.43 + Math.sin(pi * f) * (0.54 + b * 0.66))
     })
@@ -149,7 +162,10 @@ export function hearth(root, updates, stoneRim = false, tint, housing) {
       let f = (t * 0.15 + i / 5) % 1
       r.scale.setScalar(2.22 * (1.15 + f * 3.25))
       r.material.opacity =
-        (housing ? energy * 0.32 : stoneRim ? energy : 1) * (0.67 + 0.33 * energy) * (1 - f ** 3) * Math.min(f * 10, 1)
+        (housing ? energy * 0.32 : stoneRim ? energy : 1) *
+        (0.67 + 0.33 * energy) *
+        (1 - f ** 3) *
+        Math.min(f * 10, 1)
     })
   })
 }
