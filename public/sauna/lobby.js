@@ -185,16 +185,18 @@ function floor(g) {
       c.fillRect(random() * w, random() * h, random() * 7, random() * 3)
     }
   })
-  // Extend beneath the cutaway walls so tall screens never reveal water under the lobby.
+  // Meet the outer walls without projecting a slab into the postcard deck's sea view.
+  const width = hallWidth * 2
   texture.wrapS = texture.wrapT = T.RepeatWrapping
-  texture.repeat.set(30 / 18, 29 / 23)
+  texture.repeat.set(width / 18, 29 / 23)
+  texture.offset.x = (30 - width) / 36
   const tile = new T.MeshStandardMaterial({
     map: texture,
     roughness: 0.52,
     bumpMap: texture,
     bumpScale: 0.008,
   })
-  plane(g, 0, 0, 18.5, 30, 29, tile).rotateX(-pi / 2)
+  plane(g, 0, 0, 18.5, width, 29, tile).rotateX(-pi / 2)
   // Project the doorway reflections onto the stone according to the current eye position.
   const reflection = new T.ShaderMaterial({
     transparent: true,
@@ -217,7 +219,7 @@ function floor(g) {
       gl_FragColor=vec4(vec3(1.,.58,.26),(.065*reflection+.045*desk)*(.78+.21*grain));
     }`,
   })
-  plane(g, 0, 0.004, 15.5, 18, 23, reflection).rotateX(-pi / 2)
+  plane(g, 0, 0.004, 15.5, width, 23, reflection).rotateX(-pi / 2)
 }
 
 function panel(g, x, z, w, angle, f) {
@@ -333,14 +335,14 @@ function sconce(g, x) {
   plane(g, x, 2.29, 0.352, 0.79, 2.11, glow(0xffcb88, 0.44))
 }
 export function lobby(scene, solo) {
-  const world = maru(scene)
+  const f = finishes()
+  const world = maru(scene, f)
   const { root, updates, zones, obstacles, actors } = world
   world.d = 27
   world.w = hallWidth
   const fixed = group(root),
     ceiling = group(root)
   floor(fixed)
-  const f = finishes()
   const zone = (x, z, r, label, icon, target, angle = 0) =>
     zones.push({ x, z, r, label, icon, target, angle })
   skylight(ceiling, f)
@@ -400,6 +402,7 @@ export function lobby(scene, solo) {
   zone(4.32, shopZ + 1.08, 1.52, '식혜 마시기', 'cup-soda', 'drink')
   // The sea-facing opening and its two resting platforms flank a clear central walkway.
   const north = group(root, 0, 0, 4.09)
+  box(north, 0, -1.5, 0, hallWidth * 2, 3, 0.16, f.basalt)
   // Screen the mailroom furniture while retaining the sunset above the sill.
   const screen = imageMat(
     draw(512, 512, (c, w, h) => {
@@ -439,7 +442,10 @@ export function lobby(scene, solo) {
   box(north, 0, 4.46, 0, 15.2, 1.13, 0.29, f.walnut)
   box(north, 0, 3.884, 0.16, 15.2, 0.019, 0.024, solid(0xffe0aa))
   box(north, 0, 3.51, 0, 4.15, 0.86, 0.26, f.ebony)
-  lettering(north, 0, 3.5, 0.17, 2.14, 0.45, '익명 엽서  ↑')
+  const mailSign = lettering(north, 0, 3.5, 0.17, 2.14, 0.45, '익명 엽서  ↑')
+  updates.push((t, p, v, cam) => {
+    mailSign.visible = cam.userData.z > 4.18 || cam.aspect >= 1
+  })
   lettering(north, 0, 3.5, -0.17, 2.14, 0.45, '로비').rotateY(pi)
   batch(north)
   const south = panel(root, 0, 27, hallWidth * 2, pi, f)

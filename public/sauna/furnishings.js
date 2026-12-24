@@ -163,36 +163,6 @@ export function eggTray(parent, x, y, z) {
     ball(egg, 0, 0, 0, 0.121, 0.159, 0.122, [0xbc6940, 0xe39b64, 0xd79359][i % 3]).rotateZ(0.38)
   }
 }
-export function teaTable(g) {
-  shadow(g, 0, 0, 4.4, 4.3)
-  const celadon = 0x628978
-  for (let i = 0; i < 4; i++) {
-    const side = group(g, 0, 0, 0, (i * pi) / 2)
-    const leg = group(side, 0.554, 0, 0.554, pi / 4)
-    box(leg, 0, 0.285, 0, 0.17, 0.5, 0.119, wood[0]).rotateX(-0.13)
-    box(leg, 0, 0.05, 0.04, 0.228, 0.084, 0.176, wood[5])
-    box(leg, 0, 0.107, 0.026, 0.184, 0.027, 0.14, 0xe5b367)
-    box(side, 0, 0.402, 0.543, 1.26, 0.139, 0.077, wood[1])
-    box(side, 0, 0.315, 0.54, 1.26, 0.042, 0.083, wood[5])
-    for (let j = -3; j <= 3; j++)
-      box(side, j * 0.125, 0.405, 0.59, 0.067, 0.067, 0.02, wood[5]).rotateZ(pi / 4)
-  }
-  for (const [r, y, h, m] of [
-    [1, 0.49, 0.068, wood[5]],
-    [1.065, 0.54, 0.039, wood[1]],
-    [1.088, 0.588, 0.06, wood[2]],
-    [1.092, 0.625, 0.014, 0xfbc37d],
-    [1.062, 0.649, 0.034, wood[4]],
-    [0.952, 0.671, 0.01, 0xffdfbb],
-  ])
-    octagon(g, r, y, h, m)
-  eggTray(g, 0, 0.679, -0.13)
-  for (const s of [-1, 1]) {
-    cyl(g, s * 0.694, 0.689, 0.157, 0.244, 0.022, celadon)
-    refreshment(g, s * 0.694, 0.7, 0.157)
-  }
-}
-
 // A woven runner follows the seat and folds over the front apron.
 export function seatRunner(color) {
   const fabric = draw(384, 320, (c, w, h) => {

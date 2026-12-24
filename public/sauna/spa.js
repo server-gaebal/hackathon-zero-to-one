@@ -139,16 +139,18 @@ export function vessel(g, id, theme, f) {
   }
 }
 
-function upholstery(g, x, z, angle, len, f, wood, strip) {
+export function upholstery(g, x, z, angle, len, f, wood, strip, backrest = true) {
   const b = group(g, x, 0, z, angle)
   box(b, 0, 0.225, -0.04, len, 0.44, 0.76, f.ebony)
   for (let i = -2; i <= 2; i++) box(b, 0, 0.5, i * 0.176, 0.17, 0.096, len, wood).rotateY(pi / 2)
   box(b, 0, 0.466, 0.416, len, 0.12, 0.057, f.walnut)
   box(b, 0, 0.379, 0.332, len, 0.02, 0.022, strip)
-  for (let i = 0; i < 3; i++)
-    box(b, 0, 0.77 + i * 0.196, -0.346 - i * 0.02, 0.184, len, 0.094, wood).rotateZ(pi / 2)
-  box(b, 0, 1.286, -0.384, len, 0.036, 0.12, f.walnut)
-  box(b, 0, 1.311, -0.388, len, 0.012, 0.06, strip)
+  if (backrest) {
+    for (let i = 0; i < 3; i++)
+      box(b, 0, 0.77 + i * 0.196, -0.346 - i * 0.02, 0.184, len, 0.094, wood).rotateZ(pi / 2)
+    box(b, 0, 1.286, -0.384, len, 0.036, 0.12, f.walnut)
+    box(b, 0, 1.311, -0.388, len, 0.012, 0.06, strip)
+  }
   shadow(b, 0, 0.42, len * 1.4, 1.36)
   plane(b, 0, 0.012, 0.75, len * 1.35, 1.74, glow(0xffbd79, 0.37)).rotateX(-pi / 2)
 }

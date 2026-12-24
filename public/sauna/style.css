@@ -1514,3 +1514,45 @@ dialog button:disabled {
 .blossom #panel:has(#soak, input[aria-label="마음"]) .primary {background:#76494b}
 .blossom #roomBoard:not([hidden]),.blossom #bottom:has(#restClock) {background:#302528ba}
 .blossom #hud::before {background:linear-gradient(#241b1cc9,transparent)}
+
+/* Stationery shares the lobby's matte paper and dark green controls. */
+#panel:has(.mailbar,.paper) {
+  width:min(460px,94vw);
+  background:#f7f4eb;
+  color:#302e27;
+  border:1px solid #e5dfd2;
+  box-shadow:0 12px 54px #231f1940;
+  border-radius:10px;
+  font:500 16px/1.5 Desk,sans-serif;
+}
+#panel:has(.mailbar,.paper) h2 {font:600 22px Desk,sans-serif}
+#panel:has(.mailbar,.paper) .host-icon {display:none}
+#panel:has(.mailbar,.paper) p {font:500 14px/1.6 Desk,sans-serif;color:#635e53}
+#panel:has(.mailbar,.paper) :is(button,select),.dusk #benchMail {
+  color:#384138;background:#eee9dc;border:1px solid #ded7c9;
+  font:500 15px Desk,sans-serif;border-radius:6px;box-shadow:none;
+  text-shadow:none;backdrop-filter:none;height:44px;
+}
+#panel:has(.mailbar,.paper) :is(#compose,#preview,#publish,#cheer) {
+  background:#37473d;border-color:transparent;color:#fffdf7;
+}
+#panel:has(.mailbar,.paper) .close,.dusk #panel:has(.floor) .close {
+  border:0;background:none;color:#48483e;box-shadow:none;
+}
+#panel:has(.mailbar,.paper) .paper {
+  padding:18px 16px;border:1px solid #ddd6c7;background:#fffdf6;
+  border-radius:5px;color:#433c33;box-shadow:0 3px 0 #e3ddce;
+}
+#panel .paper .stamps button {font-size:21px;background:transparent;border:0}
+#panel .paper .stamps button[aria-pressed=true] {background:#f3e4cf;box-shadow:inset 0 0 0 1px #ab7754}
+#panel .paper :is(textarea,.note) {color:#383931;font:500 16px/30px Desk,sans-serif}
+#panel .paper small,#panel #inbox small {color:#796552;font-size:13px}
+#panel .paper .stamp {outline:1px dashed #b18b65;transform:rotate(5deg)}
+#panel #inbox button {background:#fffdf6;height:auto;min-height:64px}
+#panel:has(.mailbar,.paper) :is(button,textarea,select):focus-visible {outline:2px solid #94734a;outline-offset:2px}
+.dusk #benchMail {background:#fcf9f0ee;bottom:clamp(90px,16%,132px)}
+@media(max-width:480px){
+  #panel:has(.mailbar,.paper) {padding:16px}
+  #panel .mailbar select {font-size:14px;padding:0 4px}
+  #panel .mailbar button {padding:0 5px}
+}
