@@ -47,8 +47,10 @@ export function harbour(root, updates, rooftop = false) {
     const halo = c.createRadialGradient(mx, my, 15, mx, my, 144)
     halo.addColorStop(0, '#fff1cf9a')
     halo.addColorStop(1, '#fff1cf00')
-    dot(mx, my, 144, halo)
-    dot(mx, my, 22, '#fff4d7')
+    if (!rooftop) {
+      dot(mx, my, 144, halo)
+      dot(mx, my, 22, '#fff4d7')
+    }
     for (let j = 0; j < 3; j++) {
       c.beginPath()
       c.moveTo(0, h)
@@ -95,6 +97,22 @@ export function harbour(root, updates, rooftop = false) {
     city.position.y = 10
     city.rotation.y = -0.33
     root.add(city)
+    // The city texture wraps three times. Keep one moon at a fixed bearing.
+    const disc = draw(256, 256, (c) => {
+      const halo = c.createRadialGradient(128, 128, 26, 128, 128, 128)
+      halo.addColorStop(0, '#ffe8b577')
+      halo.addColorStop(1, '#ffda9c00')
+      c.fillStyle = halo
+      c.fillRect(0, 0, 256, 256)
+      c.beginPath()
+      c.arc(128, 128, 27, 0, 2 * pi)
+      c.fillStyle = '#fff5d8'
+      c.fill()
+    })
+    const moon = new T.Sprite(new T.SpriteMaterial({ map: disc, depthWrite: false }))
+    moon.position.set(8.3, 6.15, -31)
+    moon.scale.setScalar(6.6)
+    root.add(moon)
   } else {
     plane(root, 0, 10, -38, 104, 24, new T.MeshBasicMaterial({ map: sky }))
     // Close the sides of the panorama at oblique viewing angles.

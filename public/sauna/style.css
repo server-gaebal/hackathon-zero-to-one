@@ -1479,25 +1479,90 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 #panel .atlas #roofEntry span {margin-left:auto;font-size:14px;color:#f3dfbf}
 .atlas .commonIndex {margin:12px 0 8px}
 #panel:has(.bathRooms) {
-  background:#faf8f1;color:#302f29;font:500 16px/1.55 Desk,sans-serif;
-  border:0;border-radius:12px;width:min(460px,94vw);padding:22px;letter-spacing:-.025em
+  --paper:#faf8f1;--ink:#334b3f;--muted:#6b675c;--line:#dfdacd;--pad:clamp(18px,4vw,32px);
+  width:min(590px,94vw);max-height:94dvh;padding:0;overflow:auto;scrollbar-width:thin;
+  font:500 16px/1.5 Desk,sans-serif;letter-spacing:-.03em;background:var(--paper);color:#302f29;
+  border:0;border-radius:13px;box-shadow:0 20px 65px #15130f66
 }
-#panel:has(.bathRooms)::backdrop {background:#151c2b77;backdrop-filter:blur(5px)}
-#panel:has(.bathRooms) .row h2 {font:650 23px Desk,sans-serif}
-#panel:has(.bathRooms) .host-icon {display:none}
-#panel:has(.bathRooms) button,.bathRooms select {box-shadow:none;border:0;border-radius:6px;padding:0 12px;height:44px;font:600 15px Desk,sans-serif;background:none;backdrop-filter:none;color:inherit}
-#panel:has(.bathRooms) button:hover {transform:none;filter:brightness(1.08)}
-.bathRooms p {font:450 15px/1.55 Desk,sans-serif;color:#615e53;margin:8px 0 20px}
-.bathRooms form,.bathHead,#bathList button {display:flex;align-items:center;justify-content:space-between;gap:8px}
-.bathRooms select {background:white;border:1px solid #d6cfc2;flex:1;min-width:0;font-size:16px;touch-action:manipulation}
-#panel .bathRooms form button {background:#344b3e;color:white}
-.bathHead {margin-top:20px;border-bottom:1px solid #d9d5c9;font-weight:650}
-#panel .bathHead button {font-size:14px;color:#706556;padding:0}
-#bathStatus:not(:empty) {font-size:14px;padding:22px 0;text-align:center;color:#805335}
-#bathList {max-height:32dvh;overflow:auto}
-#panel #bathList button {width:100%;border-radius:0;border-bottom:1px solid #e2dccf;height:52px;padding:0 4px}
-#bathList span {font-size:14px;color:#395744}
-.bathRooms small {display:block;margin-top:16px;color:#766f62;font-size:13px;word-break:keep-all}
+#panel:has(.bathRooms)::backdrop {background:#161e2270;backdrop-filter:blur(6px)}
+#panel:has(.bathRooms)>.row {position:absolute;right:12px;top:12px;z-index:1}
+#panel:has(.bathRooms)>.row h2 {display:none}
+#panel:has(.bathRooms) button {
+  height:40px;background:none;box-shadow:none;backdrop-filter:none;border:0;
+  padding:0;color:inherit;font:600 15px Desk,sans-serif;letter-spacing:-.025em;border-radius:6px;gap:6px
+}
+#panel:has(.bathRooms) button:is(:hover,:active) {filter:none;transform:none}
+#panel:has(.bathRooms) .close {width:36px;height:36px;color:#fffdf4;background:#11252d7a}
+#panel:has(.bathRooms) button:focus-visible,.topics label:has(:focus-visible) {outline:2px solid #b08750;outline-offset:2px}
+.bathRooms {padding:0 var(--pad) 20px}
+.bathRooms header {
+  margin:0 calc(-1 * var(--pad));padding:0 var(--pad);height:clamp(115px,19dvh,150px);
+  background:#1b353d url('/sauna/bath-coast.svg') right center / cover no-repeat;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;color:#fffaed
+}
+.bathRooms header span {display:flex;align-items:center;gap:7px;font-size:14px;color:#f8e1bd}
+.bathRooms i {width:19px;height:19px;flex:none}
+.bathRooms header h2 {font:630 30px Desk,sans-serif;letter-spacing:-.055em}
+.bathRooms fieldset {padding:0;border:0;margin:0;min-width:0}
+.bathRooms legend,.bathRooms h3 {margin:0;padding:0;font:650 18px/1.4 Desk,sans-serif;letter-spacing:-.04em}
+.bathRooms form {margin:24px 0 18px}
+.topics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 16px}
+.topics label {
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;
+  position:relative;padding:0 16px;min-height:48px;cursor:pointer;
+  font-size:15px;border:1px solid #dcd6c9;border-radius:6px;color:#564f43
+}
+.topics label i {color:#866b50}
+.topics input {position:absolute;inset:0;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+.topics label:hover {background:#f0ece2}
+.topics label:has(:checked) {background:#e6eadf;border-color:var(--ink);color:var(--ink);font-weight:650}
+.topics label:has(:checked) i {color:inherit}
+.topics label:has(:checked)::after {content:'';width:5px;height:9px;border:solid var(--ink);border-width:0 1.8px 1.8px 0;transform:rotate(45deg);margin-left:auto;margin-top:-3px}
+#panel .bathRooms form button {width:100%;height:48px;background:var(--ink);color:#fffefa;font-size:16px}
+#panel .bathRooms form button:hover {background:#243b30}
+.bathHead,#panel #bathList button,.bathRooms footer {display:flex;align-items:center;gap:10px}
+.bathHead {justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}
+#panel .bathHead button {font:500 14px Desk,sans-serif;color:var(--muted)}
+.bathHead button i {width:15px;height:15px}
+#bathStatus:not(:empty) {font-size:14px;color:var(--muted);text-align:center;word-break:keep-all;padding:24px 0;border-bottom:1px solid var(--line)}
+#bathList {max-height:clamp(130px,25dvh,235px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#panel #bathList button {width:100%;height:60px;padding:0 3px;border-bottom:1px solid var(--line);border-radius:0;justify-content:flex-start}
+#panel #bathList button:enabled:hover {background:#f1ecdf}
+#bathList i {color:#876645}
+#bathList strong {font-weight:620}
+#bathList small,.capacity {font:500 14px Desk,sans-serif;color:var(--muted)}
+.seats {display:flex;gap:3px;margin-left:auto}
+.seats b {width:7px;height:7px;border-radius:50%;background:#dcd7ca}
+.seats .occupied {background:#496450}
+.joinLabel {color:var(--ink);background:#e6eadf;border-radius:5px;padding:7px 16px;font-size:14px;margin-left:10px}
+#bathList [data-full] .joinLabel {background:#ebe7df;color:#696154}
+.bathRooms footer {align-items:flex-start;margin-top:16px;font-size:13px;color:var(--muted);word-break:keep-all}
+.bathRooms footer i {margin-top:2px;width:16px;height:16px}
+@media(max-width:530px){
+  .bathRooms header {height:105px;background-position:72% center}
+  .bathRooms header span {font-size:12px}
+  .bathRooms header h2 {font-size:24px}
+  .bathRooms legend,.bathRooms h3 {font-size:16px}
+  .bathRooms form {margin:18px 0 12px}
+  .topics {gap:6px;margin:10px 0 12px}
+  .topics label {font-size:14px;padding:0 4px;justify-content:center;gap:5px;min-height:45px}
+  .topics label i {width:16px;height:16px}
+  .topics label:has(:checked)::after {display:none}
+  .seats {gap:2px}
+  .seats b {width:5px;height:5px}
+  #panel #bathList button {gap:6px;height:54px;font-size:14px}
+  .capacity {font-size:13px}
+  .joinLabel {margin-left:2px;padding:6px 10px}
+  .bathRooms footer {font-size:12px;gap:6px;margin-top:12px}
+  .bathRooms footer br {display:none}
+
+}
+@media(max-width:355px){
+  .topics label {font-size:13px;flex-direction:column;gap:2px;height:55px}
+  #bathList i,.seats {display:none}
+  .capacity {margin-left:auto}
+  #panel:has(.bathRooms) {--pad:13px}
+}
 .rooftop #chat aside {height:min(352px,calc(var(--screen,100dvh) - 290px))}
 @media(max-width:760px),(max-height:555px){
   .rooftop #chat aside {height:min(346px,50dvh,calc(var(--screen,100dvh) - 22px))}

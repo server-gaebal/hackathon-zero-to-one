@@ -34,7 +34,7 @@ export function mailbox(g, x, z, f) {
   envelope(a, 0, 0.861, 0.309, 0.322)
 }
 
-export function readingTree(tree, f, rand) {
+export function readingTree(tree, f, rand, hangCards = true) {
   shadow(tree, 0, 0, 4.6, 4.5)
   for (const [y, r, h, m] of [
     [0.067, 1.061, 0.133, f.basalt],
@@ -121,7 +121,7 @@ export function readingTree(tree, f, rand) {
         leaves.setColorAt(n++, new T.Color(palette[k % 5]))
       }
     }
-    if (i < 10) {
+    if (hangCards && i < 10) {
       const anchor = limb.getPointAt(0.895)
       const string = group(tree, anchor.x, anchor.y, anchor.z, a)
       const drop = anchor.y - (1.72 + rand() * 0.72)
