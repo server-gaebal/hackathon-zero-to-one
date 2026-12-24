@@ -1,12 +1,9 @@
 import { products } from './accessories.js'
 import { rooms } from './catalog.js'
 
-const interval = 300000
+import { clock, roomLedger, warmthHours } from './warmth.js'
+
 const key = 'xauna.rest.v1'
-const clock = (ms) => {
-  const seconds = Math.floor(ms / 1000)
-  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
-}
 const steam =
   '<svg viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5" aria-hidden="true"><path d="M3 20Q16 34 29 20M9 17C14 11 5 11 10 6M16 17C21 11 12 10 17 3M23 17C28 11 19 11 24 6"/></svg>'
 
@@ -23,10 +20,11 @@ export function restClock(show, notify, openShop) {
     if (ms > 0) localStorage.setItem(timeKey(i), ms)
   })
   sessionStorage.removeItem(key)
+  const ledgers = times.map((ms, i) => roomLedger(i, ms))
   const balance = (i) =>
     Math.max(
       0,
-      Math.floor(times[i] / interval) -
+      ledgers[i].earned(times[i]) -
         products.reduce((sum, [, price], k) => sum + (owns(i, k) ? price : 0), 0),
     )
   const equipped = products.map((_, k) => {
@@ -84,10 +82,10 @@ export function restClock(show, notify, openShop) {
   function tick() {
     const now = performance.now()
     if (visible && rooms[room]) {
-      const before = Math.floor(times[room] / interval)
+      const before = ledgers[room].earned(times[room])
       times[room] += now - previous
       const elapsed = times[room]
-      const stamps = Math.floor(elapsed / interval)
+      const stamps = ledgers[room].earned(elapsed)
       if (stamps > before) {
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
           button
@@ -104,7 +102,7 @@ export function restClock(show, notify, openShop) {
           '--warmth',
           String(0.45 + 0.55 * Math.min(1, elapsed / 90000)),
         )
-        const f = (elapsed % interval) / interval
+        const f = ledgers[room].progress(elapsed)
         const depth = 15 * Math.sqrt(1 - f)
         top.setAttribute('y', 23 - depth)
         top.setAttribute('height', depth)
@@ -116,7 +114,7 @@ export function restClock(show, notify, openShop) {
           'aria-label',
           '쉬어간 시간 ' + clock(elapsed) + ', 온기 ' + available + '개. 기록 보기',
         )
-        if (last % 10 === 0) save()
+        if (last % 10 === 0 || stamps > before) save()
       }
     }
     previous = now
@@ -130,7 +128,7 @@ export function restClock(show, notify, openShop) {
     const records = times.map((ms, i) => (ms >= 1000 && i !== room ? row(i) : '')).join('')
     const active = rooms[room] ? row(room) : ''
     if (!records && !active) return '<p>싸우나에서 쉬면 방마다 모래시계가 흐르기 시작해요.</p>'
-    return `<div class="restSummary${active ? ' currentRoom' : ''}">${active}${records}</div><p>한 방에서 5분 쉴 때마다 그 방에 온기 하나가 쌓여요. 온기 상점에서 그 방의 장식을 살 수 있어요. 시간과 보유품은 이 브라우저에 저장돼요.</p>`
+    return `<div class="restSummary${active ? ' currentRoom' : ''}">${active}${records}</div><p>한 방에서 누적 ${warmthHours}시간 쉴 때마다 그 방에 온기 하나가 쌓여요. 온기 상점에서 그 방의 장식을 살 수 있어요. 시간과 보유품은 이 브라우저에 저장돼요.</p>`
   }
   button.onclick = () => {
     show(
