@@ -30,3 +30,24 @@ it('cools on both terraces, and keeps the hall and lounge clear', () => {
     expect(outside.warmth).toBeLessThan(0.02)
   }
 })
+
+it('builds radiant warmth only on indoor seats and releases it when standing', () => {
+  for (let id = 0; id < 8; id++) {
+    const h = heatCycle()
+    expect(h(id, 4, 1, false, 40).radiant).toBe(0)
+    const first = h(id, 4, 1, false, 1, true)
+    const warm = h(id, 4, 1, false, 18, true)
+    expect(first.radiant).toBeGreaterThan(0)
+    expect(warm.radiant).toBeGreaterThan(first.radiant)
+    expect(warm.plume).toBeGreaterThan(0)
+    expect(warm.steam).toBe(0)
+    expect(h(id, 4, 1, false, 10).radiant).toBeLessThan(0.01)
+  }
+})
+it('keeps terraces clear and reduced motion steady after settling', () => {
+  const h = heatCycle()
+  const first = h(0, 4, 1, false, 300, true, true)
+  expect(h(0, 4, 1, false, 2, true, true).plume).toBeCloseTo(first.plume)
+  expect(h(0, 4, -8, false, 0.1, true).plume).toBe(0)
+  expect(h(1, 4, -9, false, 0.1, true).radiant).toBe(0)
+})

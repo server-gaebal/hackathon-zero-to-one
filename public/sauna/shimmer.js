@@ -14,6 +14,7 @@ export function shimmer(scene) {
     size: { value: size },
     phase: { value: 0 },
     strength: { value: 0 },
+    vapor: { value: 0 },
   }
   const material = new T.ShaderMaterial({
     uniforms,
@@ -29,7 +30,7 @@ export function shimmer(scene) {
     fragmentShader: `
       uniform sampler2D source;
       uniform vec2 origin, size;
-      uniform float phase, strength;
+      uniform float phase, strength, vapor;
       varying vec2 vUv;
       void main() {
         vec2 st = (gl_FragCoord.xy - origin) / size;
@@ -44,7 +45,13 @@ export function shimmer(scene) {
         if(fade < .001) discard;
         vec2 offset = vec2(.68 * eddy + .32*sin(flow*2.6-x*8.), .31*cos(flow*1.8+x*7.));
         vec3 color = texture2D(source,st + offset * fade * strength / size).rgb;
-        gl_FragColor = vec4(color,1.);
+        // Thin ribbons rise at different speeds and fold into each other.
+        float y = 9.*h - 1.4*phase;
+        float drift = x + .13*sin(y + x*3.) + .07*sin(1.8*y + x*7.);
+        float curl = sin(drift*12. + y*.42 + sin(drift*6. - y*.73));
+        float wisp = pow(.5+.5*curl, 4.) * (.5+.5*cos(y*1.25 - x*6.));
+        float density = fade * vapor * (.055 + .32*wisp);
+        gl_FragColor = vec4(mix(color, vec3(1.,.87,.68), density),1.);
       }`,
   })
   const air = new T.Mesh(new T.PlaneGeometry(2.6, 2.45), material)
@@ -78,6 +85,8 @@ export function shimmer(scene) {
     if (!air.visible) return
     air.rotation.y = Math.atan2(dx, dz)
     uniforms.phase.value = state.phase
-    uniforms.strength.value = state.indoor * (1.55 + 2.9 * state.steam) * Math.min(1, 5 / distance)
+    uniforms.vapor.value = Math.max(state.plume, state.steam)
+    uniforms.strength.value =
+      state.indoor * (1.55 + 2.9 * state.steam + 1.7 * state.plume) * Math.min(1, 5 / distance)
   }
 }

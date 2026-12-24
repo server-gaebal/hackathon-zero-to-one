@@ -42,6 +42,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const veil = document.createElement('div')
 veil.id = 'saunaHeat'
 veil.setAttribute('aria-hidden', 'true')
+for (let i = 0; i < 4; i++) veil.append(document.createElement('i'))
 world.after(veil)
 let heat, guests
 scene.background = new T.Color(0x45231a)
@@ -352,6 +353,8 @@ function go(n, returning = false) {
   me.sweat(0, 0, true)
   veil.hidden = !heat
   veil.classList.remove('seated')
+  hemi.color.set(0xfff0da)
+  sun.color.set(0xffead2)
   if (!heat) refract(camera, null, true)
   constrainCamera = cameraBounds(n, area)
   hemi.intensity =
@@ -1171,7 +1174,14 @@ function frame(now) {
   camera.userData.still = reducedMotion.matches
   if (heat) {
     const still = camera.userData.still
-    const state = heat(id, pos.x, pos.z, pouring, elapsed)
+    const resting = sit && !watching
+    const state = heat(id, pos.x, pos.z, pouring, elapsed, resting, still)
+    const glow = state.radiant * (id === 6 ? 0.6 : 1)
+    hemi.color.setRGB(1 + 0.16 * glow, 0.87 - 0.12 * glow, 0.7 - 0.22 * glow)
+    sun.color.setRGB(1 + 0.13 * glow, 0.823 - 0.09 * glow, 0.644 - 0.16 * glow)
+    const glowLevel = glow.toFixed(2)
+    if (veil.style.getPropertyValue('--radiant') !== glowLevel)
+      veil.style.setProperty('--radiant', glowLevel)
     refract(camera, state, still)
     me.sweat(t, state.skin, still)
     for (const guest of guests) guest.sweat(t + (guest.id % 17), 0.63 + 0.25 * state.steam, still)
@@ -1181,7 +1191,7 @@ function frame(now) {
       guest.sweat(t + (guest.id % 17), other.skin, still)
     }
     veil.style.opacity = state.warmth.toFixed(2)
-    veil.classList.toggle('seated', sit && !watching && state.indoor > 0)
+    veil.classList.toggle('seated', resting && state.indoor > 0)
     camera.userData.heat = state
   }
   for (let f of area.updates) f(t, pouring, view, camera)
