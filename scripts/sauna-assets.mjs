@@ -10,7 +10,7 @@ const names = new Set()
 for (const file of await readdir('public/sauna')) {
   if (!file.endsWith('.js')) continue
   const source = await readFile('public/sauna/' + file, 'utf8')
-  for (const match of source.matchAll(/['"]([a-z][a-z0-9-]+)['"]/g)) names.add(match[1])
+  for (const match of source.matchAll(/['"]([a-z][a-z0-9-]*)['"]/g)) names.add(match[1])
 }
 const icons = 'node_modules/lucide-static/icons'
 for (const file of await readdir(icons)) {
