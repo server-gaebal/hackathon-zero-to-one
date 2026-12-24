@@ -185,9 +185,10 @@ const fuzz = draw(256, 256, (c, w, h) => {
 })
 // A folded terry band covers the hairline. The end rolls use one continuous spiral each.
 export function towelWrap(head, hat) {
+  hat.bumpScale = 0.003
   const crown = prim('towel-cap', () => {
     const profile = [
-      [0.01, 0.044],
+      [0, 0.044],
       [0.408, 0.044],
       [0.463, 0.07],
       [0.486, 0.091],
@@ -210,7 +211,8 @@ export function towelWrap(head, hat) {
     ]
     const cap = new T.LatheGeometry(
       profile.map((p) => new T.Vector2(...p)),
-      72,
+      88,
+      Math.PI,
     )
     const p = cap.attributes.position
     for (let k = 0; k < p.count; k++) {
@@ -223,36 +225,118 @@ export function towelWrap(head, hat) {
       p.setXYZ(k, x * (1 + ripple), y + 0.1 * z + ripple, z * 0.966)
     }
     cap.computeVertexNormals()
+    // LatheGeometry duplicates UVs at the join. Share normals across it after sculpting.
+    const normals = cap.attributes.normal
+    const normal = new T.Vector3()
+    for (let j = 0; j < profile.length; j++) {
+      const last = p.count - profile.length + j
+      normal
+        .fromBufferAttribute(normals, j)
+        .add(new T.Vector3().fromBufferAttribute(normals, last))
+        .normalize()
+      normals.setXYZ(j, normal.x, normal.y, normal.z)
+      normals.setXYZ(last, normal.x, normal.y, normal.z)
+    }
     return cap
   })
   mesh(head, crown, hat, 0, 0, 0)
   for (const s of [-1, 1]) {
-    const roll = group(head, s * 0.492, 0.141, 0.058, s * 0.095)
-    ball(roll, 0, 0, 0, 0.19, 0.195, 0.279, hat)
+    const roll = group(head, s * 0.501, 0.151, 0.038, s * 0.13)
+    // A closed roll supports the winding on both faces, even at grazing angles.
+    const core = prim(
+      'terry-roll',
+      () =>
+        new T.LatheGeometry(
+          [
+            [0, -0.255],
+            [0.119, -0.25],
+            [0.168, -0.228],
+            [0.192, -0.181],
+            [0.2, -0.119],
+            [0.202, 0],
+            [0.2, 0.119],
+            [0.192, 0.181],
+            [0.168, 0.228],
+            [0.119, 0.25],
+            [0, 0.255],
+          ].map((pt) => new T.Vector2(...pt)),
+          56,
+        ),
+    )
+    mesh(roll, core, hat, 0, 0, 0).rotateX(Math.PI / 2)
     for (const end of [-1, 1]) {
       const spiral = prim('curl' + s + ':' + end, () => {
         const line = []
-        for (let i = 0; i <= 104; i++) {
-          const t = i / 104,
-            a = s * (t * 5.25 * Math.PI + 2.38),
-            r = 0.005 + 0.167 * t
+        for (let i = 0; i <= 100; i++) {
+          const t = i / 100,
+            a = t * 4.64 * Math.PI + 0.75,
+            r = 0.012 + 0.176 * t
           line.push(
             new T.Vector3(
-              r * Math.cos(a),
+              s * r * Math.cos(a),
               r * Math.sin(a),
-              end * (0.292 - 0.107 * t * t - 0.08 * Math.pow(t, 22)),
+              end * (0.273 - 0.039 * t * t - 0.105 * t ** 12),
             ),
           )
         }
-        return new T.TubeGeometry(new T.CatmullRomCurve3(line), 112, 0.038, 10, false)
+        // Sink the open tube ends into the core.
+        line.unshift(new T.Vector3(0, 0, end * 0.216))
+        line.push(new T.Vector3(s * -0.12, 0.052, end * 0.088))
+        return new T.TubeGeometry(new T.CatmullRomCurve3(line), 124, 0.035, 12, false)
       })
       mesh(roll, spiral, hat, 0, 0, 0)
-      ball(roll, 0, 0, end * 0.29, 0.038, 0.038, 0.038, hat)
     }
   }
 }
-function cloth(color) {
+export function cloth(color) {
   return new T.MeshStandardMaterial({ color, map: fuzz, bumpMap: fuzz, bumpScale: 0.015 })
+}
+
+// Rounded double fold with a recessed edge and a woven border.
+export function linenStack(g, x, y, z, n) {
+  const fold = prim('fold', () => {
+    const geo = new T.BoxGeometry(0.65, 0.069, 0.447, 20, 8, 14)
+    const pos = geo.attributes.position,
+      normal = geo.attributes.normal
+    const v = new T.Vector3(),
+      q = new T.Vector3(),
+      size = new T.Vector3(0.295, 0.0045, 0.1935)
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i)
+      q.copy(v).clamp(size.clone().negate(), size)
+      v.sub(q).normalize()
+      normal.setXYZ(i, v.x, v.y, v.z)
+      q.addScaledVector(v, 0.03)
+      pos.setXYZ(i, q.x, q.y, q.z)
+    }
+    return geo
+  })
+  const cotton = cloth(0xfffcf3)
+  cotton.bumpScale = 0.002
+  for (let k = 0; k < n; k++) {
+    const row = group(
+      g,
+      x + 0.012 * Math.sin(k * 7),
+      y + 0.069 + k * 0.137,
+      z,
+      0.048 * Math.cos(k * 4),
+    )
+    for (const side of [-1, 1]) {
+      mesh(row, fold, cotton, side * 0.007, side * 0.034, side * 0.009)
+      for (const x of [-0.237, -0.222])
+        box(
+          row,
+          x + side * 0.007,
+          side * 0.034,
+          0.224 + side * 0.009,
+          0.006,
+          0.038,
+          0.002,
+          0xc2b399,
+        )
+    }
+    for (const x of [-0.23, -0.215]) box(row, x, 0.0685, 0.009, 0.006, 0.002, 0.38, 0xc2b399)
+  }
 }
 // Soft painted cheeks, chin and a narrow shadow beneath the towel.
 function complexion() {

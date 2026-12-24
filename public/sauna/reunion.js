@@ -1,3 +1,4 @@
+import { exitPlate } from './finishes.js'
 import { seatRunner } from './furnishings.js'
 import { batch } from './art.js'
 import * as T from '/sauna/three.js'
@@ -68,7 +69,7 @@ export function reunion(scene, solo) {
     south = wall(0, 5, pi, 12)
   box(south, 0, 1.54, 0.192, 2.08, 3.08, 0.14, wood[3])
   box(south, 0, 1.55, 0.28, 1.72, 2.88, 0.1, beam)
-  sign(south, 0, 2, 0.351, 1.42, 0.52, '로비로')
+  exitPlate(south, 0.351)
   box(south, 0.63, 1, 0.38, 0.056, 0.5, 0.07, brass)
   for (let i = 0; i < 30; i++) {
     let x = -5.8 + i * 0.4
@@ -254,7 +255,7 @@ export function reunion(scene, solo) {
   zone(-3.61, -6.39, 1.64, '풍경 울리기', 'bell', 'bell')
   obstacles.push([-4.49, -4.08, -6.73, -6.32])
   zone(0, -1, 2.93, '물 붓기', 'droplet', 'pour')
-  zone(0, 4.45, 1.48, '로비로', 'door-open', -1)
+  zone(0, 4.45, 1.48, '대청으로', 'door-open', -1)
   const wash = plane(fixed, 0, 0.005, -2.15, 6.3, 11, glow(0xff8553, 0.21))
   wash.rotateX(-pi / 2)
   for (let s of [-1, 1]) {

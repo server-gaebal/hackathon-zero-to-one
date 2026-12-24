@@ -18,8 +18,10 @@ it('keeps one key through a cancelled note and a refresh, starting the visit onl
   const pending = checkIn({})
   const click = (s: string) => document.querySelector<HTMLElement>(s)!.click()
   await vi.waitFor(() => expect(document.querySelector('#takeKey')).toBeTruthy())
+  const assigned = document.querySelector('.claimNumber strong')!.textContent
   click('#takeKey')
   const key = document.querySelector('.wrist b')!.textContent
+  expect(key).toBe(assigned)
   expect(key).toMatch(/^\d{3}$/)
   click('#firstNote')
   document.querySelector('textarea')!.value = '취소'

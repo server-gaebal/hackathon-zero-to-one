@@ -1,3 +1,4 @@
+import { Exchange } from './Exchange'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
@@ -140,6 +141,7 @@ function Board({ room, name, hz }: Room) {
       </div>
     )
   }
+  if (screen === 'exchange') return <Exchange back={() => go('list')} />
   const review = topic === '후기'
   return (
     <>
@@ -174,6 +176,7 @@ function Board({ room, name, hz }: Room) {
                 {t}
               </button>
             ))}
+            <button onClick={() => go('exchange')}>한 줄 고민</button>
             <div>
               {['최신순', '추천순'].map((t, i) => (
                 <button
@@ -359,8 +362,12 @@ function Board({ room, name, hz }: Room) {
   )
 }
 
-export function mountBoard(container: HTMLElement, panel: HTMLDialogElement, room: Room) {
+export function mountBoard(
+  container: HTMLElement,
+  panel: HTMLDialogElement,
+  room: Room | { exchange: true },
+) {
   const root = createRoot(container)
   panel.addEventListener('close', () => root.unmount(), { once: true })
-  root.render(<Board {...room} />)
+  root.render('exchange' in room ? <Exchange /> : <Board {...room} />)
 }

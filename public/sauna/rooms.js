@@ -1,3 +1,4 @@
+import { exitPlate } from './finishes.js'
 import { teaTable, seatRunner } from './furnishings.js'
 import { rooms } from './catalog.js'
 import { themes, themedRoom } from './themes.js'
@@ -243,8 +244,8 @@ export function build(scene, id, solo) {
       zone(-3.75, j, 1.5, '앉기', 'armchair', 'sit', pi / 2)
       zone(3.75, j, 1.5, '앉기', 'armchair', 'sit', -pi / 2)
     }
-    sign(front, 0, 2, lounge ? 0.1 : 0.35, 3, 0.68, '←   로비로')
-    zone(0, 4.5, 1.7, '로비로', 'door-open', -1)
+    exitPlate(front, lounge ? 0.1 : 0.35)
+    zone(0, 4.5, 1.7, '대청으로', 'door-open', -1)
     light(-3.7, 1.6, 0, themes[id]?.accent ?? 0xffa45c, 2)
     light(3.7, 1.6, 0, themes[id]?.accent ?? 0xffa45c, 2)
     if (lounge) {

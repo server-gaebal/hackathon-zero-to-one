@@ -167,3 +167,31 @@ it('isolates the eight room boards and keeps votes, comments and ownership acros
     vi.unstubAllEnvs()
   }
 })
+
+it('pairs one anonymous question with exactly one other guest and hides completed pairs', async () => {
+  const a = randomUUID(),
+    b = randomUUID(),
+    c = randomUUID()
+  const ask = { action: 'write', category: '한 줄 고민', body: '한 줄 고민' }
+  const room = 'exchange'
+  await request(a, { ...ask, body: '둘\n셋' }, 400, room)
+  await request(a, { ...ask, body: '가'.repeat(81) }, 400, room)
+  const [q] = await request(a, ask, 200, room)
+  expect(q.mine).toBe(true)
+  expect((await request(b, undefined, 200, room))[0]).not.toHaveProperty('author')
+  const reply = { action: 'comment', id: q.id, body: '익명 답변' }
+  await request(a, reply, 403, room)
+  await request(b, { ...reply, body: '한\r줄' }, 400, room)
+  const [pair] = await request(b, reply, 200, room)
+  expect(pair.comments[0].mine).toBe(true)
+  expect((await request(a, undefined, 200, room))[0].comments[0]).toMatchObject({
+    mine: false,
+    body: '익명 답변',
+  })
+  expect(await request(c, undefined, 200, room)).toEqual([])
+  await request(c, reply, 409, room)
+  await request(c, { action: 'remove', id: q.id }, 404, room)
+  await request(b, { action: 'remove', id: q.id, commentId: pair.comments[0].id }, 200, room)
+  expect(await request(c, undefined, 200, room)).toHaveLength(1)
+  expect(await request(a, { action: 'remove', id: q.id }, 200, room)).toEqual([])
+})

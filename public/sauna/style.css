@@ -1293,24 +1293,40 @@ dialog button:disabled {
 }
 #reception {
   position:fixed;inset:0;display:grid;place-items:end center;
-  background:linear-gradient(transparent 57%,#14141177 76%,#12120ff2);
-  padding:0 5vw max(6dvh,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent 63%,#160f082b 74%,#120d0ae0);
+  padding:0 5vw max(4dvh,env(safe-area-inset-bottom));
 }
 .welcome {
-  width:min(840px,100%);display:flex;align-items:center;justify-content:space-between;
-  gap:24px;color:#fff6e4;text-shadow:0 2px 8px #2a0c03;
+  --paper:#f8f5eb;
+  display:grid;grid-template-columns:1fr 142px 244px;align-items:center;
+  width:min(800px,100%);color:#302e26;position:relative;
+  background:linear-gradient(105deg,#fffdf7,transparent 46%),var(--paper);
+  border:1px solid #fff9;border-radius:9px;
+  box-shadow:0 12px 30px #140d0940,0 2px 3px #130b0824;
+  padding:19px 28px;gap:20px;
 }
-
-.welcome h1 {font:500 clamp(26px,2.7vw,37px)/1.2 Desk,sans-serif;letter-spacing:-.05em;margin:6px 0}
-.welcome p {font-size:16px;margin:0;color:#f1ebe0}
-.collect {text-align:center;min-width:215px}
-.collect small {display:block;font:500 14px Desk,sans-serif;margin-top:10px;color:#ebe6dd}
+.welcome svg {width:25px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.deskMark {display:flex;align-items:center;gap:9px;color:#765132;font:700 11px Desk,sans-serif;letter-spacing:.12em}
+.deskMark span {font-weight:500;letter-spacing:.16em;border-left:1px solid #bfad94;padding-left:10px}
+.welcome h1 {font:600 clamp(24px,2.4vw,30px)/1.25 Desk,sans-serif;letter-spacing:-.055em;margin:7px 0 3px}
+.welcome p {font-size:15px;margin:0;color:#655e53}
+.claimNumber {display:grid;justify-items:center;gap:4px;color:#805838;border-left:1px dashed #b9ae95;padding:10px 0}
+.claimNumber span {font:600 12px Desk,sans-serif;letter-spacing:.23em;padding-left:.23em}
+.claimNumber strong {font:400 44px/1 Georgia,serif;letter-spacing:.04em;font-variant-numeric:lining-nums tabular-nums}
+.collect {text-align:center}
+.collect small {display:block;font:500 13px Desk,sans-serif;margin-top:9px;color:#6a655a}
 #reception button,#visitPanel button,.keyLink.checkout {
   font:700 17px Desk,sans-serif;width:100%;letter-spacing:-.025em;
   border:0;box-shadow:none;backdrop-filter:none;
 }
 #reception .keyAction,#visitPanel .keyAction {color:#fff;background:#384038;border-radius:5px}
-#reception .collect .keyAction {color:#302c26;background:#f3efe6;border-radius:4px;font-weight:600}
+#reception .collect .keyAction {color:#fffef6;background:#334638;border-radius:6px;font-weight:600;justify-content:space-between;min-height:48px}
+#takeKey svg {width:21px;height:21px;transition:transform .2s}
+#takeKey:hover svg {transform:translateX(4px)}
+@media(prefers-reduced-motion:no-preference) {
+ .welcome {animation:receiptIn .52s ease-out}
+ @keyframes receiptIn {from{opacity:0;transform:translateY(14px)}}
+}
 #reception.issued {place-items:center;padding:14px;background:#20100675;backdrop-filter:blur(5px)}
 .keyTicket {
   background:#faf8f2;color:#35332d;width:min(403px,92vw);border-radius:8px;
@@ -1350,19 +1366,24 @@ dialog button:disabled {
   #visitKey {top:57px;width:80px;left:12px}
   #visitKey b {font-size:13px}
   #reception {padding-bottom:max(4dvh,env(safe-area-inset-bottom))}
-  .welcome {flex-direction:column;text-align:center;gap:18px}
-  .welcome p {font-size:15px}
-  .collect {width:min(350px,100%)}
-  .collect small {font-size:13px}
+  .welcome {width:min(402px,100%);grid-template-columns:1fr 81px;padding:20px;gap:16px 6px}
+  .welcome p {font-size:14px}
+  .claimNumber strong {font-size:34px}
+  .claimNumber {padding-left:10px}
+  .collect {grid-column:1/-1}
+  .collect small {font-size:12px}
   .keyTicket p {font-size:15px}
 }
 @media(max-height:530px) {
-  .welcome {flex-direction:row;text-align:left;gap:10px}
-  .welcome h1 {font-size:23px;margin:2px 0}
+  #reception {padding:0 3vw 3dvh}
+  .welcome {width:min(660px,100%);grid-template-columns:1fr 90px 168px;gap:10px;padding:10px 16px}
+  .welcome h1 {font-size:20px;margin:0}
   .welcome p {font-size:13px}
-  .collect {min-width:164px;width:32%}
-  #reception .collect .keyAction {height:42px}
-  .collect small {font-size:12px;margin-top:5px}
+  .deskMark,.collect small {display:none}
+  .claimNumber {padding:0}
+  .claimNumber strong {font-size:27px}
+  .collect {grid-column:auto}
+  #reception .collect .keyAction {height:44px;min-height:44px;font-size:15px}
   .keyTicket .wrist {width:206px;margin:8px auto}
   .keyTicket .wrist b {font-size:21px}
   .keyTicket p {margin:6px 0 10px}
@@ -1427,3 +1448,13 @@ dialog button:disabled {
 .hall #panel .street button:is(:hover,:focus-visible) {background:#825236;color:white;filter:none}
 .hall #panel:has(.street) .primary {background:#3d463b;color:#fff;border:0;border-radius:5px;box-shadow:none}
 .hall #panel:has(.street) p {color:#58574f;font:500 14px/1.5 Desk,sans-serif}
+
+@media(max-width:540px) and (max-height:620px) {
+  .welcome {grid-template-columns:1fr 72px;padding:12px 16px;gap:9px}
+  .collect {grid-column:1/-1}
+  .deskMark,.collect small {display:none}
+  .welcome h1 {font-size:20px;margin:0}
+  .claimNumber strong {font-size:26px}
+  .claimNumber {padding-block:0}
+}
+#visitPanel #exchangeEntry {background:#ede9dc;color:#414838;border-radius:5px;margin-top:9px;font-size:15px}

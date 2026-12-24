@@ -16,12 +16,12 @@ import {
   shadow,
   batch,
   dispose,
-  towelWrap,
+  linenStack as towels,
 } from './art.js'
-import { towels } from './lobby.js'
+import { attendant } from './brand.js'
 
 // A separate camera keeps the counter visit out of room time and multiplayer.
-export function counter(renderer) {
+export function counter(renderer, number) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.04, 24)
   scene.background = new T.Color(0x331911)
@@ -95,9 +95,9 @@ export function counter(renderer) {
   box(fixed, 0, 0.913, 0.45, 14, 0.006, 1.515, brass)
   jar(fixed, 1.54, 1.037, 0.25, 1.13)
   // Folded uniforms, a brass service bell and a shallow tray on the counter.
-  towels(fixed, -1.19, 1.036, 0.43, 2)
-  towels(fixed, -1.84, 1.036, 0.2, 3)
-  for (let i = 0; i < 2; i++) shadow(fixed, -1.19 - i * 0.65, 0.48, 1.53, 1.21, 1.04)
+  towels(fixed, -1.097, 1.036, 0.43, 3)
+
+  shadow(fixed, -1.097, 0.48, 1.53, 1.21, 1.04)
   shadow(fixed, 0.89, 0.62, 0.85, 0.62, 1.04)
   const bell = group(fixed, 0.89, 1.04, 0.62)
   bell.scale.setScalar(0.79)
@@ -116,30 +116,8 @@ export function counter(renderer) {
   for (let i = -9; i <= 9; i++) box(band, i * 0.038, 0.024, 0, 0.009, 0.009, 0.129, 0xffb77a)
   cyl(band, 0, 0.024, 0, 0.154, 0.071, 0xce4815)
   cyl(band, 0, 0.062, 0, 0.14, 0.009, 0xffefd0)
-  sign(band, 0, 0.069, 0, 0.204, 0.106, 'X-AUNA', '#873c22', false).rotateX(-Math.PI / 2)
-  // The egg attendant wears the same rolled towel as the players.
-  const host = group(scene, 0, 1.57, -0.05)
-  const shell = new T.MeshStandardMaterial({ color: 0xf1a066, roughness: 0.68 })
-  const eyes = []
-  ball(host, 0, -0.07, 0, 0.485, 0.59, 0.421, shell)
-  const cap = group(host, 0, 0.036, 0)
-  cap.scale.setScalar(1.06)
-  towelWrap(cap, new T.MeshStandardMaterial({ color: 0xffebd5, roughness: 0.98 }))
-  for (const s of [-1, 1]) {
-    const eye = group(host, s * 0.131, -0.082, 0.407)
-    ball(eye, 0, 0, 0, 0.026, 0.038, 0.016, 0x33191a)
-    ball(eye, -0.006, 0.014, 0.016, 0.007, 0.008, 0.004, light)
-    eyes.push(eye)
-    ball(host, s * 0.217, -0.142, 0.377, 0.064, 0.033, 0.012, 0xf27854).rotateY(s * 0.42)
-    ball(scene, s * 0.369, 1.104, 0.213, 0.132, 0.083, 0.146, shell)
-    shadow(fixed, s * 0.37, 0.22, 0.49, 0.46, 1.04)
-  }
-  const smile = new T.QuadraticBezierCurve3(
-    new T.Vector3(-0.052, -0.129, 0.421),
-    new T.Vector3(0, -0.199, 0.42),
-    new T.Vector3(0.052, -0.129, 0.421),
-  )
-  mesh(host, new T.TubeGeometry(smile, 16, 0.009, 8, false), 0x4a1f14, 0, 0, 0)
+  sign(band, 0, 0.069, 0, 0.21, 0.134, number, '#873c22', false).rotateX(-Math.PI / 2)
+  const greet = attendant(scene, 1.036)
   batch(fixed)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   let frame,
@@ -152,9 +130,7 @@ export function counter(renderer) {
     camera.position.set(0, 1.99, 4.04)
     camera.lookAt(0, aspect < 0.85 ? 1.16 : 1.38, 0)
     camera.updateProjectionMatrix()
-    host.rotation.z = (issued ? 0.07 : -0.024) + 0.027 * Math.sin(t * 1.6)
-    host.position.y = 1.57 + 0.012 * Math.sin(t * 2)
-    for (const e of eyes) e.scale.y = 1 - 0.93 * Math.pow(Math.max(0, Math.cos(t * 1.87 + 1)), 170)
+    greet(t, issued)
     renderer.render(scene, camera)
     frame = requestAnimationFrame(animate)
   }
