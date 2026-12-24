@@ -128,6 +128,8 @@ export function build(scene, id, solo) {
     d = 5
   function wall(x, z, r, length) {
     let a = group(root, x, 0, z, r)
+    walls.push(a)
+    if (!lounge) return a
     planks(a, length, 5.6)
     let tint = plane(
       a,
@@ -152,43 +154,44 @@ export function build(scene, id, solo) {
     )
     tint.renderOrder = -2
     strip(a, 0, 4.33, 0.03, length)
-    walls.push(a)
     return a
   }
   let back = wall(0, -d, 0, w * 2),
     right = wall(w, 0, -pi / 2, d * 2),
     left = wall(-w, 0, pi / 2, d * 2),
     front = wall(0, d, pi, w * 2)
-  for (let j = 0; j < (2 * w) / 0.5; j++)
-    box(
+  if (lounge) {
+    for (let j = 0; j < (2 * w) / 0.5; j++)
+      box(
+        root,
+        -w + j * 0.5 + 0.25,
+        -0.056,
+        0,
+        0.5,
+        2 * d,
+        0.11,
+        wood[[1, 2, 3, 2, 1][j % 5]],
+      ).rotateX(-pi / 2)
+    plane(
       root,
-      -w + j * 0.5 + 0.25,
-      -0.056,
       0,
-      0.5,
+      0.001,
+      0,
+      2 * w,
       2 * d,
-      0.11,
-      wood[[1, 2, 3, 2, 1][j % 5]],
+      imageMat(
+        draw(256, 256, (c) => {
+          let r = c.createRadialGradient(128, 128, 5, 128, 128, 167)
+          r.addColorStop(0, '#12040000')
+          r.addColorStop(0.61, '#1b04042a')
+          r.addColorStop(1, '#130400d0')
+          c.fillStyle = r
+          c.fillRect(0, 0, 256, 256)
+        }),
+      ),
     ).rotateX(-pi / 2)
-  plane(
-    root,
-    0,
-    0.001,
-    0,
-    2 * w,
-    2 * d,
-    imageMat(
-      draw(256, 256, (c) => {
-        let r = c.createRadialGradient(128, 128, 5, 128, 128, 167)
-        r.addColorStop(0, '#12040000')
-        r.addColorStop(0.61, '#1b04042a')
-        r.addColorStop(1, '#130400d0')
-        c.fillStyle = r
-        c.fillRect(0, 0, 256, 256)
-      }),
-    ),
-  ).rotateX(-pi / 2)
-  box(root, 0, 5.63, 0, w * 2, 0.08, d * 2, wood[5])
+    box(root, 0, 5.63, 0, w * 2, 0.08, d * 2, wood[5])
+  }
   function npc(x, z, r, i, sit = false) {
     if (solo) return
     let a = avatar(root, i, i === 3 ? 1 : 0)
@@ -217,9 +220,11 @@ export function build(scene, id, solo) {
   {
     if (lounge) sky(back, 8)
     const seating = group(root)
-    bench(seating, 0, -4.43, 8.9)
-    bench(seating, -4.46, 0, 8, pi / 2)
-    bench(seating, 4.46, 0, 8, -pi / 2)
+    if (lounge) {
+      bench(seating, 0, -4.43, 8.9)
+      bench(seating, -4.46, 0, 8, pi / 2)
+      bench(seating, 4.46, 0, 8, -pi / 2)
+    }
     const layRunner = seatRunner(
       [
         '#9b5743',
@@ -244,7 +249,7 @@ export function build(scene, id, solo) {
       zone(-3.75, j, 1.5, '앉기', 'armchair', 'sit', pi / 2)
       zone(3.75, j, 1.5, '앉기', 'armchair', 'sit', -pi / 2)
     }
-    exitPlate(front, lounge ? 0.1 : 0.35)
+    exitPlate(front, lounge ? 0.1 : 0.267)
     zone(0, 4.5, 1.7, '대청으로', 'door-open', -1)
     light(-3.7, 1.6, 0, themes[id]?.accent ?? 0xffa45c, 2)
     light(3.7, 1.6, 0, themes[id]?.accent ?? 0xffa45c, 2)
@@ -272,9 +277,9 @@ export function build(scene, id, solo) {
       themedRoom(root, walls, updates, id)
       zone(0, -1, 3.08, '물 붓기', 'droplet', 'pour')
     }
-    npc(lounge ? -1.42 : -2.77, -4.12, 0.3, 1, true)
-    npc(lounge ? 1.31 : 2.77, -4.16, -0.36, 0, true)
-    npc(4.13, -1.5, -pi / 2, 3, true)
+    npc(lounge ? -1.42 : -2.32, -4.12, 0.3, 1, true)
+    npc(lounge ? 1.31 : 2.39, -4.16, -0.36, 0, true)
+    npc(4.13, lounge ? -1.5 : 1.35, -pi / 2, 3, true)
   }
   return { root, walls, zones, actors, updates, obstacles, w, d }
 }

@@ -218,68 +218,6 @@ function orchard(root, updates, rand) {
     drift.instanceMatrix.needsUpdate = true
   })
 }
-export function pulse(root, updates, tint) {
-  const g = group(root, 0, 1.35, -1),
-    o = new T.Object3D()
-  const bright = solid(0xffe1d9)
-  for (let r of [1.02, 1.14]) {
-    for (let [width, opacity] of [
-      [0.007, 0.76],
-      [0.023, 0.14],
-      [0.055, 0.051],
-    ]) {
-      mesh(
-        g,
-        new T.TorusGeometry(r, width, 6, 100),
-        new T.MeshBasicMaterial({
-          color: tint ?? 0xff6889,
-          transparent: true,
-          blending: T.AdditiveBlending,
-          depthWrite: false,
-          opacity,
-        }),
-        0,
-        0,
-        0,
-      ).rotation.x = pi / 2
-    }
-  }
-  const bars = instances(g, new T.CylinderGeometry(0.009, 0.009, 1, 6), bright, 144)
-  const shine = instances(g, new T.PlaneGeometry(), glow(tint ?? 0xff4a71, tint ? 0.13 : 0.32), 144)
-  const rings = g.children
-    .filter((child) => child !== bars && child !== shine)
-    .map(({ material }) => [material, material.opacity])
-  const brightness = shine.material.opacity
-  let strength = 0,
-    seated = false
-  updates.push((t, pour, view, camera) => {
-    if (seated !== camera.userData.seated) {
-      seated = camera.userData.seated
-      g.scale.y = seated ? 0.38 : 1
-      shine.material.opacity = brightness * (seated ? 0.21 : 1)
-      bright.color.set(seated ? 0xe0a473 : 0xffe1d9)
-      for (const [material, opacity] of rings) material.opacity = opacity * (seated ? 0.33 : 1)
-    }
-    strength += ((pour ? 1 : 0) - strength) * 0.13
-    g.rotation.y = view
-    g.position.y = seated
-      ? 1.075 + 0.012 * Math.sin(t * 2)
-      : 1.43 + 0.035 * Math.sin(t * 2) + strength * 0.13
-    for (let i = 0; i < 144; i++) {
-      let a = (pi * i) / 72,
-        x = Math.sin(a),
-        z = Math.cos(a)
-      let peak = Math.exp(-(((Math.abs(x) - 0.59 - 0.065 * Math.sin(t * 3 + x)) / 0.16) ** 2))
-      let h = 0.024 + peak * (0.13 + 0.32 * strength + 0.28 * Math.sin(t * 4 + i * 5) ** 4)
-      o.position.set(x * 1.08, 0, z * 1.08)
-      o.scale.set(1, h, 1)
-      place(bars, i, o)
-      o.scale.set(0.125, h * 1.63 + 0.1, 1)
-      place(shine, i, o)
-    }
-    bars.instanceMatrix.needsUpdate = shine.instanceMatrix.needsUpdate = true
-  })
-}
 export function crush(scene, solo) {
   const root = group(scene),
     fixed = group(root),

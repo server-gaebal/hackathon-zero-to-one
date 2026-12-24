@@ -1,57 +1,75 @@
+import { finishes } from './finishes.js'
 import * as T from '/sauna/three.js'
-import { group, box, cyl, ball, mesh, plane, draw, wood, glow, solid } from './art.js'
-import { batch } from './art.js'
+import { group, box, ball, mesh, plane, draw, wood, glow, solid } from './art.js'
 import { hearth } from './ritual.js'
-import { pulse } from './crush.js'
+import { interior, vessel } from './spa.js'
 const pi = Math.PI,
   tau = pi * 2
 export const themes = {
   2: {
     name: '달빛 우체국',
+    glaze: 0x976251,
+    sun: 0xffe7df,
+    invitation: '기다리던 말을 달빛 편지에 담아보세요.',
     prompt: '기다리는 한마디',
     example: '오늘 뭐 해?',
-    sky: ['#27123f', '#ac63cc', '#ffa1b9'],
-    accent: 0xe68cff,
+    sky: ['#252139', '#706386', '#f3bbad'],
+    accent: 0xffd4bc,
     light: 0.99,
   },
   3: {
     name: '비 내리는 호숫가',
+    glaze: 0x657d80,
+    sun: 0xd2e7ee,
+    invitation: '마음에 남은 말을 빗물에 흘려보내세요.',
     prompt: '비에 흘려보낼 마음',
     example: '이제 그만 생각할래',
     sky: ['#122438', '#3c789b', '#a3d5de'],
-    accent: 0x76deff,
+    accent: 0xa9d7e1,
     light: 0.91,
   },
   4: {
     name: '네잎 정원',
+    glaze: 0x7c9b79,
+    sun: 0xfff3d4,
+    invitation: '오늘 만나고 싶은 행운을 적어보세요.',
     prompt: '만나고 싶은 행운',
     example: '좋은 우연이 찾아오길',
-    sky: ['#227560', '#94c966', '#fff5be'],
-    accent: 0xa2f883,
+    sky: ['#37584d', '#9cb18b', '#fff5be'],
+    accent: 0xffe6b1,
     light: 1.42,
   },
   5: {
     name: '금빛 산수',
+    glaze: 0x234b43,
+    sun: 0xffebc9,
+    invitation: '조금씩 모아 이루고 싶은 꿈을 적어보세요.',
     prompt: '차곡차곡 모을 꿈',
     example: '내 공간을 마련하고 싶어',
     sky: ['#122f33', '#15514c', '#be9e54'],
-    accent: 0xffc859,
+    accent: 0xffcf81,
     light: 1.08,
   },
   6: {
     name: '별잠방',
+    glaze: 0x424762,
+    sun: 0xc8d4ff,
+    invitation: '내일까지 미뤄도 될 일을 별에 맡겨보세요.',
     prompt: '잠들기 전 내려놓을 일',
     example: '나머지는 내일 생각하자',
-    sky: ['#0a0d36', '#343782', '#bd8dbd'],
-    accent: 0xa2b9ff,
-    light: 0.64,
+    sky: ['#0a0d36', '#34466f', '#918aab'],
+    accent: 0xafcaff,
+    light: 0.88,
   },
   7: {
     name: '첫빛 온실',
+    glaze: 0xcf916c,
+    sun: 0xffe8cc,
+    invitation: '아침의 나에게 건넬 말을 적어보세요.',
     prompt: '나에게 보내는 한마디',
     example: '오늘도 충분히 잘했어',
     sky: ['#c25a57', '#ffac6c', '#fff7bf'],
-    accent: 0xff9564,
+    accent: 0xffdbab,
     light: 1.49,
   },
 }
@@ -75,8 +93,8 @@ function landscape(id, theme) {
       c.arc(x, y, r, 0, tau)
       c.fill()
     }
-    const sx = id === 6 ? 989 : id === 7 ? 900 : 1130,
-      sy = id === 7 ? 352 : 183
+    const sx = id === 6 ? 989 : id === 7 ? 900 : id === 2 ? 1010 : id === 5 ? 1050 : 1130,
+      sy = id === 7 ? 344 : 206
     if (id === 2 || id === 6) {
       for (let i = 0; i < 530; i++) {
         const x = random() * w,
@@ -92,7 +110,7 @@ function landscape(id, theme) {
     if (id === 7) {
       c.save()
       c.translate(sx, sy)
-      c.fillStyle = '#fff4ae43'
+      c.fillStyle = '#fff4ae19'
       for (let j = 0; j < 32; j++) {
         c.rotate(pi / 16)
         c.beginPath()
@@ -106,15 +124,15 @@ function landscape(id, theme) {
     if (id === 4) {
       for (let k = 0; k < 2; k++) {
         for (let i = 0; i < 46; i++) {
-          const x = random() * w
-          c.fillStyle = k ? '#32654a88' : '#67935d66'
-          c.fillRect(x, 0, 7 + random() * 21, 540)
+          const x = i % 2 ? random() * 700 : w - random() * 700
+          c.fillStyle = k ? '#32654a4a' : '#67935d44'
+          c.fillRect(x, 0, 7 + random() * 21, 660)
           for (let j = 0; j < 9; j++)
             dot(
               x + random() * 160 - 80,
               random() * 185 - 40,
               random() * 60 + 8,
-              k ? '#24573d66' : '#b5ee7577',
+              k ? '#24573d66' : '#bccf9377',
             )
         }
       }
@@ -135,7 +153,12 @@ function landscape(id, theme) {
       sun.addColorStop(1, '#fff4c000')
       c.fillStyle = sun
       c.fillRect(0, 0, w, h)
-      dot(sx, sy, id === 7 ? 107 : id === 5 ? 83 : 48, id === 5 ? '#f9d276' : '#fff5d9')
+      dot(
+        sx,
+        sy,
+        id === 7 ? 88 : id === 5 ? 83 : id === 2 ? 82 : 48,
+        id === 5 ? '#f9d276' : '#fff5d9',
+      )
     }
     if (id === 7 || id === 2 || id === 3) {
       for (let i = 0; i < 90; i++) {
@@ -154,12 +177,12 @@ function landscape(id, theme) {
       }
     }
     const ridgeColors = {
-      2: ['#733f91', '#512a6e', '#2b2149'],
+      2: ['#71617d', '#564967', '#393149'],
       3: ['#426e89', '#2f526e', '#1b3851'],
-      4: ['#abce69', '#639e51', '#306749'],
+      4: ['#bbc598', '#779676', '#306749'],
       5: ['#ad843f', '#2f6451', '#153934'],
       6: ['#4a478e', '#312954', '#221e46'],
-      7: ['#f09261', '#ce6460', '#873a46'],
+      7: ['#f09261', '#ba7967', '#905855'],
     }
     for (let j = 0; j < 3; j++) {
       c.beginPath()
@@ -186,8 +209,16 @@ function landscape(id, theme) {
         c.stroke()
       }
     }
+    if (id === 4) {
+      for (let i = 0; i < 1000; i++) {
+        const x = random() * w,
+          y = 500 + random() * 220 - (120 * Math.abs(x - 900)) / 900
+        dot(x, y, 3 + random() * 23, i % 2 ? '#7c995855' : '#2655368c')
+        if (i % 8 === 0) dot(x, y, random() * 6, '#fffac2bd')
+      }
+    }
     if (id === 3 || id === 7) {
-      c.fillStyle = id === 3 ? '#43718b' : '#ffae6e'
+      c.fillStyle = id === 3 ? '#43718b' : '#edb68d'
       c.fillRect(0, 461, w, 200)
       for (let j = 0; j < 1400; j++) {
         const x = random() * w,
@@ -208,7 +239,7 @@ function landscape(id, theme) {
         c.fillStyle = '#251840'
         c.fillRect(x, y, 44, 229)
         for (let k = 0; k < 19; k++) {
-          c.fillStyle = random() > 0.65 ? '#ffcd88' : '#87477f'
+          c.fillStyle = random() > 0.65 ? '#ffcd88' : '#745465'
           c.fillRect(
             x + 4 + Math.floor(random() * 4) * 10,
             y + 7 + Math.floor(random() * 9) * 14,
@@ -231,7 +262,7 @@ function landscape(id, theme) {
 }
 function panorama(back, id, theme, updates) {
   const map = landscape(id, theme),
-    frame = group(back, 0, 2.86, 0.09)
+    frame = group(back, 0, 2.86, 0.016)
   const mat = new T.MeshBasicMaterial({ map })
   if (id === 6) {
     const geo = new T.CircleGeometry(1.64, 96)
@@ -266,7 +297,9 @@ function panorama(back, id, theme, updates) {
     )
     const drop = new T.Object3D()
     frame.add(rain)
-    updates.push((t, pour) => {
+    rain.frustumCulled = false
+    updates.push((t, pour, view, camera) => {
+      if (camera.userData.still) t = 0
       for (let i = 0; i < rain.count; i++) {
         const f = (t * (i % 3 === 0 ? 0.19 : 1.24) + i * 0.631) % 1
         drop.position.set(
@@ -423,133 +456,140 @@ function star(g, x, y, r, m) {
   return a
 }
 
-function decorate(wall, id, side, icon) {
-  const g = group(wall, 0, 0, 0.21),
-    rng = randomSource(372 + id)
-  const brass = solid(0xffce75),
-    thread = 0xa87643
-  const lamp = solid([0, 0, 0xffc2ef, 0xbcf6ff, 0xffefab, 0xffcb68, 0xffe5a3, 0xffdb93][id])
-  for (const s of [-1, 1]) {
-    const x = s * (side ? 2.72 : 3.89)
-    if (id === 2) {
-      const rack = group(g, x, 2.85, 0.1)
-      box(rack, 0, 0, 0, 1.49, 1.73, 0.21, wood[5])
-      for (let i = -1; i <= 1; i++)
-        for (let j = -2; j <= 2; j++) {
-          const a = i * 0.458,
-            b = j * 0.313
-          box(rack, a, b, 0.11, 0.405, 0.257, 0.02, 0x401c28)
-          if (rng() > 0.29)
-            box(
-              rack,
-              a,
-              b + 0.024,
-              0.133,
-              0.337,
-              0.166,
-              0.018,
-              rng() > 0.45 ? 0xffe7c6 : 0xeea3af,
-            ).rotateZ(rng() * 0.28 - 0.14)
-          box(rack, a, b - 0.076, 0.161, 0.416, 0.132, 0.07, wood[2])
-          box(rack, a, b - 0.076, 0.2, 0.122, 0.042, 0.012, brass)
-        }
-    } else if (id === 4 || id === 7) {
-      box(g, x, 4.23, 0.06, 2.42, 0.16, 0.25, wood[2])
-      for (let k = -6; k <= 6; k++) {
-        const a = x + k * 0.182,
-          h = 0.34 + rng() ** 2 * (side ? 1.58 : 1.24)
-        cyl(g, a, 4.29 - h / 2, 0.172, 0.012, h, 0x416034)
-        for (let j = 0; j < h * 6; j++) {
-          const d = j % 2 ? 1 : -1
-          ball(
-            g,
-            a + d * 0.069,
-            4.26 - j * 0.16,
-            0.19 + rng() * 0.07,
-            0.078,
-            0.151,
-            0.043,
-            rng() > 0.48 ? 0x99c44e : 0x518545,
-          ).rotateZ(d * 0.75)
-        }
-        if (k % 2 === 0) {
-          const flower = icon.clone()
-          flower.position.set(a, 4.27 - h, 0.3)
-          flower.scale.setScalar(0.22 + rng() * 0.19)
-          flower.rotation.z = rng() * 2
-          g.add(flower)
-        }
+// A single instanced layer keeps the view alive when the player sits still.
+function windowLight(back, id, updates) {
+  if (id === 3) return // the lake already has two speeds of rain on the glass
+  const rng = randomSource(id * 719)
+  const dust = new T.InstancedMesh(
+    new T.PlaneGeometry(),
+    glow(id === 6 ? 0xc2dfff : 0xffe2a0, 0.84),
+    id === 7 ? 98 : 56,
+  )
+  dust.frustumCulled = false
+  back.add(dust)
+  const points = Array.from({ length: dust.count }, () => [rng(), rng(), rng()])
+  const o = new T.Object3D()
+  updates.push((time, pour, view, cam) => {
+    const t = cam.userData.still ? 0 : time
+    points.forEach(([u, v, b], i) => {
+      const f = t * (0.6 + b) + i * 7.4
+      const brightness = 0.13 + 0.87 * (0.5 + 0.5 * Math.cos(f)) ** 3
+      const x = (u - 0.5) * 7.9
+      const r = brightness * (0.04 + b * 0.11)
+      o.scale.set(r, r, 1)
+      if (id === 2) {
+        o.position.set(x, 1.49 + v * 0.42, 0.038)
+      } else if (id === 4) {
+        o.position.set(x + 0.16 * Math.sin(f), 1.68 + 2.1 * v + 0.12 * Math.cos(f), 0.33 + b * 0.67)
+        o.scale.setScalar(r * 1.4)
+      } else if (id === 5) {
+        o.position.set(x, 1.56 + 2.65 * v, 0.038)
+        o.scale.set(r, 0.38 * r, 1)
+      } else if (id === 6) {
+        const a = u * tau
+        o.position.set(
+          1.51 * Math.sqrt(v) * Math.cos(a),
+          2.9 + 1.51 * Math.sqrt(v) * Math.sin(a),
+          0.046,
+        )
+      } else {
+        o.position.set(x + 0.041 * Math.sin(f), 1.48 + v * 0.73, 0.038)
+        o.scale.set(r * 2, 0.024, 1)
       }
-    } else {
-      const count = id === 6 ? 7 : 5
-      for (let j = 0; j < count; j++) {
-        const a = x + (j - (count - 1) / 2) * (id === 6 ? 0.42 : 0.33)
-        const y = 2.46 + rng() * 1.52
-        cyl(g, a, (4.38 + y) / 2, 0.11, 0.009, 4.38 - y, thread)
-        ball(g, a, y + 0.26, 0.11, 0.04, 0.048, 0.04, brass)
-        if (id === 6) star(g, a, y, 0.085 + rng() * 0.15, lamp)
-        else {
-          const pendant = icon.clone()
-          pendant.scale.setScalar(0.24 + rng() * 0.26)
-          pendant.position.set(a, y, 0.11)
-          g.add(pendant)
-          if (id === 5) {
-            cyl(g, a, y - 0.27, 0.11, 0.034, 0.245, 0xe9462d)
-            cyl(g, a, y - 0.19, 0.11, 0.039, 0.044, brass)
-          }
-        }
-      }
-    }
-  }
-  if (side) {
-    box(g, 0, 3.17, 0, 0.64, 1.55, 0.2, wood[5])
-    box(g, 0, 3.17, 0.115, 0.48, 1.4, 0.1, lamp)
-    for (let j = -3; j <= 3; j++) box(g, 0, 3.17 + j * 0.18, 0.174, 0.52, 0.019, 0.024, wood[4])
-    plane(g, 0, 3.17, 0.21, 2.6, 3.4, glow(themes[id].accent, 0.42))
-  }
-  batch(g)
-}
-export function themedRoom(root, walls, updates, id) {
-  const theme = themes[id],
-    icon = emblem(id)
-  const [back, right, left, front] = walls
-  panorama(back, id, theme, updates)
-  for (const wall of [back, right, left]) decorate(wall, id, wall !== back, icon)
-  box(front, 0, 1.42, 0.073, 2.37, 2.84, 0.14, wood[5])
-  for (let j = -4; j <= 4; j++) box(front, j * 0.234, 1.34, 0.165, 0.226, 2.68, 0.09, wood[2])
-  cyl(front, 0.79, 1.22, 0.29, 0.061, 0.58, 0xffcb71)
-  hearth(root, updates, true, theme.accent)
-  pulse(root, updates, theme.accent)
-  const display = group(root, 0, 2.27, -1)
-  display.add(icon)
-  const halo = plane(display, 0, 0, -0.15, 2.45, 2.45, glow(theme.accent, 0.58))
-  const trail = Array.from({ length: 7 }, () => {
-    const part = id === 6 ? star(display, 0, 0, 0.45, solid(0xffe3a0)) : icon.clone()
-    display.add(part)
-    return part
+      o.updateMatrix()
+      dust.setMatrixAt(i, o.matrix)
+    })
+    dust.instanceMatrix.needsUpdate = true
   })
-  const wings = icon.children.filter((c) => c.isGroup)
-  let power = 0
-  updates.push((t, pour, view) => {
-    power += ((pour ? 1 : 0) - power) * 0.13
-    display.rotation.y = view
-    icon.position.y = Math.sin(t * 1.65) * 0.076 + power * 0.24
+}
+
+// One short ritual per pour. The window stays unobstructed while resting.
+function ritual(root, id, updates, theme) {
+  const stage = group(root, 0, 2.12, -1)
+  const icon = emblem(id)
+  stage.add(icon)
+  const wings = icon.children.filter((o) => o.isGroup)
+  const halo = plane(stage, 0, 0, -0.18, 2, 2, glow(theme.accent, 0.46))
+  const spark = solid(id === 3 ? 0xd2f2ff : 0xffdf9a)
+  const trail = Array.from({ length: id === 6 ? 9 : 24 }, (_, j) => {
+    if (id === 6) return star(stage, 0, 0, 0.091, spark)
+    if (id === 4) return ball(stage, 0, 0, 0, 0.04, 0.08, 0.012, j % 2 ? 0x8eb459 : 0x54794b)
+    return ball(stage, 0, 0, 0, 0.023, 0.023, 0.023, spark)
+  })
+  const rings =
+    id === 3
+      ? Array.from({ length: 3 }, () =>
+          mesh(stage, new T.TorusGeometry(1, 0.014, 6, 64), spark, 0, -0.77, 0).rotateX(pi / 2),
+        )
+      : []
+  let start = -10,
+    active = false
+  updates.push((t, pour, view, camera) => {
+    if (pour && !active) start = t
+    active = pour
+    const age = t - start
+    const power =
+      T.MathUtils.smoothstep(age, 0.12, 1.18) * (1 - T.MathUtils.smoothstep(age, 3.08, 4.92))
+    stage.visible = power > 0
+    if (!stage.visible) return
+    const phase = camera.userData.still ? 1.72 : age
+    stage.rotation.y = view
+    icon.position.y =
+      id === 3
+        ? 0.36 - 0.84 * Math.sin(pi * phase * 0.56) ** 4
+        : id === 2
+          ? 0.26 * (phase - 1.4)
+          : 0.11 * Math.sin(phase * 1.76)
     halo.position.y = icon.position.y
-    halo.scale.setScalar(2.45 + power)
-    icon.scale.setScalar(1 + power * 0.17)
-    if (id === 2) wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * Math.sin(t * 5) * 0.34))
-    if (id === 5) icon.rotation.y = t * 1.03
-    if (id === 4 || id === 7) icon.rotation.z = t * (id === 4 ? 0.24 : -0.18)
-    trail.forEach((p, j) => {
-      p.visible = power > 0.02
-      if (!p.visible) return
-      const f = (t * 0.51 + j / 7) % 1,
-        a = j * 2.4 + t * 0.44
-      const x = Math.cos(a) * (1.05 + f * 0.51)
-      p.position.set(x, id === 3 ? 1.65 - f * 2.41 : f * 2.42 - 0.76, Math.sin(a) * 0.74)
-      if (id === 6) p.position.set(1.85 - 3.7 * f, 1.61 - f * 1.91 - j * 0.11, 0.3)
-      p.rotation.z = id === 3 ? 0 : 0.42 * Math.sin(a) + f * (id === 2 ? 0.5 : tau)
-      p.scale.setScalar(power * Math.sin(pi * f) * 0.3)
+    halo.material.opacity = 0.48 * power
+    icon.scale.setScalar(power * (id === 2 ? 0.94 : 1.1))
+    if (id === 2)
+      wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * Math.sin(phase * 6) * 0.33))
+    if (id === 5) icon.rotation.y = 0.58 * Math.sin(phase * 2)
+    if (id === 4 || id === 7) icon.rotation.z = 0.32 * phase
+    rings.forEach((o, i) => {
+      const f = (phase * 0.56 + 0.5 + i / 3) % 1
+      o.scale.setScalar(power * f * 1.13)
+      o.position.y = -0.72 + 0.14 * f
+    })
+    trail.forEach((o, j) => {
+      const f = (phase * 0.48 + j * 0.618) % 1,
+        a = j * 2.4 + phase * 0.52
+      const size = power * Math.sin(pi * f)
+      o.scale.setScalar(0.026 * size)
+      if (id === 2) o.position.set(0.68 * Math.cos(a), f * 1.69 - 0.84, 0.36 * Math.sin(a))
+      if (id === 3) {
+        o.position.set(0.82 * Math.cos(a), 1.21 - 1.97 * f, 0.48 * Math.sin(a))
+        o.scale.y *= 2.94
+      }
+      if (id === 4) {
+        o.position.set((0.53 + 0.51 * f) * Math.cos(a), 1.2 - 2 * f, 0.82 * Math.sin(a))
+        o.scale.set(0.04 * size, 0.086 * size, 0.012 * size)
+        o.rotation.set(phase + j, a, phase * 2 + j)
+      }
+      if (id === 5) {
+        o.position.set(0.89 * Math.cos(a), -0.79 + f * 1.81, 0.58 * Math.sin(a))
+        o.scale.set(0.049 * size, 0.049 * size, 0.013 * size)
+        o.rotation.z = pi / 4
+      }
+      if (id === 6) {
+        o.position.set(1.97 - 3.94 * f, 1.41 - f * 1.74 - j * 0.09, 0.14)
+        o.scale.setScalar(size)
+      }
+      if (id === 7) {
+        o.position.set((0.57 + 0.61 * f) * Math.sin(a), (0.57 + 0.61 * f) * Math.cos(a), 0)
+        o.scale.y *= 3.9
+        o.rotation.z = -a
+      }
     })
   })
+}
+export function themedRoom(root, walls, updates, id) {
+  const f = finishes()
+  const theme = themes[id]
+  panorama(walls[0], id, theme, updates)
+  interior(root, walls, id, theme, f)
+  windowLight(walls[0], id, updates)
+  hearth(root, updates, true, theme.accent, (g) => vessel(g, id, theme, f))
+  ritual(root, id, updates, theme)
 }
