@@ -1074,50 +1074,6 @@ dialog button:disabled {
 #knock:active {
   background: #fff0b4;
 }
-#wings {
-  display: none;
-}
-@media (max-aspect-ratio: 5/4) and (min-height: 460px) {
-  #wings:not([hidden]) {
-    display: flex;
-    position: absolute;
-    top: 39%;
-    transform: translateY(-50%);
-    left: 3%;
-    right: 3%;
-    justify-content: space-between;
-  }
-  #wings div {
-    display: grid;
-    gap: clamp(5px, 1.2dvh, 14px);
-  }
-  #wings button {
-    pointer-events: auto;
-    height: clamp(41px, 6dvh, 54px);
-    gap: 6px;
-    padding: 3px 9px;
-    border-radius: 16px;
-    font-size: clamp(13px, 3.6vw, 17px);
-    line-height: 1.14;
-    min-width: clamp(86px, 23vw, 112px);
-  }
-  #wings small {
-    font-size: 11px;
-    display: block;
-    color: #ffdbaf;
-  }
-  #wings i {
-    width: 17px;
-    height: 17px;
-    color: var(--tint);
-  }
-  #wings div + div button {
-    flex-direction: row-reverse;
-  }
-  #hud:has(#chat aside:not([hidden])) #wings:not([hidden]) {
-    display: none;
-  }
-}
 #mixer {
   pointer-events:auto;
   position:absolute;
@@ -1337,27 +1293,27 @@ dialog button:disabled {
 }
 #reception {
   position:fixed;inset:0;display:grid;place-items:end center;
-  background:linear-gradient(transparent 55%,#200b0152 76%,#190804e6);
+  background:linear-gradient(transparent 57%,#14141177 76%,#12120ff2);
   padding:0 5vw max(6dvh,env(safe-area-inset-bottom));
 }
 .welcome {
   width:min(840px,100%);display:flex;align-items:center;justify-content:space-between;
   gap:24px;color:#fff6e4;text-shadow:0 2px 8px #2a0c03;
 }
-.staff {color:#ffcf98;font-size:15px;font-weight:700}
-.welcome h1 {font:400 clamp(29px,3.1vw,42px)/1.18 Jua,sans-serif;margin:6px 0}
-.welcome p {font-size:18px;margin:0;color:inherit}
+
+.welcome h1 {font:500 clamp(26px,2.7vw,37px)/1.2 Desk,sans-serif;letter-spacing:-.05em;margin:6px 0}
+.welcome p {font-size:16px;margin:0;color:#f1ebe0}
 .collect {text-align:center;min-width:215px}
-.collect small {display:block;font:500 14px Desk,sans-serif;margin-top:10px;color:#ffe5cd}
+.collect small {display:block;font:500 14px Desk,sans-serif;margin-top:10px;color:#ebe6dd}
 #reception button,#visitPanel button,.keyLink.checkout {
   font:700 17px Desk,sans-serif;width:100%;letter-spacing:-.025em;
   border:0;box-shadow:none;backdrop-filter:none;
 }
-#reception .keyAction,#visitPanel .keyAction {color:#fff;background:#bc3f1a;border-radius:10px}
-#reception .collect .keyAction {color:#4c1a0d;background:#ffebc9;box-shadow:0 4px 0 #d49a68}
+#reception .keyAction,#visitPanel .keyAction {color:#fff;background:#384038;border-radius:5px}
+#reception .collect .keyAction {color:#302c26;background:#f3efe6;border-radius:4px;font-weight:600}
 #reception.issued {place-items:center;padding:14px;background:#20100675;backdrop-filter:blur(5px)}
 .keyTicket {
-  background:#fffaf3;color:#57271a;width:min(403px,92vw);border-radius:17px;
+  background:#faf8f2;color:#35332d;width:min(403px,92vw);border-radius:8px;
   box-shadow:0 14px 48px #28110470;padding:0 24px 13px;max-height:93dvh;overflow:auto;
 }
 .keyTicket, .keyTicket * {touch-action:pan-y}
@@ -1403,7 +1359,7 @@ dialog button:disabled {
 @media(max-height:530px) {
   .welcome {flex-direction:row;text-align:left;gap:10px}
   .welcome h1 {font-size:23px;margin:2px 0}
-  .welcome p,.staff {font-size:13px}
+  .welcome p {font-size:13px}
   .collect {min-width:164px;width:32%}
   #reception .collect .keyAction {height:42px}
   .collect small {font-size:12px;margin-top:5px}
@@ -1412,3 +1368,62 @@ dialog button:disabled {
   .keyTicket p {margin:6px 0 10px}
   .keyTicket header {height:38px;margin-bottom:8px}
 }
+
+/* Keep the hall floor and the doors unobstructed. */
+.hall #hud::before {
+  content:"";position:absolute;inset:0 0 auto;height:155px;
+  background:linear-gradient(#121510b8,transparent);pointer-events:none;
+}
+.hall #top {position:relative}
+.hall #where,.hall #tools,.hall #tools button {
+  background:none;box-shadow:none;backdrop-filter:none;border:0;color:#fff;
+}
+.hall #tools button {width:44px;height:44px;filter:drop-shadow(0 1px 3px #19191399)}
+.hall #tools button:hover,.hall #tools button:focus-visible {background:#19191555}
+.hall #tools button::before,.hall #where i,.hall #talk span,.hall #talk small,.hall #stick::before {display:none}
+.hall #tools i,.hall #talk i,.hall #action i {width:21px;height:21px}
+.hall #where {
+  padding:0;gap:12px;font:500 15px Desk,sans-serif;letter-spacing:-.035em;
+  text-shadow:0 1px 4px #171410;
+}
+.hall .brand-pill {width:82px;height:auto;background:none;margin:0}
+.hall .brand-pill img {width:100%}
+.hall #talk,.hall #action,.hall #bottom {
+  background:#1b1c19b8;color:#fffdf6;box-shadow:none;border:1px solid #ffffff40;
+  font:500 15px Desk,sans-serif;letter-spacing:-.02em;border-radius:5px;
+}
+.hall #talk {width:46px;height:46px;min-width:0;padding:0;border-radius:50%}
+.hall #action {height:50px;padding:0 19px;background:#f6f3eaf2;color:#322f29}
+.hall #stick {border:1px solid #ffffff83;background:#22231e35;box-shadow:none}
+.hall #stick div {width:42%;background:#fffdf3bb;box-shadow:none}
+.hall #visitKey {top:calc(clamp(12px,2vw,32px) + 48px);width:74px}
+.hall #visitKey b {font-size:12px}
+@media(max-width:540px){
+  .hall #where {font-size:13px;gap:7px}
+  .hall .brand-pill {width:67px}
+  .hall #tools button {width:clamp(36px,11vw,44px)}
+  .hall #visitKey {top:52px;width:65px}
+  .hall #visitKey b {font-size:11px}
+}
+
+.hall #panel:has(.street) {
+  font:500 15px/1.5 Desk,sans-serif;color:#363830;background:#faf8f2;
+  border:none;border-radius:10px;padding:20px;
+}
+.hall #panel:has(.street) h2 {font:600 22px Desk,sans-serif}
+.hall #panel:has(.street) .host-icon {display:none}
+.hall #panel:has(.street) .close {background:none;color:#454439;border:none;box-shadow:none}
+.hall .street {
+  background:linear-gradient(90deg,transparent 49.8%,#cfc5b5 49.8% 50.2%,transparent 50.2%),#eae6db;
+  border-radius:5px;
+}
+.hall .street .ocean {background:#cbd7d2;color:#3c5348;padding:3px 10px}
+.hall #panel .street button {
+  background:#fcfbf7;color:#3b3c34;border:1px solid #d2cabb;border-radius:4px;
+  font:500 14px/1 Desk,sans-serif;box-shadow:none;
+}
+.hall #panel .street .gate {background:#484b40;color:#fffaf2;border:none}
+.hall #panel .street .gate small {color:#e8dfce}
+.hall #panel .street button:is(:hover,:focus-visible) {background:#825236;color:white;filter:none}
+.hall #panel:has(.street) .primary {background:#3d463b;color:#fff;border:0;border-radius:5px;box-shadow:none}
+.hall #panel:has(.street) p {color:#58574f;font:500 14px/1.5 Desk,sans-serif}

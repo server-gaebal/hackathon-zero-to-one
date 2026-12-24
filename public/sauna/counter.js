@@ -1,3 +1,4 @@
+import { finishes, jar } from './finishes.js'
 import * as T from '/sauna/three.js'
 import {
   group,
@@ -11,7 +12,6 @@ import {
   solid,
   imageMat,
   wood,
-  strip,
   sign,
   shadow,
   batch,
@@ -26,23 +26,25 @@ export function counter(renderer) {
     camera = new T.PerspectiveCamera(42, 1, 0.04, 24)
   scene.background = new T.Color(0x331911)
   const fixed = group(scene)
-  const brass = new T.MeshStandardMaterial({ color: 0xd6994a, metalness: 0.45, roughness: 0.29 })
+  const { ash, chalk, basalt, walnut, ebony, brass } = finishes()
   const light = solid(0xffedb7)
-  const forest = 0x23463e
+  const forest = 0x35342f
   const tau = Math.PI * 2
-  scene.add(new T.HemisphereLight(0xfff2dc, 0xffb88a, 1.28))
-  const sun = new T.DirectionalLight(0xffefe0, 1.6)
+  scene.add(new T.HemisphereLight(0xfffaf1, 0xc3b9af, 1.14))
+  const sun = new T.DirectionalLight(0xfff4e2, 1.62)
   sun.position.set(-2, 4, 3)
   scene.add(sun)
   function bulb(x, y, z, power) {
-    const l = new T.PointLight(0xffbf77, power, 4.3, 1.7)
+    const l = new T.PointLight(0xffdaa1, power, 4.3, 1.7)
     l.position.set(x, y, z)
     scene.add(l)
   }
-  bulb(0, 2.85, 0.9, 2.4)
-  box(fixed, 0, 1.95, -1.56, 22, 6, 0.3, wood[5])
-  for (let i = -6; i <= 6; i++) box(fixed, i * 0.28, 2, -1.25, 0.273, 5, 0.12, wood[2])
-  for (const y of [0.85, 2.35, 3.31]) box(fixed, 0, y, -1.13, 3.7, 0.09, 0.2, wood[5])
+  bulb(0, 2.85, 0.9, 1.36)
+
+  box(fixed, 0, 2, -1.51, 24, 9, 0.32, ebony)
+  box(fixed, 0, 2, -1.22, 2.53, 7, 0.14, basalt)
+  for (let i = -1; i <= 1; i++) box(fixed, 0, 2.29 + i * 1.8, -1.12, 2.43, 1.792, 0.12, ash)
+  plane(fixed, 0, 2.89, -1.04, 3.54, 2.18, glow(0xffe0b2, 0.22))
   // Numbered shoe lockers flank the desk. One atlas avoids a texture per door.
   const labels = draw(1024, 896, (c) => {
     c.fillStyle = '#f6dab0'
@@ -53,46 +55,52 @@ export function counter(renderer) {
   })
   const numberMat = imageMat(labels)
   for (const side of [-1, 1]) {
-    const wing = group(fixed, side * 1.16, 0, -1.11, -side * 0.16)
+    const wing = group(fixed, side * 1.43, 0, -1.11, -side * 0.16)
     box(wing, side * 1.98, 1.91, -0.14, 4.2, 4.8, 0.32, wood[5])
     for (let j = 0; j < 8; j++)
       for (let k = 0; k < 7; k++) {
         const x = side * (0.32 + j * 0.51),
           y = 0.34 + k * 0.51
-        box(wing, x, y, 0, 0.495, 0.488, 0.125, wood[(j + 2 * k) % 3])
-        const plate = box(wing, x, y + 0.04, 0.078, 0.251, 0.114, 0.029, forest)
+        box(wing, x, y, 0, 0.495, 0.488, 0.125, walnut)
+        const plate = box(wing, x, y + 0.04, 0.078, 0.251, 0.114, 0.029, walnut)
         const geo = new T.PlaneGeometry(0.224, 0.109)
         const uv = geo.attributes.uv
         for (let v = 0; v < 4; v++)
           uv.setXY(v, (uv.getX(v) + j) / 8, (uv.getY(v) + k + (side < 0 ? 7 : 0)) / 14)
         mesh(wing, geo, numberMat, plate.position.x, y + 0.04, 0.095)
-        cyl(wing, x, y - 0.105, 0.091, 0.032, 0.06, brass).rotateX(Math.PI / 2)
+        cyl(wing, x, y - 0.105, 0.091, 0.019, 0.045, brass).rotateX(Math.PI / 2)
       }
-    box(wing, 0, 2, 0.08, 0.17, 4.7, 0.23, wood[5])
-    const lamp = group(fixed, side * 1.43, 2.56, 0.05)
-    cyl(lamp, 0, 1, 0, 0.013, 2, wood[5])
-    mesh(lamp, new T.CylinderGeometry(0.165, 0.277, 0.26, 48), forest, 0, 0, 0)
-    cyl(lamp, 0, -0.12, 0, 0.28, 0.032, brass)
-    ball(lamp, 0, -0.14, 0, 0.175, 0.089, 0.175, light)
-    plane(lamp, 0, -0.18, 0.15, 1.18, 0.79, glow(0xffbd76, 0.67))
-    bulb(1.43 * side, 2.27, 0.03, 2.7)
+
+    for (let i = 0; i < 4; i++)
+      box(fixed, side * (1.27 + i * 0.06), 2, -0.99, 0.035, 6, 0.23, ebony)
+    box(fixed, side * 1.219, 2, -1.01, 0.013, 6, 0.014, light)
+    plane(fixed, side * 1.2, 2, -0.97, 0.44, 7, glow(0xffd395, 0.39))
+    const lamp = group(fixed, side * 1.6, 2.49, 0.05)
+    cyl(lamp, 0, 1.62, 0, 0.005, 2.7, forest)
+    cyl(lamp, 0, 0.37, 0, 0.051, 0.31, brass)
+    cyl(lamp, 0, 0, 0, 0.059, 0.48, light)
+    cyl(lamp, 0, -0.245, 0, 0.06, 0.012, brass)
+    plane(lamp, 0, 0, 0.065, 0.61, 1.37, glow(0xffdfa5, 0.46))
+    bulb(1.6 * side, 2.41, 0.2, 1.85)
   }
-  box(fixed, 0, 2.83, -1.02, 2.16, 0.75, 0.13, wood[5])
-  box(fixed, 0, 2.83, -0.94, 2.04, 0.65, 0.04, forest)
   const logo = new T.TextureLoader().load('/sauna/x-auna-wordmark.png')
   logo.colorSpace = T.SRGBColorSpace
-  plane(fixed, 0, 2.83, -0.913, 1.62, 0.54, imageMat(logo))
-  strip(fixed, 0, 2.423, -0.95, 2.09)
-  for (let i = -30; i <= 30; i++) box(fixed, i * 0.17, 0.36, 0.96, 0.159, 1.1, 0.16, wood[1])
-  box(fixed, 0, 0.947, 0.45, 14, 0.122, 1.48, wood[5])
-  box(fixed, 0, 1.015, 0.45, 14, 0.042, 1.51, wood[3])
-  strip(fixed, 0, 0.86, 1.065, 9)
+
+  plane(fixed, 0, 2.74, -1.036, 1.16, 0.387, imageMat(logo))
+  box(fixed, 0, 0.12, 0.88, 14, 1.55, 0.21, ebony)
+  for (let i = -90; i <= 90; i++) box(fixed, i * 0.074, 0.12, 0.995, 0.054, 1.54, 0.08, walnut)
+  box(fixed, 0, 0.897, 1.042, 14, 0.014, 0.014, light)
+  plane(fixed, 0, 0.875, 1.051, 14, 0.43, glow(0xffd896, 0.39))
+  box(fixed, 0, 0.966, 0.45, 14, 0.14, 1.51, chalk)
+  box(fixed, 0, 0.913, 0.45, 14, 0.006, 1.515, brass)
+  jar(fixed, 1.54, 1.037, 0.25, 1.13)
   // Folded uniforms, a brass service bell and a shallow tray on the counter.
-  towels(fixed, -1.19, 1.036, 0.43, 3)
-  towels(fixed, -1.84, 1.036, 0.2, 2)
+  towels(fixed, -1.19, 1.036, 0.43, 2)
+  towels(fixed, -1.84, 1.036, 0.2, 3)
   for (let i = 0; i < 2; i++) shadow(fixed, -1.19 - i * 0.65, 0.48, 1.53, 1.21, 1.04)
-  shadow(fixed, 0.98, 0.62, 0.85, 0.62, 1.04)
-  const bell = group(fixed, 0.98, 1.04, 0.62)
+  shadow(fixed, 0.89, 0.62, 0.85, 0.62, 1.04)
+  const bell = group(fixed, 0.89, 1.04, 0.62)
+  bell.scale.setScalar(0.79)
   cyl(bell, 0, 0.038, 0, 0.19, 0.075, forest)
   cyl(bell, 0, 0.078, 0, 0.179, 0.02, brass)
   ball(bell, 0, 0.088, 0, 0.158, 0.149, 0.158, brass)
@@ -142,7 +150,7 @@ export function counter(renderer) {
     camera.aspect = aspect
     camera.fov = aspect < 0.85 ? Math.min(69, (2 * Math.atan(0.338 / aspect) * 360) / tau) : 42
     camera.position.set(0, 1.99, 4.04)
-    camera.lookAt(0, aspect < 0.85 ? 1.16 : 1.42, 0)
+    camera.lookAt(0, aspect < 0.85 ? 1.16 : 1.38, 0)
     camera.updateProjectionMatrix()
     host.rotation.z = (issued ? 0.07 : -0.024) + 0.027 * Math.sin(t * 1.6)
     host.position.y = 1.57 + 0.012 * Math.sin(t * 2)
