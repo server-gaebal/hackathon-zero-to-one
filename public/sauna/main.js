@@ -62,6 +62,7 @@ await Promise.all([
     '주파수 싸우나 로비로 공용 휴게실 오늘의 ' + rooms.map((r) => r[0]).join(' '),
   ),
   document.fonts.load('50px Jua', '639 Hz'),
+  document.fonts.load('500 24px Desk', '중앙 대청'),
 ])
 const keyNumber = await checkIn(renderer)
 const keyButton = document.createElement('button')
@@ -200,7 +201,7 @@ function tools() {
   let [a, b, c, d] = $('tools').children
   a.onclick = map
   b.onclick = dress
-  if (id === 0 || id === 1 || id === 9) {
+  if (!inLobby && (id === 0 || id === 1 || id === 9)) {
     let btn = document.createElement('button')
     btn.title = '안내도'
     btn.setAttribute('aria-label', '안내도')
@@ -361,6 +362,10 @@ function go(n, returning = false) {
 let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
+  document.body.classList.toggle('hall', inLobby)
+  hemi.color.set(inLobby ? 0xfffcf4 : 0xfff0da)
+  hemi.groundColor.set(inLobby ? 0xc3b9aa : 0xf6ad8e)
+  sun.color.set(inLobby ? 0xfff6e6 : 0xffead2)
   tools()
   const board = $('roomBoard')
   board.hidden = !rooms[id]
@@ -376,7 +381,7 @@ function updateLocation() {
     '<span class="brand-pill"><img src="/sauna/x-auna-wordmark.png" alt="X-AUNA"></span>' +
     icon(n === -1 ? 'map-pin' : n === 9 ? 'mail' : rooms[n]?.[3] || 'cup-soda') +
     (n === -1
-      ? '로비'
+      ? '중앙 대청'
       : rooms[n]
         ? rooms[n][0] + ' 싸우나 <small>' + rooms[n][1] + ' Hz</small>'
         : n === 9
@@ -401,7 +406,7 @@ function show(title, content) {
 function help() {
   show(
     'X-AUNA 이용 안내',
-    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>나침반(G)에서 중앙 대청과 8개 방을 고를 수 있어요. 지도(M)에서 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
+    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 중앙 대청과 8개 방을 고를 수 있어요. 지도(M)에서 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
   )
   panel.querySelector('.primary').onclick = () => panel.close()
 }
@@ -438,7 +443,7 @@ function map() {
 }
 function streetPlan() {
   show(
-    '찜질방 안내도',
+    '대청 안내도',
     '<div class="street"><div class="ocean">노을 바다</div>' +
       stops
         .map(
@@ -461,34 +466,13 @@ function streetPlan() {
       (50 + pos.x * 4.95) +
       '%;top:' +
       Math.max(6, Math.min(96, (pos.z - entrances[0][2]) * 3.76 + 25)) +
-      '%"></b></div><p>방을 누르면 문 앞까지 걸어가요. 도착하면 E 또는 입장 버튼을 눌러 주세요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
+      '%"></b></div><p>방을 고르면 문 앞까지 걸어가요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
   )
   panel
     .querySelectorAll('.street button')
     .forEach((b, i) => (b.onclick = () => walkTo(stops[i].x, stops[i].z)))
   $('allRooms').onclick = map
 }
-// Keep the same physical door order on narrow displays that cannot frame both walls.
-const wings = document.createElement('nav')
-wings.id = 'wings'
-wings.setAttribute('aria-label', '대청에서 바로 걷기')
-for (const side of [-1, 1]) {
-  const column = document.createElement('div')
-  const list = stops
-    .filter((p) => p.room != null && Math.sign(p.x) === side)
-    .sort((a, b) => a.z - b.z)
-  for (const point of list) {
-    const button = document.createElement('button')
-    const [name, hz, color, symbol] = rooms[point.room]
-    button.innerHTML = icon(symbol) + '<span>' + name + '<small>' + hz + ' Hz</small></span>'
-    button.style.setProperty('--tint', color)
-    button.setAttribute('aria-label', name + ' 문으로 걷기')
-    button.onclick = () => walkTo(point.x, point.z)
-    column.append(button)
-  }
-  wings.append(column)
-}
-$('hud').append(wings)
 let arrivalYaw
 function walkTo(x, z) {
   panel.close()
@@ -1047,13 +1031,7 @@ function frame(now) {
       ? '이동 중'
       : target?.target >= 0 && target.target < 8
         ? rooms[target.target][1] + ' Hz'
-        : pos.z > 18
-          ? '문을 누르면 걸어가요'
-          : pos.z > 8
-            ? Math.hypot(pos.x, pos.z - hubZ) < 1.5
-              ? '중앙 대청　·　문을 눌러 이동'
-              : '중앙 대청　·　8개 싸우나'
-            : '소식마루 가는 길'
+        : ''
   else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : '소식나무'
   if (themes[id]) info = themes[id].name
   if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '노을 족욕탕' : '벚꽃 화로'
@@ -1088,11 +1066,8 @@ function frame(now) {
   }
 
   const centre = inLobby && Math.hypot(pos.x, pos.z - hubZ) < 1.55
-  const entry = inLobby && Math.abs(pos.x) < 1.8 && pos.z > 20 && pos.z < 25
-  const choosing = (centre || entry) && !sit && !path.length && speed < 0.05
-  if (wings.hidden === choosing) wings.hidden = !choosing
   const survey =
-    choosing && centre && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
+    centre && !sit && !path.length && speed < 0.05 && Math.cos(yaw) > 0.998 && pitch < 0.21 && innerWidth / innerHeight > 1.24
   overview += ((survey ? 1 : 0) - overview) * (1 - Math.exp(-dt * 5))
   let view = yaw
   if (sit) {

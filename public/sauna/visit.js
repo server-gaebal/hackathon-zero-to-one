@@ -27,11 +27,11 @@ export async function checkIn(renderer) {
   const room = rooms.find(([, hz]) => '#' + hz === location.hash)
   const place = room ? room[0] + ' 싸우나' : '중앙 대청'
   desk.innerHTML = `<div class="welcome">
-    <div><span class="staff">카운터 직원　·　구운 계란</span>
+    <div>
       <h1>${room ? place + '로 오셨어요?' : '어서 오세요.'}</h1>
-      <p>오늘은 천천히 쉬다 가세요. 사물함 키부터 드릴게요.</p>
+      <p>손목키를 받고 편히 쉬다 가세요.</p>
     </div>
-    <div class="collect"><button class="keyAction" id="takeKey">손목키 받기</button><small>로그인 없이 이용할 수 있어요.</small></div>
+    <div class="collect"><button class="keyAction" id="takeKey">손목키 받기</button><small>로그인 없이 입장</small></div>
   </div>`
   return new Promise((resolve) => {
     const take = desk.querySelector('#takeKey')
@@ -49,7 +49,7 @@ export async function checkIn(renderer) {
         <h1>${Number(number)}번 키, 여기 있어요.</h1>
         ${wrist(number)}
         <p>옷은 사물함에, 아직 꺼내지 못한 마음은<br>이 키에 잠깐 맡겨도 돼요.</p>
-        <button class="keyAction" id="enterHall">그냥 쉬러 가기</button>
+        <button class="keyAction" id="enterHall">쉬러 가기</button>
         <button class="keyLink" id="firstNote">키로 마음 보관함 열기</button>`,
         )
         const enter = () => {

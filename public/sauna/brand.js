@@ -1,21 +1,13 @@
 import * as T from '/sauna/three.js'
-import { sign, solid, imageMat, plane, group, ball, box, towelWrap, glow } from './art.js'
+import { imageMat, plane, group, ball, box, towelWrap } from './art.js'
 
 export function lobbyBrand(wall, counter) {
   const loader = new T.TextureLoader()
   const wordmark = loader.load('/sauna/x-auna-wordmark.png')
-  const emblem = loader.load('/sauna/x-auna.png')
-  for (const logo of [wordmark, emblem]) {
-    logo.colorSpace = T.SRGBColorSpace
-    logo.anisotropy = 4
-  }
-  box(wall, 0, 3.48, 0.105, 3.8, 1.18, 0.19, 0x78261e)
-  box(wall, 0, 3.48, 0.215, 3.69, 1.08, 0.045, solid(0xed1530))
-  plane(wall, 0, 3.48, 0.25, 3.39, 1.13, imageMat(wordmark))
-  plane(wall, 0, 3.43, 0.07, 6.23, 3.3, glow(0xff6138, 0.45))
-  sign(wall, 0, 2.62, 0.16, 2.31, 0.345, '주파수 싸우나', '#ffe5c5', false)
-  box(counter, 0, 0.548, 0.818, 0.784, 0.784, 0.065, 0xffbc86)
-  plane(counter, 0, 0.548, 0.861, 0.746, 0.746, imageMat(emblem))
+  wordmark.colorSpace = T.SRGBColorSpace
+  wordmark.anisotropy = 4
+  box(wall, 0, 3.36, 0.105, 3.8, 1.24, 0.19, 0x423d35)
+  plane(wall, 0, 3.36, 0.22, 2.38, 0.79, imageMat(wordmark))
   const host = group(counter, 0, 1.66, 0)
   const cream = 0xffedd7
   ball(host, 0, -0.17, 0, 0.498, 0.587, 0.435, cream)
