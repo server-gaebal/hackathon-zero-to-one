@@ -371,98 +371,6 @@ input {
 .clean #hud {
   visibility: hidden;
 }
-body:has(.closet[open]) #hud {
-  visibility: hidden;
-}
-.closet {
-  margin: auto 5vw auto auto;
-  width: min(48vw, 480px);
-  background: #48241df5;
-  border: 2px solid #fff2dc88;
-  box-shadow: 0 12px 55px #6a31103d;
-}
-.closet::backdrop {
-  background: radial-gradient(ellipse at 28% 44%, transparent 25%, #b84f261a 80%);
-}
-.collection h3 {
-  margin: 22px 0 9px;
-  font-size: 17px;
-  font-weight: 400;
-  color: #ffd3a7;
-}
-.fabrics {
-  display: flex;
-  gap: 5px;
-}
-.fabric {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-  height: 75px;
-  padding: 0;
-  min-width: 0;
-  border: 1.5px solid transparent;
-  border-radius: 15px;
-  background: #28140c75;
-  font-size: 15px;
-}
-.fabric b {
-  width: 32px;
-  height: 30px;
-  background: var(--dye);
-  border-radius: 9px;
-  box-shadow:
-    inset 0 -5px var(--edgeDye),
-    inset 0 3px #fff5;
-}
-.fabric[data-k='0'] b {
-  border-radius: 50%;
-}
-.fabric[aria-pressed='true'] {
-  border-color: #ffda9f;
-  background: #93523d;
-}
-.collection .row {
-  margin-top: 23px;
-  gap: 7px;
-}
-.collection .row button {
-  height: 46px;
-  font-size: 16px;
-  flex: 1;
-  padding: 0 3px;
-  white-space: nowrap;
-  margin: 0;
-}
-@media (orientation: portrait) {
-  .closet {
-    margin: auto auto 2vh;
-    width: 94vw;
-    max-height: 49dvh;
-    padding: 14px;
-  }
-  .collection h3 {
-    margin: 6px 0;
-    font-size: 15px;
-  }
-  .fabric {
-    height: 56px;
-    gap: 3px;
-    font-size: 13px;
-  }
-  .fabric b {
-    width: 25px;
-    height: 23px;
-  }
-  .collection .row {
-    margin-top: 12px;
-  }
-  .collection .row button {
-    height: 38px;
-    font-size: 14px;
-  }
-}
 #chat {
   position: absolute;
   left: 3%;
@@ -1221,47 +1129,7 @@ dialog button:disabled {
  #tools button{height:52px;width:52px}
 }
 
-#visitShop {
- margin-left:auto;
- padding:0 12px;
- height:36px;
- color:#ffda93;
- font-size:16px;
-}
-.boutique {margin-top:16px}
-.boutique button {height:auto;padding:9px 4px;font-size:16px;gap:6px}
-.boutique .types,.designs {display:grid;gap:7px}
-.boutique .types {grid-template-columns:1fr 1fr}
-.boutique .types button {color:#f9dfbf;border:none;background:#2f1713;box-shadow:none}
-.boutique .types button[aria-pressed=true]{background:#ffe0ac;color:#502814}
-.boutique .types small {color:inherit;font-size:13px}
-.designs{grid-template-columns:repeat(4,1fr);margin:13px 0}
-.designs button {display:flex;flex-direction:column;background:#2f1713;border:1px solid #ffffff16;font-size:14px}
-.designs i {color:var(--dye);width:29px;height:29px}
-.designs small {font-size:13px;color:#d7ac8c}
-.designs [aria-pressed=true]{border-color:#ffcb82;background:#6e392b}
-.stock,.boutique .row {display:flex;justify-content:space-between;align-items:center;gap:6px}
-.stock {font-size:16px;border-top:1px solid #ffdbbb30;padding-top:13px}
-.stock strong {font-weight:400;color:#ffcd7f}
-.offer {font-size:14px;line-height:1.4;color:#efc5a0;margin:7px 0 13px;word-break:keep-all}
-.boutique .row button {margin:0;flex:1;white-space:nowrap}
-.boutique #trade {flex:1.7}
-.boutique #trade:disabled {filter:none;transform:none;cursor:default;background:#654538;color:#e1b995;border:1px solid #ffffff1a}
 #chat .look div small {display:block;white-space:normal;font-size:12px;color:#8b4535}
-@media(orientation:portrait),(max-width:850px){
- #visitShop{font-size:14px;padding:0 8px;height:31px}
- .closet h2{font-size:22px}
- .boutique{margin-top:6px}
- .designs{margin:7px 0;gap:5px}
- .boutique button{padding:6px 1px;font-size:14px;gap:3px}
- .designs button{font-size:12px}
- .designs i{width:22px;height:22px}
- .designs small,.boutique .types small{font-size:11px}
- .stock {font-size:14px;padding-top:7px}
- .offer {font-size:12px;margin:5px 0 8px}
- .boutique .row button{min-height:35px}
-}
-
 #roomBoard:not([hidden]) {
   display: flex;
   margin: 9px 0 0 auto;
@@ -1555,4 +1423,155 @@ dialog button:disabled {
   #panel:has(.mailbar,.paper) {padding:16px}
   #panel .mailbar select {font-size:14px;padding:0 4px}
   #panel .mailbar button {padding:0 5px}
+}
+
+/* The modal sits over the live 3D fitting room. */
+body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
+#panel.closet {
+  width:100%;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;overflow:hidden;
+  color:#302e28;font:500 16px/1.4 Desk,sans-serif;
+  background:none;box-shadow:none;backdrop-filter:none;border:none;border-radius:0;
+  --ink:#35493e;--line:#d9d4c6;--paper:#faf8f1;--muted:#706b61;
+  --gap:clamp(6px,.68vw,12px);
+}
+.closet[open] {display:grid;grid-template-columns:minmax(0,1fr) clamp(430px,46vw,640px)}
+.closet::backdrop {background:transparent}
+.closet button {
+  color:inherit;font:inherit;border:0;background:none;box-shadow:none;backdrop-filter:none;
+  height:auto;border-radius:6px;padding:0;transition:background-color .15s,border-color .15s;
+}
+.closet button:is(:hover,:active) {transform:none;filter:none}
+.closet :focus-visible {outline:2px solid #ac7136;outline-offset:2px}
+.closet img {pointer-events:none;display:block}
+.closet small {color:var(--muted);font-size:12px;font-weight:500}
+.fitting {position:relative;min-height:0;background:linear-gradient(#271e1433,transparent 15%,transparent 81%,#24180d35)}
+.studioLogo {position:absolute;left:24px;top:21px;width:94px;filter:drop-shadow(0 1px 5px #281d0a44)}
+.closet .rotateModel {position:absolute;inset:0;touch-action:none;cursor:grab}
+.rotateModel:active {cursor:grabbing}
+.viewTools {
+  display:flex;align-items:center;position:absolute;bottom:5%;left:50%;transform:translateX(-50%);
+  background:#29271fce;color:#fffdf7;border:1px solid #ffffff47;border-radius:24px;
+  padding:0 5px;backdrop-filter:blur(8px)
+}
+.viewTools button {height:42px;padding:0 13px;white-space:nowrap;gap:7px;font-size:14px}
+.viewTools button+button {border-left:1px solid #ffffff38;border-radius:0}
+.viewTools svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.65}
+.viewTools button:hover {color:#ffdca6}
+#detail[aria-pressed=true] path {d:path("M15 15l6 6M7 10h6")}
+.closet .cabinet {
+  min-width:0;min-height:0;background:var(--paper);overflow:auto;
+  padding:0 clamp(24px,3.6vw,60px) max(22px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;box-shadow:-9px 0 36px #281c1219;
+  scrollbar-width:thin;overscroll-behavior:contain;z-index:1
+}
+.cabinet nav {
+  display:flex;gap:26px;align-items:center;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:2;background:var(--paper);flex-shrink:0;
+}
+.cabinet nav button {font-size:clamp(19px,1.65vw,24px);height:clamp(64px,10.5vh,92px);color:#7f796e;position:relative;font-weight:500}
+.cabinet nav [aria-pressed=true] {color:var(--ink);font-weight:700}
+.cabinet nav [aria-pressed=true]::after {content:"";position:absolute;inset:auto 0 -1px;height:2px;background:currentColor}
+.cabinet nav .close {margin-left:auto;width:40px;height:40px;color:#48443b;margin-right:-8px}
+.cabinet nav .close i {width:22px;height:22px}
+.cabinetBody {margin:auto 0;padding-top:clamp(18px,3.5vh,40px)}
+.cabinetBody h3 {font-size:17px;font-weight:600;margin:0}
+.fabricHead,.stock {display:flex;justify-content:space-between;align-items:center}
+#match {font-size:14px;color:var(--ink);height:32px;border:1px solid #cdcbbc;padding:0 12px}
+#match:hover,.cabinet .worn button:hover,.cabinet nav .close:hover {background:#eeeade}
+.collection>h3 {margin-top:clamp(20px,3.8vh,36px)}
+.fabrics,.designs,.worn {display:grid;gap:var(--gap);margin-top:12px}
+.fabrics {grid-template-columns:repeat(5,minmax(0,1fr))}
+.fabrics:has([data-k="0"]){grid-template-columns:repeat(6,minmax(0,1fr))}
+.cabinet :is(.fabric,.designs button) {
+  flex-direction:column;gap:3px;position:relative;
+  border:1px solid #e4dfd3;background:#f0ede4;
+  font-size:14px;min-width:0;padding:7px 0 10px;line-height:1.3;
+}
+.cabinet :is(.fabric,.designs button) img {
+  width:100%;height:clamp(44px,8.3vh,78px);object-fit:contain;filter:drop-shadow(0 3px 2px #432d1924)
+}
+.cabinet .fabric[data-k="0"] img {height:clamp(37px,6vh,62px)}
+.cabinet :is(.fabric,.designs button):hover {border-color:#9f9c8a}
+.cabinet :is(.fabric,.designs button)[aria-pressed=true] {
+  background:#e4e8de;box-shadow:inset 0 0 0 .5px var(--ink);border-color:var(--ink);color:var(--ink);font-weight:700
+}
+.cabinet :is(.fabric,.designs button)[aria-pressed=true]::after {
+  content:"";position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;
+  background:var(--ink) center/11px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E")
+}
+.worn {grid-template-columns:1fr 1fr}
+.cabinet .worn button {border:1px solid var(--line);height:68px;gap:12px;text-align:left;justify-content:flex-start;padding:0 12px;font-size:15px}
+.worn small {display:block;margin-top:2px}
+.worn img,.emptySlot {width:40px;height:40px}
+.emptySlot {background:#eeebe1;color:#696957;display:grid;place-items:center;border-radius:50%;font-size:20px}
+.cabinet .primary {
+  width:100%;height:52px;background:var(--ink);color:#fffef8;font:600 17px Desk,sans-serif;
+  margin:clamp(24px,5vh,44px) 0 0
+}
+.cabinet .primary:hover {background:#263b31}
+.cabinet .primary:disabled {opacity:1;background:#e7e4da;color:#686256;cursor:default}
+.types {display:grid;grid-template-columns:1fr 1fr;background:#eae7de;padding:4px;border-radius:7px}
+.types button {height:42px;gap:8px;font-size:15px}
+.types button[aria-pressed=true] {background:#fffefa;box-shadow:0 1px 5px #34251a17;color:var(--ink);font-weight:700}
+.designs {grid-template-columns:repeat(4,minmax(0,1fr));margin:20px 0 24px}
+.cabinet .designs button img {height:clamp(50px,9vh,86px)}
+.designs button span {font-weight:600}
+.stock {font-size:15px;font-variant-numeric:tabular-nums}
+.stock strong {font-weight:600;color:var(--ink)}
+.boutique progress {width:100%;height:5px;display:block;margin:12px 0 8px;border:0;background:#e2dcd1;appearance:none;border-radius:3px;overflow:hidden}
+.boutique progress::-webkit-progress-bar {background:#e2dcd1}
+.boutique progress::-webkit-progress-value {background:#a86a43}
+.boutique progress::-moz-progress-bar {background:#a86a43}
+.offer {color:#686155;font-size:14px;word-break:keep-all}
+@media (max-aspect-ratio:1/1),(max-width:730px) and (min-height:530px) {
+  .closet[open] {grid-template-columns:100%;grid-template-rows:minmax(0,1fr) clamp(392px,57dvh,535px)}
+  .closet .cabinet {border-radius:18px 18px 0 0;padding:0 max(16px,calc(50% - 255px)) max(14px,env(safe-area-inset-bottom))}
+  .studioLogo {width:72px;left:15px;top:15px}
+  .viewTools {bottom:4%}
+  .viewTools button {height:36px;font-size:13px;padding:0 10px}
+  .cabinet nav button {height:55px;font-size:18px}
+  .cabinetBody {padding-top:14px}
+  .cabinetBody h3 {font-size:15px}
+  #match {font-size:13px;height:28px}
+  .collection>h3 {margin-top:16px}
+  .fabrics,.worn {margin-top:7px}
+  .cabinet :is(.fabric,.designs button) {padding:3px 0 6px;font-size:12px;gap:0}
+  .cabinet :is(.fabric,.designs button)[aria-pressed=true]::after {width:13px;height:13px;top:3px;right:3px}
+  .cabinet .fabric img {height:48px}
+  .cabinet .fabric[data-k="0"] img {height:34px}
+  .cabinet .worn button {height:51px;gap:7px;padding:0 8px;font-size:13px}
+  .worn img,.emptySlot {width:31px;height:31px}
+  .cabinet .primary {height:46px;margin-top:18px;font-size:15px}
+  .types button {font-size:14px;gap:4px;height:35px}
+  .designs {margin:12px 0 16px}
+  .designs small,.types small,.worn small {font-size:11px}
+  .cabinet .designs button img {height:48px}
+  .stock {font-size:13px}
+  .offer {font-size:12px}
+  .boutique progress {margin:8px 0}
+}
+@media (max-height:560px) and (orientation:landscape) {
+  .closet[open] {grid-template-columns:minmax(0,1fr) min(55vw,420px)}
+  .closet .cabinet {padding-inline:14px}
+  .cabinet nav button {height:48px;font-size:16px}
+  .cabinetBody {padding-top:12px}
+  .cabinet :is(.fabric,.designs button) {font-size:12px}
+  .studioLogo {width:62px;left:10px;top:10px}
+  .viewTools button {height:32px;padding:0 6px;font-size:12px}
+}
+.closet .cabinet,.closet .cabinet * {touch-action:pan-y}
+@media (max-height:810px) and (orientation:portrait) {
+  .closet .cabinet {padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .cabinet nav button {height:44px;font-size:16px}
+  .cabinetBody {padding-top:8px}
+  .collection>h3 {margin-top:9px}
+  .cabinet .fabric img {height:36px}
+  .cabinet .fabric[data-k="0"] img {height:27px}
+  .cabinet .worn button {height:46px}
+  .cabinet .primary {margin-top:10px;height:42px}
+  .designs {margin:8px 0 10px}
+  .cabinet .designs button img {height:36px}
+  .viewTools button {height:30px}
+  .viewTools {bottom:2%}
 }

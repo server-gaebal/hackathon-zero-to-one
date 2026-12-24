@@ -46,7 +46,7 @@ function rectangle(w, h, r) {
   p.quadraticCurveTo(-x, -y, -x + r, -y)
   return p
 }
-function charm(g, id) {
+export function charm(g, id) {
   const [, color, edge] = designs[id],
     cream = 0xfff3d4
   const face = id === 6 || id === 5 ? 0xffcf56 : color
@@ -125,7 +125,7 @@ function charm(g, id) {
       cream,
     ).rotateZ(-0.56)
 }
-function backpack(body, id) {
+export function backpack(body, id) {
   const [, color, edge] = designs[id],
     bag = group(body, 0, 0.619, -0.216, pi)
   mesh(bag, new T.TorusGeometry(0.076, 0.017, 8, 28), edge, 0, 0.156, 0.057)

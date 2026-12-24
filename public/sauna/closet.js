@@ -1,82 +1,153 @@
 import * as T from '/sauna/three.js'
-import { avatar, cyl, group } from './art.js'
+import { avatar } from './art.js'
 import { sets, towels } from './costumes.js'
-export function studio() {
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.01, 30)
-  scene.background = new T.Color('#f7e1c9')
-  const key = new T.DirectionalLight(0xffeee0, 2.2)
+import { designs, products } from './accessories.js'
+import { fittingRoom, thumbnails } from './fitting.js'
+
+export function studio(renderer) {
+  const scene = new T.Scene()
+  const camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.01, 30)
+  scene.background = new T.Color('#c4b6a1')
+  const key = new T.DirectionalLight(0xfff4e8, 1.82)
   key.position.set(-4, 5, 4)
-  const rim = new T.DirectionalLight(0xffc682, 3.2)
+  const rim = new T.DirectionalLight(0xffce93, 2.17)
   rim.position.set(1, 3, -4)
-  scene.add(key, rim, new T.HemisphereLight(0xfff8ed, 0xffdcc8, 1.7))
-  const stand = group(scene)
-  cyl(stand, 0, -0.088, 0, 0.827, 0.148, 0xcd7353)
-  cyl(stand, 0, -0.027, 0, 0.84, 0.052, 0xffebbf)
-  const model = avatar(stand)
-  let angle = 0.26,
-    spin = 0.26
+  scene.add(key, rim, new T.HemisphereLight(0xfffcf3, 0xdbc7b2, 1.49))
+  fittingRoom(scene)
+  const model = avatar(scene)
+  const images = thumbnails(renderer, model)
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let angle = 0.22,
+    spin = angle,
+    zoom = false,
+    stage
   function render(renderer, t) {
-    const ratio = innerWidth / innerHeight,
-      vertical = ratio <= 1
-    let h = vertical ? Math.max(5.04, 1.92 / ratio) : 2.66
-    camera.top = h / 2
-    camera.bottom = -h / 2
-    camera.left = (-h * ratio) / 2
-    camera.right = -camera.left
-    camera.position.set(0, 1.53, 5)
-    camera.lookAt(0, 0.94, 0)
+    const w = stage.clientWidth,
+      h = stage.clientHeight
+    if (!w || !h) return
+    const scale = Math.max((zoom ? 1.88 : 2.98) / h, (zoom ? 1.52 : 2.07) / w)
+    camera.top = (h * scale) / 2
+    camera.bottom = camera.top - innerHeight * scale
+    camera.left = (-w * scale) / 2
+    camera.right = camera.left + innerWidth * scale
+    const focus = zoom ? 0.985 + 0.205 * Math.cos(spin) : 0.754
+    camera.position.set(0, focus + 0.78, 5)
+    camera.lookAt(0, focus, 0)
     camera.updateProjectionMatrix()
-    stand.position.set(vertical ? 0 : -h * ratio * 0.207, vertical ? h * 0.25 : 0, 0)
-    model.pose(t, 0, false, false)
-    spin += (angle - spin) * 0.18
+    model.pose(still.matches ? 0 : t, 0, false, false)
+    spin += (angle - spin) * (still.matches ? 1 : 0.2)
     model.rotation.y = spin
     renderer.render(scene, camera)
+  }
+  function bind(el) {
+    stage = el
+    angle = spin = 0.22
+    zoom = false
+    const drag = stage.querySelector('.rotateModel')
+    let start = 0
+    drag.onpointerdown = (e) => {
+      drag.setPointerCapture(e.pointerId)
+      start = e.clientX
+    }
+    drag.onpointermove = (e) => {
+      if (!drag.hasPointerCapture(e.pointerId)) return
+      angle += ((e.clientX - start) * 6) / stage.clientWidth
+      start = e.clientX
+      spin = angle
+    }
+    const turn = () => {
+      angle += Math.PI
+    }
+    drag.onkeydown = (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        angle += e.key === 'ArrowRight' ? Math.PI / 6 : -Math.PI / 6
+      } else if (e.key === 'Enter' || e.key === ' ') turn()
+    }
+    stage.querySelector('#turn').onclick = turn
+    const detail = stage.querySelector('#detail')
+    detail.onclick = () => {
+      zoom = !zoom
+      detail.setAttribute('aria-pressed', zoom)
+      detail.querySelector('span').textContent = zoom ? '전체 보기' : '확대'
+    }
   }
   return {
     render,
     model,
+    bind,
+    images,
     face(back) {
-      angle = back ? Math.PI - 0.22 : 0.26
-    },
-    turn() {
-      angle += Math.PI
-    },
-    reset() {
-      spin = angle = 0.26
+      angle = back ? Math.PI - 0.24 : 0.29
     },
   }
 }
-export function controls(panel, viewer, shirt, towel, save) {
-  const row = (which, values, sel) =>
+
+export function fittingPanel(panel, viewer, store, dress, openShop) {
+  const close = panel.querySelector('.close')
+  panel.innerHTML = `<div class="fitting">
+    <img class="studioLogo" src="/sauna/x-auna-wordmark.png" alt="X-AUNA">
+    <div class="rotateModel" tabindex="0" role="group" aria-label="캐릭터 미리보기. 드래그하거나 좌우 방향키로 회전"></div>
+    <div class="viewTools">
+      <button id="turn"><svg viewBox="0 0 24 24"><path d="M8 9H3V4m0 5c2-3 5-4 9-4 6 0 10 3 10 7s-4 7-10 7c-5 0-9-2-10-5"/></svg>돌려보기</button>
+      <button id="detail" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg><span>확대</span></button>
+    </div>
+  </div>
+  <section class="cabinet">
+    <nav aria-label="꾸미기 메뉴">
+      <button id="wardrobe" aria-pressed="${!store}">꾸미기</button>
+      <button id="visitShop" aria-pressed="${store}">온기 상점</button>
+    </nav>
+    <div class="cabinetBody"></div>
+  </section>`
+  const nav = panel.querySelector('nav')
+  nav.append(close)
+  const current = nav.querySelector('[aria-pressed="true"]')
+  current.focus({ preventScroll: true })
+  nav.querySelector('#visitShop').onclick = () => {
+    if (!store) openShop()
+  }
+  nav.querySelector('#wardrobe').onclick = () => {
+    if (store) dress()
+  }
+  viewer.bind(panel.querySelector('.fitting'))
+  return panel.querySelector('.cabinetBody')
+}
+
+const colors = ['코랄', '세이지', '살구', '라벤더', '로즈', '화이트']
+export function controls(body, viewer, shirt, towel, save, rest, openShop) {
+  const row = (which, values) =>
     values
       .map(
-        (c, j) =>
-          `<button class="fabric" data-k="${which}" data-j="${j}" aria-pressed="${sel === j}" aria-label="${sets[j]?.[1] || '기본'} ${which ? '찜질복' : '수건'}"><b style="--dye:${c};--edgeDye:${sets[j]?.[4] || '#bfad9c'}"></b><span>${['유자', '새싹', '삐약', '달빛', '벚꽃', '기본'][j]}</span></button>`,
+        (_, j) =>
+          `<button class="fabric" data-k="${which}" data-j="${j}" aria-label="${colors[j]} ${which ? '찜질복' : '양머리 수건'}">
+    <img src="${viewer.images[which ? 0 : 1][j]}" alt=""><span>${colors[j]}</span></button>`,
       )
       .join('')
-  panel.insertAdjacentHTML(
-    'beforeend',
-    `<div class="collection">
- <h3>찜질복</h3><div class="fabrics">${row(
-   1,
-   sets.map((s) => s[2]),
-   shirt,
- )}</div>
- <h3>양머리 수건</h3><div class="fabrics">${row(0, towels, towel)}</div>
- <div class="row"><button id="turn">돌려보기</button><button id="match">세트로 입기</button><button class="primary">완료</button></div></div>`,
-  )
-  viewer.reset()
+  body.innerHTML = `<div class="collection">
+    <div class="fabricHead"><h3>찜질복</h3><button id="match">세트로 입기</button></div>
+    <div class="fabrics">${row(1, sets)}</div>
+    <h3>양머리 수건</h3><div class="fabrics">${row(0, towels)}</div>
+    <h3>장식</h3>
+    <div class="worn">${products
+      .map(([label], k) => {
+        const i = rest.equipped[k] - 1
+        return `<button data-slot="${k}">${i >= 0 ? `<img src="${viewer.images[k + 2][i]}" alt="">` : '<span class="emptySlot" aria-hidden="true">＋</span>'}
+        <span>${label}<small>${designs[i]?.[0] ?? '선택하기'}</small></span></button>`
+      })
+      .join('')}</div>
+  </div><button class="primary">완료</button>`
+  viewer.face(false)
   function apply() {
     viewer.model.dress(shirt, towel)
-    panel
+    body
       .querySelectorAll('.fabric')
       .forEach((b) =>
         b.setAttribute('aria-pressed', +b.dataset.j === (+b.dataset.k ? shirt : towel)),
       )
     save(shirt, towel)
   }
-  panel.querySelectorAll('.fabric').forEach(
+  body.querySelectorAll('.fabric').forEach(
     (b) =>
       (b.onclick = () => {
         if (+b.dataset.k) shirt = +b.dataset.j
@@ -84,11 +155,13 @@ export function controls(panel, viewer, shirt, towel, save) {
         apply()
       }),
   )
-  panel.querySelector('#turn').onclick = () => viewer.turn()
-  panel.querySelector('#match').onclick = () => {
+  body
+    .querySelectorAll('[data-slot]')
+    .forEach((b, k) => (b.onclick = () => openShop(rest.equipped[k] - 1, k)))
+  body.querySelector('#match').onclick = () => {
     towel = shirt
     apply()
   }
-  panel.querySelector('.primary').onclick = () => panel.close()
+  body.querySelector('.primary').onclick = () => body.closest('dialog').close()
   apply()
 }
