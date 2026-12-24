@@ -482,9 +482,14 @@ function talk() {
   chatAtDesk(panel.querySelector('#deskTalk'), panel)
 }
 function help() {
+  // A phone has no keyboard, so its guide leaves the keys out.
+  const touch = matchMedia('(pointer: coarse)').matches
   show(
     'X-AUNA 이용 안내',
-    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 장소를 고르면 걸어가요. 직접 움직이면 안내가 멈춰요.<br>전체 지도(M)에서 방으로 바로 이동하거나 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
+    (touch
+      ? '<p>왼쪽 아래 동그라미를 밀면 걸어요.<br>화면을 밀면 주위가 보여요.<br>문을 누르면 문 앞까지 걸어가요. 입장 버튼으로 들어가세요.</p><p>안내도에서 장소를 고르면 걸어가요. 직접 움직이면 안내가 멈춰요.<br>전체 지도에서 방으로 바로 이동하거나 혼자 쉬기를 선택할 수 있어요.'
+      : '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 장소를 고르면 걸어가요. 직접 움직이면 안내가 멈춰요.<br>전체 지도(M)에서 방으로 바로 이동하거나 혼자 쉬기를 선택할 수 있어요.') +
+      ' 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
   )
   panel.querySelector('.primary').onclick = () => panel.close()
 }
