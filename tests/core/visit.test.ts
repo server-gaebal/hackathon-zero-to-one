@@ -455,6 +455,39 @@ it.each(['.talkReply button', '.talkNext'])('does not skip a line when a click o
   await flow
 })
 
+it('takes a crush from the age of 14, and only with someone close in age while either is a minor', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-25T00:00:00+09:00') })
+  try {
+    const match = crushBox()
+    const root = document.body.appendChild(document.createElement('div'))
+    // The dates typed for a reading are checked too, not only the ones typed here.
+    const done = keepCrush(conversation(root), async () => match, { self: '2012-12-26', peer: '2011-01-01' })
+    await next('아무것도 알리지 않아요')
+    await heard('만 14세')
+    for (const [self, peer, error] of [
+      ['20121226', '20110101', '만 14세'], ['20110101', '20121226', '만 14세'], ['20100101', '20070101', '두 살'], ['19970101', '20080101', '두 살'],
+    ]) {
+      await fill({ self, peer })
+      await pick('다 적었어요')
+      expect(document.querySelector('.talkError')!.textContent, `${self} ${peer}`).toContain(error)
+    }
+    await fill({ self: '20121225', peer: '20101231' })
+    await pick('다 적었어요')
+    await pick('학교')
+    await fill({ place: '달빛\u0007고등학교' })
+    await pick('다 적었어요')
+    await pick('네, 맞아요')
+    await vi.waitFor(() => expect(document.querySelector('.talkTerms')).toBeTruthy())
+    expect(document.querySelector('.talkForm')!.textContent).toContain('만 14세 이상')
+    await agree()
+    await next('잘 맡아 둘게요')
+    await next('마음 보관함')
+    await done
+    expect(match.keepCrush).toHaveBeenCalledExactlyOnceWith(
+      { kind: 'crush', placeType: 'school', place: '달빛고등학교', selfBirth: '2012-12-25', peerBirth: '2010-12-31' }, 'me')
+  } finally { vi.useRealTimers() }
+})
+
 it('keeps nothing when the other birthday is unknown', async () => {
   const match = crushBox()
   const root = document.body.appendChild(document.createElement('div'))

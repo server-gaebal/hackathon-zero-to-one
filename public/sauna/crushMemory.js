@@ -32,11 +32,22 @@ async function askPlace(talk, placeType, searchPlaces) {
     read(form) {
       // Characters nobody can see are left out, as the server does.
       const seen = form.elements.place.value.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu, '')
-      const value = seen.trim().replace(/\s+/g, ' ')
+      const value = seen.replace(/\s+/g, ' ').replace(/\p{Cc}/gu, '').trim()
       if (value.length > 60) return { error: '이름은 60자까지 적을 수 있어요.' }
       return value ? { value } : { error: '그곳의 이름을 적어 주세요.' }
     },
   })
+}
+
+// The same rule as ages_fit() on the server, with today in Korea.
+function ageProblem({ self, peer }) {
+  if (!self || !peer) return
+  const [year, ...rest] = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).split('-')
+  const bornBefore = (age) => [year - age, ...rest].join('-')
+  const younger = self > peer ? self : peer
+  if (younger > bornBefore(14)) return '썸은 두 사람 모두 만 14세 이상일 때 맡을 수 있어요.'
+  if (younger > bornBefore(19) && Math.abs(self.slice(0, 4) - peer.slice(0, 4)) > 2)
+    return '한 사람이라도 만 19세 미만이면 태어난 해가 두 살 차이까지일 때만 맡을 수 있어요.'
 }
 
 const birthText = (date) => date.replaceAll('-', '.')
@@ -44,13 +55,15 @@ const birthField = (name, label, value) =>
   `<label>${label} · 양력<input name="${name}" inputmode="numeric" maxlength="12" placeholder="예: 19980314" value="${value ? birthText(value) : ''}"></label>`
 
 const askBirths = (talk, known) =>
-  talk.ask('썸은 두 사람의 생년월일이 모두 있어야 맡을 수 있어요. 그 사람은 반대로 적어야 이어져요.', {
+  talk.ask(ageProblem(known) ?? '썸은 두 사람의 생년월일이 모두 있어야 맡을 수 있어요. 그 사람은 반대로 적어야 이어져요.', {
     fields: `${birthField('self', '내 생년월일', known.self)}${birthField('peer', '그 사람 생년월일', known.peer)}<small>베타 기간이라 가상 정보만 적어 주세요.</small>`,
     options: [[null, '그 사람 생일을 몰라요']],
     read(form) {
       const [self, peer] = ['self', 'peer'].map((name) => readDate(form.elements[name].value))
       if (!self || !peer) return { error: `${self ? '그 사람' : '내'} 생년월일을 여덟 자리로 적어 주세요. 예: 19980314` }
-      return { value: { self: isoDate(self), peer: isoDate(peer) } }
+      const value = { self: isoDate(self), peer: isoDate(peer) }
+      const error = ageProblem(value)
+      return error ? { error } : { value }
     },
   })
 
@@ -66,12 +79,12 @@ const summary = ({ placeType, place, selfBirth, peerBirth }, until) =>
 
 const consent = (until, signedIn) => `<div class="talkTerms">
     <p>적은 곳과 생년월일을 서버로 보내 알아볼 수 없는 비교값으로 바꿔요. 적은 내용 그대로는 저장하지 않아요. 비교값, 맡긴 시각과 기간, 동의 기록은 시즌이 끝나는 ${until}까지 보관해요. 사주 풀이 결과는 비교에 쓰지 않아요.</p>
-    <p>이어져도 떠올린 그 사람인지는 확실하지 않아요. 둘 다 좋다고 해야 대화가 열려요.</p>
+    <p>이어져도 떠올린 그 사람인지는 확실하지 않아요. 둘 다 좋다고 해야 대화가 열려요. 이름, 학교, 연락처는 대화에 적지 마세요.</p>
     ${signedIn ? '' : '<p>처음 로그인하면 x-mas에 가입돼요. Google 계정 식별자, 이메일과 기본 프로필은 탈퇴할 때까지 보관해요.</p>'}
     <a href="/privacy.html" target="_blank" rel="noopener noreferrer">개인정보 처리방침</a> · <a href="/terms.html" target="_blank" rel="noopener noreferrer">이용약관</a>
   </div>
   <label class="talkCheck"><input type="checkbox" name="processing"><span>[필수] 만나는 곳과 두 사람의 생년월일을 비교값으로 바꿔 시즌이 끝날 때까지 저장하고, 썸을 맡긴 기존·신규 등록자와 비교하는 데 동의해요.</span></label>
-  <label class="talkCheck"><input type="checkbox" name="matching"><span>[필수] 만 19세 이상이고, 낯선 사람과 대화가 열릴 수 있다는 걸 알아요.</span></label>`
+  <label class="talkCheck"><input type="checkbox" name="matching"><span>[필수] 만 14세 이상이고, 낯선 사람과 대화가 열릴 수 있다는 걸 알아요.</span></label>`
 
 // known: birth dates typed for a reading in this same conversation, as YYYY-MM-DD or nothing.
 export async function keepCrush(talk, load = loadMatch, known = {}) {
@@ -100,7 +113,7 @@ export async function keepCrush(talk, load = loadMatch, known = {}) {
   do {
     talk.card()
     // The summary shows the dates from the reading, and changing it asks for them again.
-    if (draft || !births.self || !births.peer) births = await askBirths(talk, births)
+    if (draft || !births.self || !births.peer || ageProblem(births)) births = await askBirths(talk, births)
     if (!births) {
       await talk.say('괜찮아요. 엉뚱한 사람과 이어지지 않게 두 생일이 모두 있을 때만 맡아요. 알게 되면 다시 찾아와 주세요.')
       return
