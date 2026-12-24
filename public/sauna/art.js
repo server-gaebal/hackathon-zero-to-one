@@ -567,6 +567,7 @@ export function avatar(g, shirt = 0, towel = 0) {
   }
   a.pose = (t, speed, sit, pour, seat = 0.548) => {
     for (let e of eyes) e.scale.y = 1 - 0.91 * Math.pow(Math.max(0, Math.cos(t * 1.7)), 220)
+    a.seated = !!sit
     hips.visible = seatShade.visible = !!sit
     floorShade.visible = !sit
     seatShade.position.y = seat + 0.004
