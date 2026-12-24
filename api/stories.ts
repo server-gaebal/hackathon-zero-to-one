@@ -1,4 +1,5 @@
-import { createHmac, randomBytes, randomUUID } from 'node:crypto'
+import { get, put } from '@vercel/blob'
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { clientIp, perMinute } from '../server/request-limits.js'
 import { seeds } from '../src/village/storySeeds.js'
@@ -9,6 +10,7 @@ const retryRequest = perMinute(240)
 const retryPost = perMinute(90)
 const retryAuthor = perMinute(16)
 const salt = randomBytes(32)
+const roomCategories = new Set(['자유게시판', '후기'])
 const categories = new Set(['그리움', '미안해', '고마워', '재회 후기'])
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 type Entry = {
@@ -27,7 +29,7 @@ type Story = Entry & {
   down: Map<string, number>
 }
 
-// No database or cross-instance identity. Only the browser receives the ownership key.
+// Keep the original, unscoped stories endpoint separate from the eight room boards.
 const board: Story[] = seeds.map(({ category, title, body, author, comments }, i) => ({
   id: 'sample-' + i,
   category,
@@ -49,7 +51,7 @@ const board: Story[] = seeds.map(({ category, title, body, author, comments }, i
   })),
 }))
 
-function prune() {
+function prune(board: Story[]) {
   const cutoff = Date.now() - day
   function expire(map: Map<string, number>) {
     for (const [id, when] of map) if (when <= cutoff) map.delete(id)
@@ -65,16 +67,23 @@ function prune() {
       expire(story.up)
       expire(story.down)
       expire(story.hidden)
-      story.comments = story.comments.filter((comment) => !comment.owner || comment.created > cutoff)
+      story.comments = story.comments.filter(
+        (comment) => !comment.owner || comment.created > cutoff,
+      )
       for (const comment of story.comments) if (!comment.owner) expire(comment.hidden)
     }
   }
 }
-setInterval(prune, 60_000).unref()
+setInterval(() => prune(board), 60_000).unref()
 
-function view(owner: string) {
+function view(board: Story[], owner: string) {
   const visible = (entry: Entry) => !entry.hidden.has(owner)
-  const fields = ({ id, author, body, owner: key }: Entry) => ({ id, author, body, mine: key === owner })
+  const fields = ({ id, author, body, owner: key }: Entry) => ({
+    id,
+    author,
+    body,
+    mine: key === owner,
+  })
   return board.filter(visible).map((story) => ({
     ...fields(story),
     title: story.title,
@@ -142,14 +151,16 @@ function mark(map: Map<string, number>, owner: string) {
   map.set(owner, Date.now())
 }
 
-function update(owner: string, payload: unknown) {
+function update(board: Story[], owner: string, payload: unknown, topics: Set<string>) {
   if (!payload || typeof payload !== 'object') throw new Problem(400, '요청을 확인해 주세요.')
   const data = payload as Record<string, unknown>
   const { action, category, id, commentId } = data
   const name = () => '익명 ' + randomUUID().slice(0, 4).toUpperCase()
   if (action === 'write') {
-    if (typeof category !== 'string' || !categories.has(category))
+    if (typeof category !== 'string' || !topics.has(category))
       throw new Problem(400, '주제를 골라 주세요.')
+    if (topics === roomCategories && board.length >= 160)
+      throw new Problem(409, '게시판이 가득 찼어요. 잠시 후 다시 시도해 주세요.')
     board.unshift({
       id: randomUUID(),
       category,
@@ -163,7 +174,7 @@ function update(owner: string, payload: unknown) {
       up: new Map(),
       down: new Map(),
     })
-    if (board.length > seeds.length + 40) board.splice(40, 1)
+    if (topics === categories && board.length > 40 + seeds.length) board.splice(40, 1)
     return
   }
   const story = board.find((row) => row.id === id && !row.hidden.has(owner))
@@ -196,6 +207,45 @@ function update(owner: string, payload: unknown) {
   } else throw new Problem(400, '요청을 확인해 주세요.')
 }
 
+const localRooms = new Map<string, Story[]>()
+
+async function roomStories(room: string, owner: string, payload?: unknown) {
+  const remote = !!(
+    process.env.VERCEL ||
+    process.env.BLOB_READ_WRITE_TOKEN ||
+    process.env.BLOB_STORE_ID
+  )
+  const path = 'sauna/' + (process.env.VERCEL_ENV || 'local') + '/board-' + room + '.json'
+  const data = remote ? await get(path, { access: 'private', useCache: false }) : null
+  if (data && data.statusCode !== 200) throw new Problem(503, '게시판을 불러오지 못했어요.')
+  const rows: Story[] = data
+    ? JSON.parse(await new Response(data.stream).text(), (key, value) =>
+        ['hidden', 'up', 'down'].includes(key) ? new Map(value) : value,
+      )
+    : (localRooms.get(room) ?? [])
+  prune(rows)
+  if (payload !== undefined) {
+    update(rows, owner, payload, roomCategories)
+    if (remote) {
+      const body = JSON.stringify(rows, (_, value) => (value instanceof Map ? [...value] : value))
+      if (Buffer.byteLength(body) > 3500000) throw new Problem(409, '게시판이 가득 찼어요.')
+      try {
+        await put(path, body, {
+          access: 'private',
+          contentType: 'application/json',
+          ttlDays: 1,
+          addRandomSuffix: false,
+          allowOverwrite: !!data,
+          ifMatch: data?.blob.etag,
+        })
+      } catch {
+        throw new Problem(409, '저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
+      }
+    } else localRooms.set(room, rows)
+  }
+  return view(rows, owner)
+}
+
 export async function stories(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -209,19 +259,31 @@ export async function stories(req: IncomingMessage, res: ServerResponse) {
     }
     if (typeof key !== 'string' || !uuid.test(key))
       throw new Problem(400, '브라우저 키를 확인해 주세요.')
-    const owner = createHmac('sha256', salt).update(key).digest('hex')
+    const room = req.headers['x-sauna-room']
+    if (room !== undefined && (typeof room !== 'string' || !/^[0-7]$/.test(room)))
+      throw new Problem(400, '싸우나를 확인해 주세요.')
+    const owner =
+      room === undefined
+        ? createHmac('sha256', salt).update(key).digest('hex')
+        : createHash('sha256')
+            .update(room + ':' + key)
+            .digest('hex')
+    let payload: unknown
     if (req.method === 'POST') {
       const retry = retryAuthor(owner)
       if (retry) {
         res.setHeader('Retry-After', retry)
         throw new Problem(429, '잠시 후 다시 시도해 주세요.')
       }
-      const payload = await read(req)
-      prune()
-      update(owner, payload)
-    } else if (req.method === 'GET') prune()
-    else throw new Problem(405, '지원하지 않는 요청이에요.')
-    res.end(JSON.stringify({ stories: view(owner) }))
+      payload = await read(req)
+    } else if (req.method !== 'GET') throw new Problem(405, '지원하지 않는 요청이에요.')
+    if (room !== undefined) {
+      res.end(JSON.stringify({ stories: await roomStories(room, owner, payload) }))
+      return
+    }
+    prune(board)
+    if (req.method === 'POST') update(board, owner, payload, categories)
+    res.end(JSON.stringify({ stories: view(board, owner) }))
   } catch (error) {
     const problem = error instanceof Problem ? error : new Problem(400, '요청을 확인해 주세요.')
     res.writeHead(problem.status).end(JSON.stringify({ error: problem.message }))

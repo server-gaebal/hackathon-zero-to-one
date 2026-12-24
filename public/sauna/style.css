@@ -1278,3 +1278,20 @@ dialog button:disabled {
  .offer {font-size:12px;margin:5px 0 8px}
  .boutique .row button{min-height:35px}
 }
+
+#roomBoard:not([hidden]) {
+  display: flex;
+  margin: 9px 0 0 auto;
+  height: 42px;
+  padding: 0 15px;
+  gap: 7px;
+  color: #fff3db;
+  background: linear-gradient(#295f48,#174232);
+  border: 1px solid #ffdfa677;
+  font-size: 17px;
+}
+#roomBoard[hidden], #hud:has(#mixer:not([hidden])) #roomBoard {display:none}
+#roomBoard i {width:19px;height:19px}
+@media (max-width: 555px), (max-height: 480px) {
+  #roomBoard:not([hidden]) {height:35px;font-size:15px;padding:0 10px}
+}

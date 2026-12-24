@@ -335,6 +335,15 @@ let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
   tools()
+  const board = $('roomBoard')
+  board.hidden = !rooms[id]
+  board.innerHTML = icon('notebook-pen') + '게시판 · 후기'
+  board.onclick = () => {
+    if (!rooms[id]) return
+    mixer.hidden = true
+    show(rooms[id][0] + ' 싸우나', '<div id="boardRoot">게시판을 불러오는 중…</div>')
+    window.dispatchEvent(new CustomEvent('xauna-board', { detail: { room: id, name: rooms[id][0], hz: rooms[id][1] } }))
+  }
   const n = inLobby ? -1 : id
   $('where').innerHTML =
     '<span class="brand-pill"><img src="/sauna/x-auna-wordmark.png" alt="X-AUNA"></span>' +

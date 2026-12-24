@@ -19,10 +19,14 @@ afterAll(() => server.close())
 
 const post = { action: 'write', category: '그리움', title: '첫눈', body: '겨울이네.' }
 
-async function request(key: string, payload?: unknown, status = 200) {
+async function request(key: string, payload?: unknown, status = 200, room?: string) {
   const response = await fetch(url, {
     method: payload ? 'POST' : 'GET',
-    headers: { 'x-story-key': key, 'content-type': 'application/json' },
+    headers: {
+      ...(room ? { 'x-sauna-room': room } : {}),
+      'x-story-key': key,
+      'content-type': 'application/json',
+    },
     body: JSON.stringify(payload),
   })
   expect(response.status).toBe(status)
@@ -48,10 +52,22 @@ it('keeps ownership private, toggles likes, and hides reports only for the repor
   expect(liked).toMatchObject({ mine: false, up: 1, vote: 'up' })
   expect((await request(a))[0]).toMatchObject({ mine: true, up: 1, vote: null })
   expect((await request(b, { action: 'up', id }))[0].up).toBe(0)
-  expect((await request(b, { action: 'down', id }))[0]).toMatchObject({ down: 1, up: 0, vote: 'down' })
+  expect((await request(b, { action: 'down', id }))[0]).toMatchObject({
+    down: 1,
+    up: 0,
+    vote: 'down',
+  })
   expect((await request(b, { action: 'up', id }))[0]).toMatchObject({ down: 0, up: 1, vote: 'up' })
-  expect((await request(b, { action: 'down', id }))[0]).toMatchObject({ down: 1, up: 0, vote: 'down' })
-  expect((await request(b, { action: 'down', id }))[0]).toMatchObject({ down: 0, up: 0, vote: null })
+  expect((await request(b, { action: 'down', id }))[0]).toMatchObject({
+    down: 1,
+    up: 0,
+    vote: 'down',
+  })
+  expect((await request(b, { action: 'down', id }))[0]).toMatchObject({
+    down: 0,
+    up: 0,
+    vote: null,
+  })
   const [reply] = await request(b, { action: 'comment', id, body: '응원해요' })
   const { id: commentId } = reply.comments[0]
   expect(reply.comments[0].mine).toBe(true)
@@ -98,5 +114,56 @@ it('bounds writes per author and expires user posts and interactions on samples'
     expect(await request(key)).toEqual(before)
   } finally {
     clock.mockRestore()
+  }
+})
+
+const files = new Map<string, { body: string; etag: string }>()
+vi.mock('@vercel/blob', () => ({
+  async get(path: string, options: { access: string; useCache: boolean }) {
+    expect(options).toMatchObject({ access: 'private', useCache: false })
+    const row = files.get(path)
+    return row && { statusCode: 200, stream: new Response(row.body).body, blob: { etag: row.etag } }
+  },
+  async put(
+    path: string,
+    body: string,
+    options: { ifMatch?: string; access: string; ttlDays: number },
+  ) {
+    expect(options).toMatchObject({ access: 'private', ttlDays: 1 })
+    expect(options.ifMatch).toBe(files.get(path)?.etag)
+    files.set(path, { body, etag: randomUUID() })
+  },
+}))
+
+it('isolates the eight room boards and keeps votes, comments and ownership across reads', async () => {
+  vi.stubEnv('VERCEL', '1')
+  const author = randomUUID(),
+    guest = randomUUID()
+  try {
+    for (let i = 0; i < 8; i++) {
+      const room = String(i)
+      expect(await request(guest, undefined, 200, room)).toEqual([])
+      const [row] = await request(author, { ...post, category: '후기' }, 200, room)
+      expect(row).toMatchObject({ mine: true, category: '후기' })
+    }
+    expect(files.size).toBe(8)
+    const [review] = await request(guest, undefined, 200, '0')
+    expect(review.mine).toBe(false)
+    const id = review.id
+    await request(guest, { action: 'remove', id }, 403, '0')
+    await request(guest, { action: 'comment', id, body: '좋아요' }, 404, '1')
+    await request(guest, { action: 'comment', id, body: '좋아요' }, 200, '0')
+    await request(guest, { action: 'up', id }, 200, '0')
+    const [free, stored] = await request(author, { ...post, category: '자유게시판' }, 200, '0')
+    expect(stored).toMatchObject({ up: 1, mine: true, comments: [{ body: '좋아요', mine: false }] })
+    expect(free.category).toBe('자유게시판')
+    expect(await request(author, { action: 'remove', id }, 200, '0')).toEqual([free])
+    await request(guest, post, 400, '0')
+    await request(guest, undefined, 400, '8')
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 86400001)
+    expect(await request(guest, undefined, 200, '0')).toEqual([])
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
   }
 })

@@ -1,0 +1,364 @@
+#panel:has(#boardRoot) {
+  width: min(960px, 96vw);
+  max-width: 96vw;
+  max-height: 96dvh;
+  overflow: auto;
+  padding: 0;
+  background: #d99353 url('/sauna/board/img221.png') 50% 50% / 113% 189%;
+  color: #372012;
+  border: 2px solid #743615;
+  border-radius: 16px;
+  box-shadow:
+    0 7px 0 #713616,
+    0 19px 64px #210d08a8;
+}
+#panel:has(#boardRoot)::backdrop {
+  background: #190e0a91;
+  backdrop-filter: blur(4px);
+}
+#panel:has(#boardRoot) > .row {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+#panel:has(#boardRoot) > .row h2 {
+  display: none;
+}
+#panel:has(#boardRoot) .close {
+  width: 36px;
+  height: 36px;
+  color: #fff3d9;
+  background: #52280ee8;
+  border-radius: 50%;
+}
+#boardRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 12% 20px;
+  min-height: min(580px, 90dvh);
+  font:
+    400 15px/1.45 'IBM Plex Sans KR',
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+#boardRoot
+  :is(header, nav, nav div, footer, .turn, .postMeta, .postMeta span, .respond, .vote, .reply) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#boardRoot button {
+  color: inherit;
+  font:
+    700 14px/1.3 'IBM Plex Sans KR',
+    sans-serif;
+  gap: 5px;
+  background: #fff4dfcd;
+  border: 0;
+  border-radius: 30px;
+  box-shadow: none;
+  height: 34px;
+  padding: 0 14px;
+  backdrop-filter: none;
+}
+#boardRoot button:focus-visible {
+  outline: 3px solid #17604e;
+  outline-offset: 2px;
+}
+#boardRoot button:disabled {
+  opacity: 0.55;
+}
+#boardRoot header,
+#boardRoot .turn {
+  justify-content: center;
+}
+#boardRoot header h2 {
+  display: block;
+  text-align: center;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  padding: 10px 44px;
+  background: url('/sauna/board/imgFrame27.png') 49% 55% / 118% 222% no-repeat;
+}
+#boardRoot h2 span {
+  white-space: nowrap;
+}
+#boardRoot nav {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#boardRoot nav div {
+  margin-left: auto;
+}
+#boardRoot nav div button {
+  background: none;
+  border-radius: 0;
+  padding: 0 2px;
+  font-size: 13px;
+}
+#boardRoot nav div button[aria-pressed='true'] {
+  color: #174832;
+  box-shadow: inset 0 -2px #174832;
+}
+#boardRoot nav > button[aria-pressed='true'],
+#boardRoot .boardCTA {
+  background: #1d5641;
+  color: #fff;
+}
+#boardRoot .boardCTA {
+  height: 44px;
+  flex: 1;
+  font-size: 16px;
+  box-shadow: 0 3px 0 #143b2d;
+}
+#boardRoot .reviewCTA {
+  background: #ae3424;
+  box-shadow: 0 3px 0 #762416;
+}
+#boardRoot .planks {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+}
+#boardRoot .plank {
+  display: grid;
+  text-align: left;
+  align-content: center;
+  justify-content: stretch;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 10%;
+  border-radius: 0;
+  height: 115px;
+  font: inherit;
+  background: url('/sauna/board/imgFrame29.png') 55% 50% / 104% 248% no-repeat;
+}
+#boardRoot .plank strong {
+  font-size: 18px;
+}
+#boardRoot .plank > span {
+  font-size: 14px;
+}
+#boardRoot .plank > :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#boardRoot .emptyPost {
+  text-align: center;
+}
+#boardRoot .emptyPost strong {
+  white-space: normal;
+}
+#boardRoot .postMeta {
+  font-size: 12px;
+  color: #563b29;
+  gap: 6px;
+}
+#boardRoot .postMeta b {
+  background: #e0eadb;
+  color: #174832;
+  padding: 2px 9px;
+  border-radius: 20px;
+}
+#boardRoot .postMeta span {
+  margin-left: auto;
+  gap: 5px;
+}
+#boardRoot small {
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+  color: #482710;
+}
+#boardRoot :is(input, textarea, article) {
+  font: inherit;
+  user-select: text;
+  background: #fff3dcf5;
+  color: inherit;
+  border: 1px solid #9d5526;
+  border-radius: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  touch-action: auto;
+}
+#boardRoot .boardForm {
+  display: grid;
+  gap: 12px;
+  grid-template-rows: auto auto 1fr auto;
+  flex: 1;
+}
+#boardRoot textarea {
+  resize: vertical;
+  min-height: 140px;
+}
+#boardRoot article {
+  padding: 20px;
+  overflow: auto;
+  min-height: 145px;
+  max-height: 52dvh;
+  flex: 1 1 350px;
+}
+#boardRoot :is(h3, h4) {
+  margin: 0 0 8px;
+}
+#boardRoot h3 {
+  font-size: 22px;
+}
+#boardRoot p {
+  color: #372012;
+  white-space: pre-wrap;
+  user-select: text;
+}
+#boardRoot article button {
+  background: #ecd9bb;
+  font-size: 13px;
+}
+#boardRoot .vote {
+  padding-bottom: 15px;
+  border-bottom: 1px solid #76441d44;
+  margin-bottom: 16px;
+}
+#boardRoot .vote button[aria-pressed='true'] {
+  background: #b3d6b8;
+}
+#boardRoot .vote button:last-child,
+#boardRoot .reply button {
+  margin-left: auto;
+  background: none;
+}
+#boardRoot .reply {
+  flex-wrap: wrap;
+  gap: 0;
+  border-top: 1px solid #76441d33;
+}
+#boardRoot .reply p {
+  width: 100%;
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+#boardRoot .respond input {
+  flex: 1;
+  min-width: 0;
+}
+#boardRoot .respond button {
+  flex: none;
+}
+#boardRoot [role='alert'] {
+  background: #fff0da;
+  color: #922417;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+@media (max-width: 730px), (max-height: 610px) {
+  #panel:has(#boardRoot) {
+    background-size: 138% 189%;
+  }
+  #boardRoot {
+    padding: 14px 12px;
+    gap: 9px;
+    min-height: min(510px, 89dvh);
+  }
+  #boardRoot header {
+    padding-right: 42px;
+    gap: 4px;
+  }
+  #boardRoot header h2 {
+    font-size: 17px;
+    flex: 1;
+    max-width: 300px;
+    padding: 11px 19px;
+  }
+  #boardRoot button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  #boardRoot header button {
+    padding: 0;
+    width: 31px;
+  }
+  #boardRoot nav {
+    gap: 5px;
+  }
+  #boardRoot nav div button {
+    height: 28px;
+  }
+  #boardRoot .plank {
+    height: 108px;
+    padding: 10px 7%;
+    background-size: 108% 248%;
+  }
+  #boardRoot .plank strong {
+    font-size: 16px;
+  }
+  #boardRoot .postMeta {
+    font-size: 11px;
+    gap: 4px;
+  }
+  #boardRoot .postMeta span {
+    gap: 3px;
+  }
+  #boardRoot .postMeta b {
+    padding: 2px 5px;
+  }
+  #boardRoot .boardCTA {
+    font-size: 15px;
+  }
+  #boardRoot small {
+    font-size: 12px;
+  }
+  #boardRoot article {
+    padding: 12px;
+  }
+  #boardRoot :is(input, textarea) {
+    font-size: 16px;
+  }
+}
+
+#boardRoot .planks:has(.emptyPost) {
+  align-content: center;
+  justify-items: center;
+}
+#boardRoot .boardSheep {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 3px #67340c36);
+}
+#boardRoot small {
+  background: #ffedccaf;
+  border-radius: 8px;
+  padding: 5px 8px;
+  word-break: keep-all;
+}
+#boardRoot .plank.emptyPost {
+  padding-inline: 9%;
+}
+#boardRoot .plank.emptyPost strong {
+  word-break: keep-all;
+}
+@media (max-width: 440px) {
+  #boardRoot header h2 {
+    font-size: 16px;
+  }
+  #boardRoot h2 span {
+    display: block;
+    font-size: 13px;
+  }
+  #boardRoot nav div {
+    margin-left: auto;
+  }
+  #boardRoot .postMeta {
+    flex-wrap: wrap;
+  }
+  #boardRoot .plank {
+    height: 114px;
+  }
+}
