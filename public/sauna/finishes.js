@@ -115,5 +115,5 @@ export function jar(g, x, y, z, size) {
 
 export function exitPlate(wall, z) {
   box(wall, 0, 1.87, z, 0.72, 0.228, 0.025, 0x393931)
-  lettering(wall, 0, 1.87, z + 0.016, 0.68, 0.163, '↑  대청')
+  lettering(wall, 0, 1.87, z + 0.016, 0.68, 0.163, '↑  로비')
 }

@@ -42,13 +42,13 @@ export const stops = [
   ...entrances.map(([title, x, z], i) =>
     stop(title, x, z, x < 0 ? 19 : 81, 25 + (order.indexOf(i) % 4) * 13, i),
   ),
-  stop('중앙 대청', 0, hubZ, 50, 45),
-  stop('옷방', -4.32, shopZ, 17, 81),
+  stop('로비', 0, hubZ, 50, 45),
+  stop('탈의실', -4.32, shopZ, 17, 81),
   stop('입구', 0, 22.6, 50, 80),
   stop('식혜', 4.32, shopZ + 1.08, 83, 90),
   stop('계란까기', 4.32, shopZ - 1.13, 83, 77),
   stop('평상', -4.76, 5.39, 19, 12),
-  stop('소식나무', -1.16, 1.81, 50, 10),
+  stop('익명 엽서', -1.16, 1.81, 50, 10),
   stop('휴게실', 0, 25.82, 50, 93),
 ]
 // Intersect a pointer ray with either wall, including the room name.
@@ -439,13 +439,13 @@ export function lobby(scene, solo) {
   box(north, 0, 4.46, 0, 15.2, 1.13, 0.29, f.walnut)
   box(north, 0, 3.884, 0.16, 15.2, 0.019, 0.024, solid(0xffe0aa))
   box(north, 0, 3.51, 0, 4.15, 0.86, 0.26, f.ebony)
-  lettering(north, 0, 3.5, 0.17, 2.14, 0.45, '소식마루  ↑')
-  lettering(north, 0, 3.5, -0.17, 2.14, 0.45, '중앙 대청').rotateY(pi)
+  lettering(north, 0, 3.5, 0.17, 2.14, 0.45, '익명 엽서  ↑')
+  lettering(north, 0, 3.5, -0.17, 2.14, 0.45, '로비').rotateY(pi)
   batch(north)
   const south = panel(root, 0, 27, hallWidth * 2, pi, f)
   box(south, 0, 1.48, 0.082, 2.29, 2.95, 0.115, f.ash)
   box(south, 0, 1.46, 0.155, 2.08, 2.86, 0.076, f.walnut)
-  lettering(south, 0, 2.04, 0.221, 1.77, 0.37, '공용 휴게실')
+  lettering(south, 0, 2.04, 0.221, 1.77, 0.37, '휴게실')
   for (const s of [-1, 1])
     for (let i = 0; i < 6; i++)
       for (let j = 0; j < 3; j++) {

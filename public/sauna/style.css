@@ -1466,6 +1466,8 @@ dialog button:disabled {
 .dusk #where small {font:500 13px Desk,sans-serif;color:#ffdead}
 .dusk #bottom:has(#restClock){font:500 14px Desk,sans-serif;border:1px solid #fff3}
 .dusk #restClock {background:transparent;border-left:1px solid #fff3;box-shadow:none}
+.dusk #bottom.clockOnly {padding-inline:5px}
+.dusk .clockOnly #restClock {border-left:0}
 @media(max-width:660px){
  .dusk #where .brand-pill {display:none}
  .dusk #where {padding-left:4px;gap:5px;flex-wrap:wrap;align-content:center;justify-content:flex-start}

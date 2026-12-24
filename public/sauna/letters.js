@@ -63,8 +63,8 @@ export function createLetters({ show, panel, send, solo, celebrate }) {
     '<article class="paper"><span class="stamp"></span><strong class="subject"></strong><div class="note"></div><small class="date"></small></article>'
   function read() {
     show(
-      '소식나무',
-      '<div class="mailbar"><select aria-label="주제"><option value="all">모든 소식</option><option value="mine">내 엽서</option>' +
+      '익명 엽서',
+      '<div class="mailbar"><select aria-label="주제"><option value="all">전체 엽서</option><option value="mine">내 엽서</option>' +
         options(topics) +
         '</select><button id="compose">엽서 쓰기</button></div><div id="inbox"></div>',
     )
@@ -237,7 +237,7 @@ export function createLetters({ show, panel, send, solo, celebrate }) {
         return
       }
       panel.close()
-      celebrate('소식나무에 엽서를 걸었어요')
+      celebrate('엽서를 익명으로 올렸어요')
     }
   }
   return {

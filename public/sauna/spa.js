@@ -335,7 +335,7 @@ function windowDetails(back, id, f, light) {
   if (id === 7)
     mesh(back, new T.TorusGeometry(archRadius, 0.033, 8, 80, pi), f.brass, 0, 1.45, 0.102)
 }
-export function interior(root, walls, id, theme, f) {
+export function interior(root, walls, id, f) {
   const fixed = group(root),
     dark = [2, 5, 6].includes(id)
   const wood = dark ? f.walnut : f.oak
@@ -378,7 +378,7 @@ export function interior(root, walls, id, theme, f) {
       box(w, 0, 2.89, 0.121, 1.73, 2.78, 0.019, dark ? f.ebony : f.walnut)
       mesh(w, new T.TorusGeometry(0.42, 0.012, 8, 64), f.brass, 0, 3.38, 0.146)
       lettering(w, 0, 3.38, 0.15, 0.82, 0.19, rooms[id][1] + ' Hz')
-      lettering(w, 0, 2.44, 0.15, 1.37, 0.32, theme.name)
+      lettering(w, 0, 2.44, 0.15, 1.37, 0.32, rooms[id][0] + ' 싸우나')
     }
     for (const s of [-1, 1]) {
       const x = s * 2.89

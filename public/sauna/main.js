@@ -62,12 +62,12 @@ await Promise.all([
     '주파수 싸우나 로비로 공용 휴게실 오늘의 ' + rooms.map((r) => r[0]).join(' '),
   ),
   document.fonts.load('50px Jua', '639 Hz'),
-  document.fonts.load('500 24px Desk', '중앙 대청'),
+  document.fonts.load('500 24px Desk', '로비'),
 ])
 const keyNumber = await checkIn(renderer)
 const keyButton = document.createElement('button')
 keyButton.id = 'visitKey'
-keyButton.setAttribute('aria-label', keyNumber + '번 손목키 · 마음 보관함')
+keyButton.setAttribute('aria-label', keyNumber + '번 손목키 · 내 메모')
 keyButton.innerHTML = wrist(keyNumber)
 keyButton.onclick = () => visitPanel(panel, keyNumber, show)
 $('hud').append(keyButton)
@@ -280,10 +280,7 @@ function go(n, returning = false) {
   id = n
   rest.enter(id)
   lastText = null
-  chat.enter(
-    solo ? -2 : n,
-    rooms[n] ? rooms[n][0] + ' 싸우나' : n === -1 ? '로비' : n === 9 ? '소식마루' : '휴게실',
-  )
+  chat.enter(solo ? -2 : n)
   sit = false
   pourEnd = 0
   target = null
@@ -379,11 +376,11 @@ function updateLocation() {
     '<span class="brand-pill"><img src="/sauna/x-auna-wordmark.png" alt="X-AUNA"></span>' +
     icon(n === -1 ? 'map-pin' : n === 9 ? 'mail' : rooms[n]?.[3] || 'cup-soda') +
     (n === -1
-      ? '중앙 대청'
+      ? '로비'
       : rooms[n]
         ? rooms[n][0] + ' 싸우나 <small>' + rooms[n][1] + ' Hz</small>'
         : n === 9
-          ? '소식마루'
+          ? '익명 엽서'
           : '휴게실')
 }
 function show(title, content) {
@@ -404,7 +401,7 @@ function show(title, content) {
 function help() {
   show(
     'X-AUNA 이용 안내',
-    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 중앙 대청과 8개 방을 고를 수 있어요. 지도(M)에서 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
+    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 로비와 8개 방을 고를 수 있어요. 지도(M)에서 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
   )
   panel.querySelector('.primary').onclick = () => panel.close()
 }
@@ -428,7 +425,7 @@ function map() {
             ' Hz</small></span></button>',
         )
         .join('') +
-      '<button data-go="-1">로비</button><button data-go="8">휴게실</button></div><button data-go="9">소식마루　·　익명 엽서</button><button id="mode" class="primary">' +
+      '<button data-go="-1">로비</button><button data-go="8">휴게실</button></div><button data-go="9">익명 엽서</button><button id="mode" class="primary">' +
       (solo ? '혼자 쉬는 중 · 함께 쉬기로 변경' : '함께 쉬는 중 · 혼자 쉬기로 변경') +
       '</button>',
   )
@@ -441,7 +438,7 @@ function map() {
 }
 function streetPlan() {
   show(
-    '대청 안내도',
+    '로비 안내도',
     '<div class="street"><div class="ocean">노을 바다</div>' +
       stops
         .map(
@@ -531,7 +528,7 @@ function plan() {
   if (id === 1) {
     show(
       '짝사랑 싸우나　528 Hz',
-      '<p>벚꽃 화로에 마음을 담거나 바다를 보며 발을 담가 보세요.</p><button class="primary" id="soak">노을 족욕탕으로 걷기</button><button id="bloom">벚꽃 화로로 걷기</button>',
+      '<p>화로에 마음을 담거나 바다를 보며 발을 담가 보세요.</p><button class="primary" id="soak">족욕탕으로 걷기</button><button id="bloom">화로로 걷기</button>',
     )
     $('soak').onclick = () => walkTo(0, -9.21)
     $('bloom').onclick = () => walkTo(-1.86, 0.95)
@@ -543,13 +540,13 @@ function plan() {
       ['바다 벤치', -2.85, -2.26],
       ['바다 벤치', 2.85, -2.26],
       ['엽서함', -3.56, 0.1],
-      ['소식나무', 0, 1.29],
-      ['책상', 3.55, -0.65],
+      ['엽서 읽기', 0, 1.29],
+      ['엽서 쓰기', 3.55, -0.65],
       ['우체통', 2.67, 2.22],
       ['휴게실', 0, 3.36],
     ]
     show(
-      '소식마루',
+      '익명 엽서',
       '<div class="floor"><div class="ocean">바다</div>' +
         stops
           .map(
@@ -567,7 +564,7 @@ function plan() {
         (50 + pos.x * 8.33) +
         '%;top:' +
         (50 + pos.z * 12) +
-        '%"></b></div><p>장소를 누르면 걸어가요. 책상에서 엽서를 쓰고 우체통에서 초안을 다시 볼 수 있어요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
+        '%"></b></div><p>장소를 누르면 걸어가요. 우체통에서 쓰던 엽서를 다시 열 수 있어요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
     )
     const street = document.createElement('button')
     street.className = 'primary'
@@ -577,13 +574,13 @@ function plan() {
     return guide(stops.map(([, x, z]) => [x, z]))
   }
   show(
-    '노을마루　639 Hz',
+    '재회 싸우나　639 Hz',
     `<div class="floor"><div class="ocean">바다</div>
- <span style="left:18%;top:15%">풍경</span><span style="left:50%;top:15%">감상석</span>
- <span style="left:23%;top:31%">마루 문</span>
- <span style="left:12%;top:55%">온열석</span><span style="left:88%;top:55%">온열석</span>
+ <span style="left:18%;top:15%">풍경</span><span style="left:50%;top:15%">바다 벤치</span>
+ <span style="left:23%;top:31%">테라스</span>
+ <span style="left:12%;top:55%">벤치</span><span style="left:88%;top:55%">벤치</span>
  <span style="left:50%;top:54%" class="fire">♨ 화로</span>
- <span style="left:50%;top:94%">로비 문</span>
+ <span style="left:50%;top:94%">로비</span>
  <b style="left:${((pos.x + 6) / 12) * 100}%;top:${((pos.z + 8) / 13) * 100}%"></b></div>
  <p>밝은 점이 내 위치예요. 장소를 누르면 걸어가요. 직접 움직이면 안내가 멈춰요.</p>
  <button class="primary" id="allRooms">전체 방 보기</button>`,
@@ -640,12 +637,12 @@ function end() {
   show(
     '오늘의 싸우나',
     rest.summary() +
-      '<div class="row"><button id="rest">휴게실</button><button id="exit">대청으로</button></div>',
+      '<div class="row"><button id="rest">휴게실</button><button id="exit">로비로</button></div>',
   )
   if (id !== 9) {
     const b = document.createElement('button')
     b.className = 'primary'
-    b.textContent = '소식마루에 후기 남기기'
+    b.textContent = '익명 엽서 보러 가기'
     b.onclick = () => go(9)
     panel.append(b)
   }
@@ -1011,7 +1008,7 @@ function frame(now) {
       : solo
         ? '혼자 쉬기'
         : '함께 쉬기'
-  if (id === 0 && sit) info = watching ? '바다 벤치' : '노을마루'
+  if (id === 0 && sit) info = watching ? '바다 벤치' : ''
   if (id === 0 && !sit) {
     let hint = path.length
       ? '이동 중'
@@ -1024,8 +1021,8 @@ function frame(now) {
           : released > now
             ? '바다 위 두 등불'
             : pos.z < -4
-              ? '바깥마루'
-              : '노을마루'
+              ? '테라스'
+              : ''
     info = hint
   }
   if (id === 9 && inLobby)
@@ -1034,11 +1031,12 @@ function frame(now) {
       : target?.target >= 0 && target.target < 8
         ? rooms[target.target][1] + ' Hz'
         : ''
-  else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : '소식나무'
-  if (themes[id]) info = themes[id].name
-  if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '노을 족욕탕' : '벚꽃 화로'
+  else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : ''
+  if (themes[id]) info = ''
+  if (id === 1) info = path.length ? '이동 중' : pos.z < -6.8 ? '족욕탕' : ''
   $('benchMail').hidden = !(id === 9 && watching)
   if (lastText !== info) {
+    $('bottom').classList.toggle('clockOnly', !info && !!rooms[id])
     $('bottom').textContent = info
     if (rooms[id]) $('bottom').append(rest.button)
     lastText = info
@@ -1225,7 +1223,7 @@ function openRoom() {
     return
   }
   const index = rooms.findIndex(([, hz]) => '#' + hz === location.hash)
-  go(location.hash === '#maru' ? 9 : index)
+  go(['#postcards', '#maru'].includes(location.hash) ? 9 : index)
 }
 addEventListener('hashchange', openRoom)
 openRoom()
