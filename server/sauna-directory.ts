@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
 export type Bath = { id: string; topic: string; title?: string; number: number }
-type Seat = { guest: string; until: number; index: number }
+type Seat = { guest: string; peer?: string; alias?: string; until: number; index: number }
 type Directory = { serial: number; rooms: (Bath & { seats: Seat[] })[] }
 type Version = { value: Directory; etag?: string }
 export interface Store {
@@ -100,7 +100,11 @@ export function directory(store: Store) {
       const { value } = await current()
       return value.rooms.map(({ seats, ...bath }) => ({ ...bath, count: seats.length }))
     },
-    claim(guest: string, request: { topic: string; title?: string } | { id: string }) {
+    claim(
+      guest: string,
+      request: { topic: string; title?: string } | { id: string },
+      person?: { peer: string; alias: string },
+    ) {
       return update((data) => {
         const room =
           'topic' in request
@@ -117,12 +121,32 @@ export function directory(store: Store) {
         if ('topic' in request) data.rooms.push(room)
         let index = 0
         while (room.seats.some((s) => s.index === index)) index++
-        const seat = { guest, index, until: Date.now() + leaseMs }
+        const seat = { guest, ...person, index, until: Date.now() + leaseMs }
         room.seats.push(seat)
         return {
           bath: { id: room.id, topic: room.topic, title: room.title, number: room.number },
           seat,
         }
+      })
+    },
+    async roster(guest: string) {
+      const { value } = await current()
+      const room = value.rooms.find((r) => r.seats.some((s) => s.guest === guest))
+      return room?.seats.map((s, i) => ({
+        peer: s.peer,
+        alias: s.alias || '방문자',
+        seat: s.index,
+        host: i === 0,
+        mine: s.guest === guest,
+      }))
+    },
+    kick(guest: string, peer: string) {
+      return update((data) => {
+        const room = data.rooms.find((r) => r.seats[0]?.guest === guest)
+        if (!room) return null
+        const i = room.seats.findIndex((s) => s.peer === peer)
+        if (i <= 0) return null
+        return room.seats.splice(i, 1)[0].guest
       })
     },
     release(guest: string) {

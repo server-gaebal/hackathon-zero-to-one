@@ -88,6 +88,7 @@ function Board({ room, name, hz }: Room) {
   const [screen, open] = useState('list')
   const [topic, choose] = useState('자유게시판')
   const [error, warn] = useState('')
+  const [notice, announce] = useState('')
   const [busy, wait] = useState(true)
   const request = useRef<AbortController | null>(null)
   const current = posts.find((p) => p.id === screen)
@@ -109,6 +110,7 @@ function Board({ room, name, hz }: Room) {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
+    announce('')
     wait(true)
     warn('')
     try {
@@ -130,6 +132,7 @@ function Board({ room, name, hz }: Room) {
         warn(data.error || '다시 시도해 주세요.')
         return false
       }
+      if (payload?.action === 'report') announce('신고를 접수하고 내 화면에서 숨겼어요.')
       setPosts(data.stories)
       if (payload?.action === 'write') {
         select(topic)
@@ -159,7 +162,7 @@ function Board({ room, name, hz }: Room) {
             !confirm(
               item.mine
                 ? '삭제할까요? 삭제하면 되돌릴 수 없어요.'
-                : '이 내용을 내 화면에서 숨길까요?',
+                : '이 내용을 운영팀에 신고하고 내 화면에서 숨길까요?',
             )
           )
             return
@@ -170,7 +173,7 @@ function Board({ room, name, hz }: Room) {
           })
         }}
       >
-        {item.mine ? '삭제' : '숨기기'}
+        {item.mine ? '삭제' : '신고'}
       </button>
     )
   }
@@ -211,6 +214,7 @@ function Board({ room, name, hz }: Room) {
           </button>
         )}
       </header>
+      {notice && <p role="status">{notice}</p>}
       {error && <div role="alert">{error}</div>}
       {screen === 'list' && (
         <>
