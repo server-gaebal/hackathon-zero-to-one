@@ -146,6 +146,7 @@ export function restClock(show, notify, openShop) {
     tick,
     summary,
     balance,
+    progress: (i) => ledgers[i].progress(times[i]),
     owns,
     purchase,
     equipped,

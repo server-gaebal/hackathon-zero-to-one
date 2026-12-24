@@ -23,7 +23,7 @@ let shore,
 import * as T from '/sauna/three.js'
 import { build, rooms } from './rooms.js'
 import { sets, towels } from './costumes.js'
-import { studio, controls } from './closet.js'
+import { studio, controls, fittingPanel } from './closet.js'
 import { avatar, group, dispose, cyl, ball, box } from './art.js'
 const $ = (id) => document.getElementById(id),
   world = $('world'),
@@ -392,6 +392,7 @@ function updateLocation() {
           : '휴게실')
 }
 function show(title, content) {
+  panel.setAttribute('aria-label', title)
   chat.close()
   reset()
   updateShop = null
@@ -655,22 +656,20 @@ function guide(destinations) {
   $('allRooms').onclick = map
 }
 $('where').onclick = map
-function openShop(room = id) {
-  show('온기 상점', '')
-  viewer ??= studio()
-  viewer.reset()
+function fitting(store) {
+  show(store ? '온기 상점' : '갈아입기', '')
+  viewer ??= studio(renderer)
   viewer.model.dress(shirt, towel)
-  updateShop = shop({ panel, viewer, rest, me, room, icon, dress })
+  viewer.model.accessorize(...rest.equipped)
+  return fittingPanel(panel, viewer, store, dress, openShop)
+}
+function openShop(room = id, kind = 0) {
+  const body = fitting(true)
+  updateShop = shop({ body, viewer, rest, me, room: rooms[room] ? room : id, kind })
 }
 function dress() {
-  show('갈아입기', '')
-  viewer ??= studio()
-  viewer.model.accessorize(...rest.equipped)
-  controls(panel, viewer, shirt, towel, wear)
-  panel
-    .querySelector('.close')
-    .insertAdjacentHTML('beforebegin', '<button id="visitShop">온기 상점</button>')
-  $('visitShop').onclick = () => openShop()
+  const body = fitting(false)
+  controls(body, viewer, shirt, towel, wear, rest, openShop)
 }
 function end() {
   show(
