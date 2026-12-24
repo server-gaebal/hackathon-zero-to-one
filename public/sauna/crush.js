@@ -247,7 +247,7 @@ export function crush(scene, solo) {
   exitPlate(door, 0.289)
   for (const part of [ceiling, ...walls.slice(1)]) batch(part)
   zones.push(
-    { x: 0, z: d - 0.65, r: 1.62, target: -1, label: '대청으로', icon: 'door-open' },
+    { x: 0, z: d - 0.65, r: 1.62, target: -1, label: '로비로', icon: 'door-open' },
     { x: 0, z: -1, r: 3.04, target: 'pour', label: '물 붓기', icon: 'droplet' },
   )
   blossomFloor(fixed, f)

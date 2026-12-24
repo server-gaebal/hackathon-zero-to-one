@@ -35,7 +35,7 @@ export function postcards() {
     if (typeof m.key !== 'string' || !/^[0-9a-f]{32}$/.test(m.key))
       return { error: '저장소를 확인해 주세요.' }
     const owner = createHash('sha256').update(m.key).digest('hex')
-    if (m.op !== 'list' && !canWrite) return { error: '소식마루에서 작성할 수 있어요.' }
+    if (m.op !== 'list' && !canWrite) return { error: '익명 엽서로 이동한 뒤 작성해 주세요.' }
     const data = remote ? await get(path, { access: 'private', useCache: false }) : null
     if (data && data.statusCode !== 200) throw new Error('Postcards unavailable')
     const cards: Card[] = data ? ((await new Response(data.stream).json()) as Card[]) : local

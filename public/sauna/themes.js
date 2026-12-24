@@ -7,7 +7,6 @@ const pi = Math.PI,
   tau = pi * 2
 export const themes = {
   2: {
-    name: '달빛 우체국',
     glaze: 0x976251,
     sun: 0xffe7df,
     invitation: '기다리던 말을 달빛 편지에 담아보세요.',
@@ -18,7 +17,6 @@ export const themes = {
     light: 0.99,
   },
   3: {
-    name: '비 내리는 호숫가',
     glaze: 0x657d80,
     sun: 0xd2e7ee,
     invitation: '마음에 남은 말을 빗물에 흘려보내세요.',
@@ -29,7 +27,6 @@ export const themes = {
     light: 0.91,
   },
   4: {
-    name: '네잎 정원',
     glaze: 0x7c9b79,
     sun: 0xfff3d4,
     invitation: '오늘 만나고 싶은 행운을 적어보세요.',
@@ -40,7 +37,6 @@ export const themes = {
     light: 1.42,
   },
   5: {
-    name: '금빛 산수',
     glaze: 0x234b43,
     sun: 0xffebc9,
     invitation: '조금씩 모아 이루고 싶은 꿈을 적어보세요.',
@@ -51,7 +47,6 @@ export const themes = {
     light: 1.08,
   },
   6: {
-    name: '별잠방',
     glaze: 0x424762,
     sun: 0xc8d4ff,
     invitation: '내일까지 미뤄도 될 일을 별에 맡겨보세요.',
@@ -62,7 +57,6 @@ export const themes = {
     light: 0.88,
   },
   7: {
-    name: '첫빛 온실',
     glaze: 0xcf916c,
     sun: 0xffe8cc,
     invitation: '아침의 나에게 건넬 말을 적어보세요.',
@@ -588,7 +582,7 @@ export function themedRoom(root, walls, updates, id) {
   const f = finishes()
   const theme = themes[id]
   panorama(walls[0], id, theme, updates)
-  interior(root, walls, id, theme, f)
+  interior(root, walls, id, f)
   windowLight(walls[0], id, updates)
   hearth(root, updates, true, theme.accent, (g) => vessel(g, id, theme, f))
   ritual(root, id, updates, theme)

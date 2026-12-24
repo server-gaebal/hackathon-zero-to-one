@@ -213,9 +213,9 @@ export function build(scene, id, solo) {
     const x = 2.4,
       z = -2.04
     mailbox(root, x, z)
-    sign(root, x, 2.13, z, 1.58, 0.47, '소식마루')
+    sign(root, x, 2.13, z, 1.58, 0.47, '익명 엽서')
     obstacles.push([x - 0.45, x + 0.45, z - 0.34, z + 0.34])
-    zone(x, z + 0.66, 1.4, '소식마루', 'mail', 9)
+    zone(x, z + 0.66, 1.4, '익명 엽서', 'mail', 9)
   }
   {
     if (lounge) sky(back, 8)
@@ -250,7 +250,7 @@ export function build(scene, id, solo) {
       zone(3.75, j, 1.5, '앉기', 'armchair', 'sit', -pi / 2)
     }
     exitPlate(front, lounge ? 0.1 : 0.267)
-    zone(0, 4.5, 1.7, '대청으로', 'door-open', -1)
+    zone(0, 4.5, 1.7, '로비로', 'door-open', -1)
     light(-3.7, 1.6, 0, themes[id]?.accent ?? 0xffa45c, 2)
     light(3.7, 1.6, 0, themes[id]?.accent ?? 0xffa45c, 2)
     if (lounge) {

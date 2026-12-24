@@ -49,7 +49,7 @@ export function terrace(root, facade, zones, updates, obstacles, f) {
   box(facade, 0, 3.88, 0, 13.6, 0.145, 0.26, f.walnut)
   box(facade, 0, 3.765, 0.125, 13.55, 0.017, 0.023, edge)
   box(facade, 0, 3.24, 0, 2.05, 1.16, 0.15, f.walnut)
-  lettering(facade, 0, 3.04, 0.09, 1.68, 0.35, '노을 족욕탕')
+  lettering(facade, 0, 3.04, 0.09, 1.68, 0.35, '족욕탕')
   lettering(facade, 0, 3.04, -0.09, 1.68, 0.35, '짝사랑 싸우나').rotateY(Math.PI)
   for (const s of [-1, 1]) {
     box(facade, s * 0.936, 1.336, 0, 0.039, 2.672, 0.136, f.brass)

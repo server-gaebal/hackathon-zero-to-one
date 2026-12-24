@@ -144,7 +144,7 @@ export function reunion(scene, solo) {
   for (let j = 0; j < 9; j++) box(door, (j - 4) * 0.196, 1.33, 0.053, 0.19, 2.55, 0.042, oak)
   cyl(door, 0.65, 1.15, 0.122, 0.029, 0.82, brass)
   box(door, 0, 1.92, 0.086, 0.94, 0.263, 0.02, basalt)
-  lettering(door, 0, 1.92, 0.099, 0.91, 0.195, '바깥마루')
+  lettering(door, 0, 1.92, 0.099, 0.91, 0.195, '테라스')
   for (const x of [-4.21, -2.39]) box(rear, x, 1.35, 0.074, 0.13, 2.7, 0.26, beam)
   bar(rear, -3.3, 2.675, 0.074, 1.95, 0.13, 0.26, beam)
   // A feathered reflection under the window, broken by the timber screen.
@@ -345,7 +345,7 @@ export function reunion(scene, solo) {
   zone(-3.61, -6.39, 1.64, '풍경 울리기', 'bell', 'bell')
   obstacles.push([-4.49, -4.08, -6.73, -6.32])
   zone(0, -1, 2.93, '물 붓기', 'droplet', 'pour')
-  zone(0, 4.45, 1.48, '대청으로', 'door-open', -1)
+  zone(0, 4.45, 1.48, '로비로', 'door-open', -1)
   const wash = plane(fixed, 0, 0.005, -2.15, 6.3, 11, glow(0xffbc85, 0.09))
   wash.rotateX(-pi / 2)
   for (let s of [-1, 1]) {

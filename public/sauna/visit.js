@@ -26,7 +26,7 @@ export async function checkIn(renderer) {
   document.body.append(desk)
   document.getElementById('load').hidden = true
   const room = rooms.find(([, hz]) => '#' + hz === location.hash)
-  const place = room ? room[0] + ' 싸우나' : '중앙 대청'
+  const place = room ? room[0] + ' 싸우나' : '로비'
   desk.innerHTML = `<section class="welcome" aria-labelledby="greeting">
     <div class="greeting">
       <div class="deskMark"><svg aria-hidden="true" viewBox="0 0 36 24"><path d="M3 14c0 11 30 11 30 0M8 14c0 6 20 6 20 0M12 11c2-3-4-4-1-8m7 8c3-3-4-5-1-10m7 10c2-3-4-4-1-8"/></svg> X-AUNA <span>CHECK IN</span></div>
@@ -47,9 +47,9 @@ export async function checkIn(renderer) {
           `
         <h1>${Number(number)}번 키, 여기 있어요.</h1>
         ${wrist(number)}
-        <p>옷은 사물함에, 아직 꺼내지 못한 마음은<br>이 키에 잠깐 맡겨도 돼요.</p>
+        <p>손목키를 누르면 나만 볼 수 있는<br>메모를 남길 수 있어요.</p>
         <button class="keyAction" id="enterHall">쉬러 가기</button>
-        <button class="keyLink" id="firstNote">키로 마음 보관함 열기</button>`,
+        <button class="keyLink" id="firstNote">내 메모 쓰기</button>`,
         )
         const enter = () => {
           sessionStorage.setItem(keyName, number)
@@ -72,7 +72,7 @@ function noteEditor(container, number, done, submitLabel, cancel = done) {
   container.innerHTML = ticket(
     number + '번 손목키',
     `
-    <h2>마음 보관함</h2>
+    <h2>내 메모</h2>
     <p>이 탭에서만 볼 수 있어요. 키를 반납하거나 탭을 닫으면 메모가 사라져요.</p>
     <form><textarea maxlength="280" aria-label="나만의 메모" placeholder="잠시 내려놓고 싶은 마음이 있나요?"></textarea>
     <button class="keyAction">${submitLabel}</button>
@@ -95,12 +95,12 @@ export function visitPanel(panel, number, show, returning = false) {
   const target = panel.querySelector('#visitPanel')
   function display(checkout) {
     target.innerHTML = ticket(
-      checkout ? '퇴장 카운터' : '손목키 · 마음 보관함',
+      checkout ? '퇴장 카운터' : '손목키 · 내 메모',
       `
       <h2>${checkout ? '오늘은 조금 가벼워졌나요?' : Number(number) + '번 사물함'}</h2>
       ${wrist(number)}
       <p>${checkout ? '반납하면 이 키와 메모는 사라져요. 모아 둔 온기와 구매한 장식은 그대로 남아요.' : '지금 자리를 떠나지 않고 나만의 메모를 남기거나 다시 읽을 수 있어요.'}</p>
-      <button class="keyAction">${checkout ? '키 반납하고 나가기' : '마음 보관함 열기'}</button>
+      <button class="keyAction">${checkout ? '키 반납하고 나가기' : '내 메모 열기'}</button>
       ${checkout ? '' : '<button id="exchangeEntry">익명 한 줄 고민 · 답변</button>'}
       <button class="keyLink">${checkout ? '더 쉬기' : '손목키 반납하기'}</button>`,
     )
