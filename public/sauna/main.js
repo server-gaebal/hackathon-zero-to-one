@@ -9,6 +9,7 @@ import { soundtrack, masterLevel } from './music.js'
 import { themes } from './themes.js'
 import { eggGame } from './egg.js'
 import { crush } from './crush.js'
+import { wayfinding } from './wayfinding.js'
 import { lobby, entrances, stops, doorAt, hubZ } from './lobby.js'
 import { createLetters } from './letters.js'
 import { createChat } from './chat.js'
@@ -186,6 +187,7 @@ function hiss() {
 }
 function tools() {
   $('tools').innerHTML = [
+    ['compass', '안내도'],
     ['map', '지도'],
     ['shirt', '꾸미기'],
     [quiet ? 'volume-x' : 'volume-2', '소리'],
@@ -193,19 +195,12 @@ function tools() {
   ]
     .map(([i, l]) => '<button title="' + l + '" aria-label="' + l + '">' + icon(i) + '</button>')
     .join('')
-  let [a, b, c, d] = $('tools').children
-  a.onclick = map
-  b.onclick = dress
-  if (!inLobby && (id === 0 || id === 1 || id === 8 || id === 9)) {
-    let btn = document.createElement('button')
-    btn.title = '안내도'
-    btn.setAttribute('aria-label', '안내도')
-    btn.innerHTML = icon('compass')
-    btn.onclick = plan
-    $('tools').prepend(btn)
-  }
-  c.setAttribute('aria-pressed', String(!quiet))
-  c.onclick = () => {
+  const [guideButton, mapButton, dressButton, soundButton, exitButton] = $('tools').children
+  guideButton.onclick = plan
+  mapButton.onclick = map
+  dressButton.onclick = dress
+  soundButton.setAttribute('aria-pressed', String(!quiet))
+  soundButton.onclick = () => {
     if (!ctx) {
       ctx = new AudioContext()
       master = ctx.createGain()
@@ -222,7 +217,7 @@ function tools() {
     if (quiet) notify('소리 꺼짐')
     else mixer.hidden = false
   }
-  d.onclick = inLobby ? help : end
+  exitButton.onclick = inLobby ? help : end
 }
 function wear(i, j) {
   shirt = i
@@ -410,72 +405,43 @@ function show(title, content) {
 function help() {
   show(
     'X-AUNA 이용 안내',
-    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 로비와 8개 방을 고를 수 있어요. 지도(M)에서 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
+    '<p>WASD · 방향키 · 왼쪽 조이스틱으로 걸어요.<br>화면을 드래그하면 시점을 돌릴 수 있어요.<br>문을 누르면 문 앞까지 걸어가요. E 또는 입장 버튼으로 들어가세요.</p><p>안내도(G)에서 장소를 고르면 걸어가요. 직접 움직이면 안내가 멈춰요.<br>전체 지도(M)에서 방으로 바로 이동하거나 혼자 쉬기를 선택할 수 있어요. 함께 쉬기에는 안내 캐릭터와 같은 서버의 방문자가 보여요.</p><button class="primary">둘러보기</button>',
   )
   panel.querySelector('.primary').onclick = () => panel.close()
 }
 function map() {
-  show(
-    '어디로 갈까요?',
-    '<div class="grid">' +
-      rooms
-        .map(
-          ([l, h, c, i], j) =>
-            '<button data-go="' +
-            j +
-            '"><span style="color:' +
-            c +
-            '">' +
-            icon(i) +
-            '</span><span>' +
-            l +
-            '<br><small>' +
-            h +
-            ' Hz</small></span></button>',
-        )
-        .join('') +
-      '<button data-go="-1">로비</button><button data-go="8">휴게실</button></div><button data-go="9">익명 엽서</button><button id="mode" class="primary">' +
-      (solo ? '혼자 쉬는 중 · 함께 쉬기로 변경' : '함께 쉬는 중 · 혼자 쉬기로 변경') +
-      '</button>',
-  )
-  panel.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => go(+b.dataset.go)))
-  $('mode').onclick = () => {
-    solo = !solo
-    go(inLobby ? -1 : id)
-    notify(solo ? '혼자 쉬는 공간이에요' : '함께 쉬는 공간이에요')
-  }
+  navigation(false)
 }
-function streetPlan() {
-  show(
-    '로비 안내도',
-    '<div class="street"><div class="ocean">노을 바다</div>' +
-      stops
-        .map(
-          ({ title, left, top, room }) =>
-            '<button ' +
-            (room != null
-              ? 'class="gate" aria-label="' + title + '" style="--tint:' + rooms[room][2] + ';'
-              : 'style="') +
-            'left:' +
-            left +
-            '%;top:' +
-            top +
-            '%">' +
-            title +
-            (room != null ? '<small>' + rooms[room][1] + ' Hz</small>' : '') +
-            '</button>',
-        )
-        .join('') +
-      '<b style="left:' +
-      (50 + pos.x * 4.95) +
-      '%;top:' +
-      Math.max(6, Math.min(96, (pos.z - entrances[0][2]) * 3.76 + 25)) +
-      '%"></b></div><p>방을 고르면 문 앞까지 걸어가요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
-  )
-  panel
-    .querySelectorAll('.street button')
-    .forEach((b, i) => (b.onclick = () => walkTo(stops[i].x, stops[i].z)))
-  $('allRooms').onclick = map
+function plan() {
+  navigation(true)
+}
+function navigation(walking) {
+  wayfinding({
+    panel,
+    show,
+    icon,
+    id: inLobby ? -1 : id,
+    pos,
+    solo,
+    walking,
+    go,
+    changeMode() {
+      solo = !solo
+      go(inLobby ? -1 : id)
+      notify(solo ? '혼자 쉬는 공간이에요' : '함께 쉬는 공간이에요')
+    },
+    walk({ x, z }, hallFromPostcards) {
+      if (inLobby || hallFromPostcards || id === 1) return walkTo(x, z)
+      panel.close()
+      if (sit) act()
+      arrivalYaw = null
+      if (id === 8 || id === 9) arrivalYaw = z > 3 ? Math.PI : 0
+      if (id === 9 && Math.abs(x) > 3) arrivalYaw = -Math.sign(x) * 1.14
+      path = route(pos, { x, z }, allowed)
+      yaw = Math.atan2(pos.x - x, pos.z - z)
+      pitch = 0.19
+    },
+  })
 }
 let arrivalYaw
 function walkTo(x, z) {
@@ -532,128 +498,6 @@ function faceRoute(blend) {
   if (!next || Math.hypot(pos.x - next.x, pos.z - next.z) < 0.42) return
   const delta = Math.atan2(pos.x - next.x, pos.z - next.z) - yaw
   yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * blend
-}
-function plan() {
-  if (id === 8) {
-    show(
-      '휴게실',
-      `<div class="floor"><div class="ocean">야경</div>
-      <span style="left:50%;top:21%">야경 보기</span>
-      <span style="left:77%;top:36%">익명 엽서</span>
-      <span style="left:50%;top:55%">식혜</span>
-      <span style="left:15%;top:68%">벤치</span>
-      <span style="left:85%;top:68%">벤치</span>
-      <span style="left:50%;top:89%">로비</span>
-      <b style="left:${50 + pos.x * 10}%;top:${50 + pos.z * 10}%"></b></div>
-      <p>장소를 누르면 걸어가요.</p><button class="primary" id="allRooms">전체 방 보기</button>`,
-    )
-    return guide([
-      [0, -3.4],
-      [2.4, -1.38],
-      [0, 0.96],
-      [-3.51, 2.58],
-      [3.51, 2.58],
-      [0, 3.93],
-    ])
-  }
-  if (id === 1) {
-    show(
-      '짝사랑 싸우나　528 Hz',
-      '<p>화로에 마음을 담거나 바다를 보며 발을 담가 보세요.</p><button class="primary" id="soak">족욕탕으로 걷기</button><button id="bloom">화로로 걷기</button>',
-    )
-    $('soak').onclick = () => walkTo(0, -9.21)
-    $('bloom').onclick = () => walkTo(-1.86, 0.95)
-    return
-  }
-  if (inLobby) return streetPlan()
-  if (id === 9) {
-    const stops = [
-      ['바다 벤치', -2.85, -2.26],
-      ['바다 벤치', 2.85, -2.26],
-      ['엽서함', -3.54, 0.1],
-      ['엽서 읽기', 0, 1.29],
-      ['엽서 쓰기', 3.55, -0.65],
-      ['우체통', 2.83, 2.22],
-      ['로비', 0, 5.28],
-    ]
-    show(
-      '익명 엽서',
-      '<div class="floor"><div class="ocean">바다</div>' +
-        stops
-          .map(
-            ([title, x, z], i) =>
-              '<span style="left:' +
-              (50 + x * 8.33) +
-              '%;top:' +
-              (i === 3 ? 45 : i === 6 ? 90 : 50 + z * 12) +
-              '%">' +
-              title +
-              '</span>',
-          )
-          .join('') +
-        '<b style="left:' +
-        (50 + pos.x * 8.33) +
-        '%;top:' +
-        (50 + pos.z * 12) +
-        '%"></b></div><p>장소를 누르면 걸어가요. 우체통에서 쓰던 엽서를 다시 열 수 있어요.</p><button class="primary" id="allRooms">전체 방 보기</button>',
-    )
-    const street = document.createElement('button')
-    street.className = 'primary'
-    street.textContent = '로비 길 안내'
-    street.onclick = streetPlan
-    const restLink = document.createElement('button')
-    restLink.textContent = '휴게실로'
-    restLink.onclick = () => go(8)
-    const links = document.createElement('div')
-    links.className = 'row'
-    restLink.className = 'primary'
-    links.append(street, restLink)
-    $('allRooms').before(links)
-    return guide(stops.map(([, x, z]) => [x, z]))
-  }
-  show(
-    '재회 싸우나　639 Hz',
-    `<div class="floor"><div class="ocean">바다</div>
- <span style="left:18%;top:15%">풍경</span><span style="left:50%;top:15%">바다 벤치</span>
- <span style="left:23%;top:31%">테라스</span>
- <span style="left:12%;top:55%">벤치</span><span style="left:88%;top:55%">벤치</span>
- <span style="left:50%;top:54%" class="fire">♨ 화로</span>
- <span style="left:50%;top:94%">로비</span>
- <b style="left:${((pos.x + 6) / 12) * 100}%;top:${((pos.z + 8) / 13) * 100}%"></b></div>
- <p>밝은 점이 내 위치예요. 장소를 누르면 걸어가요. 직접 움직이면 안내가 멈춰요.</p>
- <button class="primary" id="allRooms">전체 방 보기</button>`,
-  )
-  const destinations = [
-    [-3.06, -6.06],
-    [0, -5.7],
-    [-3.3, -4.14],
-    [-3.95, 1.32],
-    [3.95, 1.32],
-    [-1.32, 1.5],
-    [0, 4.15],
-  ]
-  guide(destinations)
-}
-function guide(destinations) {
-  panel.querySelectorAll('.floor span').forEach((el, i) => {
-    const b = document.createElement('button')
-    b.textContent = el.textContent
-    b.style.cssText = el.style.cssText
-    b.className = el.className
-    el.replaceWith(b)
-    b.onclick = () => {
-      panel.close()
-      if (sit) act()
-      let [x, z] = destinations[i]
-      arrivalYaw = null
-      if (id === 8 || id === 9) arrivalYaw = z > 3 ? Math.PI : 0
-      if (id === 9 && Math.abs(x) > 3) arrivalYaw = -Math.sign(x) * 1.14
-      path = route(pos, { x, z }, allowed)
-      yaw = Math.atan2(pos.x - x, pos.z - z)
-      pitch = 0.19
-    }
-  })
-  $('allRooms').onclick = map
 }
 $('where').onclick = map
 function fitting(store) {
@@ -847,7 +691,7 @@ window.onkeydown = (e) => {
     act()
   }
   if (e.code === 'KeyM') map()
-  if ((id === 9 || id === 0 || id === 1 || id === 8) && e.code === 'KeyG') plan()
+  if (e.code === 'KeyG') plan()
   if (e.code === 'Escape' && id !== -1) end()
 }
 window.onkeyup = (e) => (keys[e.code] = false)
