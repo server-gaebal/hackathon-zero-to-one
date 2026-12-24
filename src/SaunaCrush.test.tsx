@@ -70,7 +70,7 @@ it('replaces a finished feeling but never one that is still kept', async () => {
   // Deleting first would lose the old one when the server refuses the new one.
   expect(rpc).not.toHaveBeenCalledWith('xauna_mark', { action: 'delete', expected: id })
   expect(rpc).toHaveBeenLastCalledWith('xauna_register', {
-    mark: draft, adult: true, consent: true, consent_version: '2026-12-24',
+    mark: draft, old_enough: true, consent: true, consent_version: '2026-12-25',
   })
   rpc.mockClear()
   answer('xauna_mark', mark('paused'))
@@ -125,7 +125,7 @@ it('opens the chat only after accepting, and sends a line', async () => {
 it('reports with a reason and blocks, also after the other person ended the chat', async () => {
   const connected = { state: 'connected', room: 'r', kind: 'crush', unread: 0, messages: [] }
   answer('xauna_mark', mark('matched'), mark('ended'))
-  answer('xauna_room', connected, { state: 'unavailable' })
+  answer('xauna_room', connected, { state: 'unavailable' }, { state: 'unavailable', blocked: true })
   await open()
   fireEvent.change(screen.getByLabelText('메시지'), { target: { value: '안녕' } })
   await click('보내기')
@@ -135,17 +135,27 @@ it('reports with a reason and blocks, also after the other person ended the chat
   fireEvent.click(screen.getByLabelText('원하지 않는 말을 해요'))
   await click('신고하고 차단하기')
   expect(rpc).toHaveBeenCalledWith('xauna_room', { action: 'report', expected: id, content: 'unwanted' })
-  screen.getByText(/차단 요청을 보냈어요/)
+  screen.getByText(/차단했어요/)
 })
 
 it('still offers blocking in a box opened after the chat ended', async () => {
   answer('xauna_mark', mark('ended'))
-  answer('xauna_room', { state: 'unavailable' })
+  answer('xauna_room', { state: 'unavailable', blocked: true })
   await open()
   await click('차단·신고')
   await click('신고 없이 차단하기')
   expect(rpc).toHaveBeenCalledWith('xauna_room', { action: 'block', expected: id, content: null })
   expect(screen.queryByRole('button', { name: '차단·신고' })).toBeNull()
+})
+
+it('does not claim a block that the server did not make', async () => {
+  answer('xauna_mark', mark('ended'))
+  answer('xauna_room', { state: 'unavailable' })
+  await open()
+  await click('차단·신고')
+  await click('신고 없이 차단하기')
+  expect(screen.getByRole('alert').textContent).toContain('다른 창에서 바뀐 내용')
+  screen.getByRole('button', { name: '차단·신고' })
 })
 
 it('refuses to register for another account than the one that started', async () => {
@@ -216,15 +226,15 @@ it.each([[true, '썸을 맡길 수 있어요'], [false, '지금은 썸을 맡는
 
 it('does not carry a notice over to another account', async () => {
   answer('xauna_mark', mark('ended'), mark('ended'), mark('comparing'))
-  answer('xauna_room', { state: 'unavailable' })
+  answer('xauna_room', { state: 'unavailable', blocked: true })
   await open()
   await click('차단·신고')
   await click('신고 없이 차단하기')
-  screen.getByText('차단 요청을 보냈어요', { exact: false })
+  screen.getByText('차단했어요', { exact: false })
   google.currentGoogleUser.mockResolvedValue('someone-else')
   await changeAccount('someone-else')
   await screen.findByText('내가 남겨둔 마음')
-  expect(screen.queryByText('차단 요청을 보냈어요', { exact: false })).toBeNull()
+  expect(screen.queryByText('차단했어요', { exact: false })).toBeNull()
 })
 
 it('ignores a first answer that arrives after signing out in another tab', async () => {

@@ -17,6 +17,53 @@ begin
 end;
 $$;
 
+-- Whom this mark was connected with. The room goes when either person deletes, and blocking
+-- or reporting must still be possible then. No foreign key: checking one here would lock
+-- the other account after the marks, in the opposite order of deleting that account.
+alter table xauna_private.marks add column met_owner uuid, add column met_room uuid;
+
+-- The one mark that fits, or NULL when nobody or more than one does. Paired marks still
+-- count as possible people: arrival order must not decide who it was. Once a connection
+-- ended, the two no longer count for each other, so a wrong one does not keep the right
+-- person away. They still count for everyone else, or an impostor could end the
+-- connection and take the other person's place.
+create or replace function xauna_private.only_fit(me xauna_private.marks, both_dates boolean) returns uuid
+language sql stable set search_path = '' as $$
+  select case when count(*) = 1 then (array_agg(x.id))[1] end from (
+    select m.id from xauna_private.marks m
+    where m.bucket = me.bucket and not m.paused and m.expires_at > clock_timestamp()
+      and xauna_private.mirrors(me, m, both_dates) and not xauna_private.is_blocked(me.owner_id, m.owner_id)
+      and (not m.paired or m.met_owner is distinct from me.owner_id or xauna_private.is_connected(m.id))
+    -- A second one settles the question, so there is no need to look further.
+    limit 2) x;
+$$;
+
+create or replace function xauna_private.try_match(target uuid) returns void
+language plpgsql set search_path = '' as $$
+declare
+  me xauna_private.marks;
+  peer xauna_private.marks;
+  found_id uuid;
+  opened uuid;
+begin
+  select * into me from xauna_private.marks where id = target;
+  if not found then return; end if;
+  perform xauna_private.lock_bucket(me.bucket);
+  select * into me from xauna_private.marks
+    where id = target and not paused and not paired and expires_at > clock_timestamp() for update;
+  if not found then return; end if;
+  found_id := xauna_private.find_peer(me);
+  select * into peer from xauna_private.marks where id = found_id for update;
+  if not found then return; end if;
+
+  insert into xauna_private.rooms(first_id, second_id) values (least(me.id,peer.id), greatest(me.id,peer.id))
+    returning id into opened;
+  update xauna_private.marks set paired = true, met_room = opened,
+      met_owner = case when id = me.id then peer.owner_id else me.owner_id end
+    where id in (me.id, peer.id);
+end;
+$$;
+
 -- Whoever ends the chat first must not keep the other person from blocking or reporting.
 -- A chat opens only while the two still fit nobody else.
 create or replace function public.xauna_room(action text default 'read', expected uuid default null, content text default null)
@@ -36,13 +83,25 @@ begin
   select * into mine from xauna_private.marks where owner_id = me;
   if not found then return unavailable; end if;
   if action in ('block','report') then
+    -- The mark stands in for its room, which an ended chat no longer shows.
+    if mine.met_owner is null or (expected in (mine.met_room, mine.id)) is not true then return unavailable; end if;
+    if action = 'report' and (content in ('wrong_match','unwanted','other')) is not true then
+      raise exception 'Invalid report reason' using errcode = '22023';
+    end if;
     -- These rows refer to the other account too. Lock it before the room, for the
-    -- same reason as in require_member.
-    perform from auth.users u
-      where u.id in (select m.owner_id from xauna_private.rooms r
-        join xauna_private.marks m on m.id in (r.first_id, r.second_id)
-        where mine.id in (r.first_id, r.second_id))
-      for key share;
+    -- same reason as in require_member. A deleted account leaves nothing to block.
+    perform from auth.users where id = mine.met_owner for key share;
+    if found then
+      if action = 'report' then
+        insert into xauna_private.reports(reporter_id, reported_id, reason)
+          select me, mine.met_owner, content where not exists (
+            select from xauna_private.reports r where r.reporter_id = me and r.reported_id = mine.met_owner);
+      end if;
+      insert into xauna_private.blocks(owner_id, blocked_id) values (me, mine.met_owner) on conflict do nothing;
+    end if;
+    update xauna_private.rooms set closed = true where id = mine.met_room;
+    delete from xauna_private.messages where room_id = mine.met_room;
+    return unavailable || '{"blocked":true}';
   end if;
   if action = 'accept' then
     -- Nobody may join the bucket while the pair is checked again below. Same order as
@@ -54,14 +113,12 @@ begin
       order by m.id for update;
   end if;
   select * into room from xauna_private.rooms where mine.id in (first_id, second_id) for update;
-  if not found or (room.closed and action not in ('block','report')) then return unavailable; end if;
+  if not found or room.closed then return unavailable; end if;
   is_first := room.first_id = mine.id;
   select * into other from xauna_private.marks
     where id = case when is_first then room.second_id else room.first_id end;
   if not found or least(mine.expires_at, other.expires_at) <= clock_timestamp() then return unavailable; end if;
-  -- An ended chat no longer shows its room, so its mark can stand in for it.
-  if action <> 'read' and expected is distinct from room.id
-     and not (action in ('block','report') and expected is not distinct from mine.id) then return unavailable; end if;
+  if action <> 'read' and expected is distinct from room.id then return unavailable; end if;
 
   -- Someone else who fits may have registered since. Then nobody can tell who was meant,
   -- so both go back to comparing and rematch() looks again.
@@ -69,7 +126,8 @@ begin
      and (xauna_private.only_fit(mine, true) is distinct from other.id
        or xauna_private.only_fit(other, true) is distinct from mine.id) then
     delete from xauna_private.rooms where id = room.id;
-    update xauna_private.marks set paired = false where id in (mine.id, other.id);
+    update xauna_private.marks set paired = false, met_owner = null, met_room = null
+      where id in (mine.id, other.id);
     return unavailable;
   end if;
 
@@ -89,18 +147,7 @@ begin
     end if;
     perform xauna_private.count_action(me, 'send', 20, interval '1 minute');
     insert into xauna_private.messages(room_id, from_first, body) values (room.id, is_first, btrim(content));
-  elsif action in ('reject','leave','block','report') then
-    if action = 'report' then
-      if content is null or content not in ('wrong_match','unwanted','other') then
-        raise exception 'Invalid report reason' using errcode = '22023';
-      end if;
-      insert into xauna_private.reports(reporter_id, reported_id, reason)
-        select me, other.owner_id, content where not exists (
-          select from xauna_private.reports r where r.reporter_id = me and r.reported_id = other.owner_id);
-    end if;
-    if action in ('block','report') then
-      insert into xauna_private.blocks(owner_id, blocked_id) values (me, other.owner_id) on conflict do nothing;
-    end if;
+  elsif action in ('reject','leave') then
     update xauna_private.rooms set closed = true where id = room.id;
     delete from xauna_private.messages where room_id = room.id;
     return unavailable;

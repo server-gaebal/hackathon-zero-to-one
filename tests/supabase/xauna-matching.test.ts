@@ -61,6 +61,24 @@ it('refuses a crush without both birth dates', async () => {
   expect((await a.mark()).state).toBe('none')
 })
 
+it('takes a crush from the age of 14, and keeps minors away from much older people', async () => {
+  const [{ today }] = await t.admin<{ today: string }>("select (now() at time zone 'Asia/Seoul')::date::text today")
+  const [{ late }] = await t.admin<{ late: string }>("select ($1::date - interval '14 years' + interval '1 day')::date::text late", [today])
+  const year = Number(today.slice(0, 4))
+  const born = (age: number) => `${year - age}-01-01`
+  const adult = born(30)
+  const [a] = await people(1)
+  for (const [self, peer] of [
+    [late, late], [late, born(15)], [born(15), late], [born(14), born(17)], [born(16), born(19)], [born(19), born(16)], [born(18), adult], [adult, born(18)],
+  ]) await expect(a.register(crush(self, peer)), `${self} ${peer}`).rejects.toMatchObject({ code: '22023' })
+  expect((await a.mark()).state).toBe('none')
+  for (const [self, peer] of [[born(14), born(14)], [born(14), born(16)], [born(17), born(19)], [born(19), adult], [adult, born(60)]]) {
+    const [one, two] = await people(2)
+    expect((await one.register(crush(self, peer))).state, `${self} ${peer}`).toBe('comparing')
+    expect((await two.register(crush(peer, self))).state, `${self} ${peer}`).toBe('matched')
+  }
+})
+
 it('keeps a mark until the season ends, and takes none outside the collecting period', async () => {
   const [a, b] = await people(2)
   const [{ expires_at }] = await t.admin<{ expires_at: Date }>('select expires_at from public.memory_schedule')
@@ -120,6 +138,49 @@ it('holds a match again when a second person fits before both agreed', async () 
   expect((await b.room()).messages).toHaveLength(1)
 })
 
+it.each(['reject', 'delete'])('meets the right person after a wrong connection ended: %s', async how => {
+  const [a, wrong, right] = await people(3)
+  await a.register(crush('1998-03-14', '1997-11-02'))
+  const other = await wrong.register(crush('1997-11-02', '1998-03-14'))
+  if (how === 'delete') await wrong.mark('delete', other.id)
+  else await a.room('reject', (await a.room()).room)
+  expect((await right.register(crush('1997-11-02', '1998-03-14'))).state).toBe('comparing')
+  // The finished one stays finished until its owner starts again.
+  await rematch()
+  expect((await a.mark()).state).toBe('ended')
+  expect((await a.register(crush('1998-03-14', '1997-11-02'))).state).toBe('matched')
+  expect((await right.mark()).state).toBe('matched')
+})
+
+const mine = () => crush('1998-03-14', '1997-11-02')
+const theirs = () => crush('1997-11-02', '1998-03-14')
+
+it('does not let someone push the right person out and take their place', async () => {
+  const [a, b, impostor] = await people(3)
+  await b.register(theirs())
+  expect((await impostor.register(mine())).state).toBe('matched')
+  await impostor.room('reject', (await impostor.room()).room)
+  await impostor.register(theirs())
+  // b still counts for everyone but the impostor, so nobody can tell who a means.
+  expect((await a.register(mine())).state).toBe('comparing')
+  await rematch()
+  for (const one of [a, impostor]) expect((await one.mark()).state).toBe('comparing')
+})
+
+it('does not tell outsiders that a connection ended', async () => {
+  const [a, b, c, d] = await people(4)
+  await a.register(mine())
+  await b.register(theirs())
+  const { room } = await a.room()
+  await a.room('accept', room)
+  await b.room('accept', room)
+  await c.register(mine())
+  await d.register(theirs())
+  await a.room('leave', room)
+  await rematch()
+  for (const one of [c, d]) expect((await one.mark()).state).toBe('comparing')
+})
+
 it('opens chat only after both agree, and hides why a connection ended', async () => {
   const [a, b] = await people(2)
   await a.register(reunion())
@@ -176,7 +237,7 @@ it('rejects malformed input, missing consent, repeated probing and signed-out ca
     reunion('봄', '겨울', { since: '2099-01-01' }), reunion('봄', '겨울', { phone: '010' }), reunion('', '겨울'),
     crush('1998-03-14', '1997-11-02', { place: ' ' }), crush('1998-03-14', '1997-11-02', { place: '\u200b\u3164\ufeff' }), crush('1998-03-14', '1997-11-02', { placeType: 'home' }), { kind: 'friend' }, [],
   ]) await expect(a.register(bad), JSON.stringify(bad)).rejects.toMatchObject({ code: '22023' })
-  await expect(a.call("xauna_register('{}'::jsonb,true,false,'2026-12-24')")).rejects.toMatchObject({ code: '22023' })
+  await expect(a.call("xauna_register('{}'::jsonb,true,false,'2026-12-25')")).rejects.toMatchObject({ code: '22023' })
 
   for (let i = 0; i < 5; i++) await a.mark('delete', (await a.register(reunion())).id)
   await expect(a.register(reunion())).rejects.toMatchObject({ code: 'XA429' })
@@ -355,6 +416,33 @@ it('lets someone block and report after the other person ended the chat', async 
   for (const person of [a, b]) await person.mark('delete', (await person.mark()).id)
   await a.register(reunion())
   expect((await b.register(reunion('겨울', '봄'))).state).toBe('comparing')
+})
+
+it.each(['room', 'mark'])('lets someone block and report after the other person deleted everything: by %s', async how => {
+  const [a, b] = await people(2)
+  const first = await a.register(reunion())
+  const mine = await b.register(reunion('겨울', '봄'))
+  const { room } = await a.room()
+  await a.room('accept', room)
+  await b.room('accept', room)
+  await a.mark('delete', first.id)
+  expect((await a.register(reunion())).state).toBe('comparing')
+  expect((await b.mark()).state).toBe('ended')
+  expect(await b.room('report', crypto.randomUUID(), 'unwanted')).toEqual({ state: 'unavailable' })
+  expect(await t.admin('select * from xauna_private.reports')).toEqual([])
+  expect(await b.room('report', how === 'room' ? room : mine.id, 'unwanted')).toEqual({ state: 'unavailable', blocked: true })
+  expect(await t.admin('select reporter_id, reported_id from xauna_private.reports')).toEqual([{ reporter_id: b.id, reported_id: a.id }])
+  expect((await b.register(reunion('겨울', '봄'))).state).toBe('comparing')
+})
+
+it('does not fail when the reported account no longer exists', async () => {
+  const [a, b] = await people(2)
+  await a.register(reunion())
+  const mine = await b.register(reunion('겨울', '봄'))
+  await a.call('delete_my_account($1::uuid)', [a.id])
+  expect((await b.mark()).state).toBe('ended')
+  expect(await b.room('report', mine.id, 'unwanted')).toEqual({ state: 'unavailable', blocked: true })
+  expect(await t.admin('select * from xauna_private.blocks')).toEqual([])
 })
 
 it('lets someone report from a box opened after the chat ended', async () => {
