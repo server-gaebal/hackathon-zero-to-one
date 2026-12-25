@@ -313,8 +313,7 @@ function addRoomThermometer(area, roomId) {
   const hz = rooms[roomId]?.[1]
   if (!Number.isFinite(hz)) return
   const temp = hz / 10
-  // The reunion room has a separate terrace; its lobby door is on z=5.
-  const back = roomId === 0 ? 5 : area.d
+  const back = area.d
   const gauge = group(area.root, -1.65, 2.02, back - 0.052, Math.PI)
   const mineral = draw(256, 256, (c, w, h) => {
     c.fillStyle = '#b2aaa0'
@@ -434,7 +433,7 @@ function go(n, returning = false) {
           : n === 1
             ? crush(scene, solo)
             : build(scene, n, solo)
-  if (rooms[n]) addRoomThermometer(area, n)
+  if (n !== 0 && rooms[n]) addRoomThermometer(area, n)
   heat = rooms[n] ? heatCycle() : null
   guests = []
   if (heat)
