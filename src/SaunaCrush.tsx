@@ -21,7 +21,7 @@ type SavedMark = {
 // After the hourly cleanup an expired mark has no id.
 type Mark = { state: 'none' } | { state: 'expired'; id?: undefined } | SavedMark
 type Room =
-  | { state: 'unavailable' }
+  | { state: 'unavailable'; blocked?: boolean }
   | { state: 'candidate' | 'waiting'; room: string }
   | { state: 'connected'; room: string; unread: number; messages: { id: number; mine: boolean; body: string }[] }
 type RoomAction = 'accept' | 'cancel' | 'send' | 'reject' | 'leave' | 'block' | 'report'
@@ -87,7 +87,7 @@ export async function keepCrush(draft: CrushDraft, expected: string | null) {
   if (isKept(mark)) return { duplicate: true, met: mark.state === 'matched' }
   // The server replaces a finished one in the same step.
   const kept = await call<Mark>(owner, 'xauna_register', {
-    mark: draft, adult: true, consent: true, consent_version: '2026-12-24',
+    mark: draft, old_enough: true, consent: true, consent_version: '2026-12-25',
   })
   return { duplicate: false, met: kept.state === 'matched' }
 }
@@ -283,8 +283,9 @@ export function Crush({ close }: { close: () => void }) {
     const nextMark = next.state === 'unavailable' ? await readMark(owner) : mark
     if (!live()) return
     if (action === 'block' || action === 'report') {
-      setBlocked(true)
-      setNotice('차단 요청을 보냈어요. 상대가 이미 마음을 지웠다면 적용되지 않을 수 있어요.')
+      const done = next.state === 'unavailable' && !!next.blocked
+      setBlocked(done)
+      setNotice(done ? '차단했어요. 이 계정과는 다시 이어지지 않아요.' : errors['40001'])
     }
     if (action === 'accept' && nextMark?.state === 'comparing') {
       setNotice('아직 이어 드릴 수 없어요. 계속 비공개로 비교하고 있을게요.')

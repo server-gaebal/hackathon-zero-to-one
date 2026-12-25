@@ -25,7 +25,7 @@ export const platform = `
     delete from cron.job where jobid=$1 returning jobid $$;
 `
 
-export const consent = '2026-12-24'
+export const consent = '2026-12-25'
 
 export async function openDatabase() {
   const db = new PGlite({ extensions: { pgcrypto, vector } })

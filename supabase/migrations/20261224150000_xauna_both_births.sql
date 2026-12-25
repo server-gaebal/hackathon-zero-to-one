@@ -27,20 +27,33 @@ begin
 end;
 $$;
 
+-- Students take part too. Under 14 needs a guardian's consent, which this service cannot
+-- check. While either person is under 19, the two are born at most two calendar years
+-- apart, so schoolmates fit and much older people do not. Dates are as typed, not verified.
+create function xauna_private.ages_fit(a date, b date) returns boolean
+language sql stable set search_path = '' as $$
+  select greatest(a, b) <= today - interval '14 years'
+    and (greatest(a, b) <= today - interval '19 years'
+      or abs(extract(year from a) - extract(year from b)) <= 2)
+  from (select (now() at time zone 'Asia/Seoul')::date as today) t;
+$$;
+revoke all on function xauna_private.ages_fit(date,date) from public, anon, authenticated, service_role;
+
 create or replace function public.xauna_config() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'registration_open', registration_open and coalesce(now() < season.closes_at, false),
     'alerts_open', alerts_open, 'alert_price', alert_price, 'expires_at', season.expires_at,
     'place_types', '["school","work","cafe","club","academy","other"]'::jsonb,
-    'consent_version', '2026-12-24', 'server_time', now())
+    'consent_version', '2026-12-25', 'server_time', now())
   from xauna_private.settings left join public.memory_schedule season on true;
 $$;
 
--- The period is no longer a choice, so the old signature goes.
+-- The period is no longer a choice, so the old signature goes. old_enough: the person
+-- confirmed the age this kind asks for.
 drop function public.xauna_register(jsonb, integer, boolean, boolean, text);
 create function public.xauna_register(
-  mark jsonb, adult boolean, consent boolean, consent_version text
+  mark jsonb, old_enough boolean, consent boolean, consent_version text
 ) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := xauna_private.require_member();
@@ -59,7 +72,7 @@ begin
   select season.expires_at into season_end from xauna_private.settings, public.memory_schedule season
     where registration_open and clock_timestamp() < season.closes_at;
   if not found then raise exception 'Registration closed' using errcode = '42501'; end if;
-  if (adult and consent) is not true or consent_version is distinct from '2026-12-24' then
+  if (old_enough and consent) is not true or consent_version is distinct from '2026-12-25' then
     raise exception 'Consent required' using errcode = '22023';
   end if;
   if jsonb_typeof(mark) is distinct from 'object' or octet_length(mark::text) > 2048 then
@@ -91,6 +104,9 @@ begin
     peer_birth := xauna_private.read_date(mark->'peerBirth');
     if self_birth is null or peer_birth is null then
       raise exception 'Both birth dates required' using errcode = '22023';
+    end if;
+    if not xauna_private.ages_fit(self_birth, peer_birth) then
+      raise exception 'Ages not accepted' using errcode = '22023';
     end if;
     bucket := xauna_private.token(array['crush', mark->>'placeType', xauna_private.clean(mark->'place', 60)]);
     self_token := xauna_private.token(array['birth', encode(bucket,'hex'), self_birth::text]);

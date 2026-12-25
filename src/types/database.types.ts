@@ -87,7 +87,7 @@ export type Database = {
       xauna_config: { Args: Record<PropertyKey, never>; Returns: Json }
       xauna_mark: { Args: { action?: string; expected?: string | null }; Returns: Json }
       xauna_register: {
-        Args: { mark: Json; adult: boolean; consent: boolean; consent_version: string }
+        Args: { mark: Json; old_enough: boolean; consent: boolean; consent_version: string }
         Returns: Json
       }
       xauna_room: { Args: { action?: string; expected?: string | null; content?: string | null }; Returns: Json }
