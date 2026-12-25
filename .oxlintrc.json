@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    // The 3D code assigns on-handlers on purpose: rebuilding a panel replaces them.
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "no-shadow": "off",
+    // toSorted and toReversed are newer than the ES2022 the app is typed against.
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    // Tuned 3D measurements happen to land near Math constants.
+    "oxc/approx-constant": "off",
+    // These three mistake canvas fill(), BroadcastChannel and Vite middleware for other APIs.
+    "unicorn/no-array-fill-with-reference-type": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "oxc/no-async-endpoint-handlers": "off"
+  },
+  "overrides": [
+    {
+      // Served to the browser as written, so nothing else checks the names used here.
+      "files": ["public/**/*.js"],
+      "env": { "browser": true },
+      "rules": { "no-undef": "error" }
+    },
+    {
+      "files": ["scripts/**/*.mjs", "tests/**/*.mjs"],
+      "env": { "node": true },
+      "rules": { "no-undef": "error" }
+    },
+    {
+      // Holds a function that runs inside the page.
+      "files": ["scripts/render-check.mjs"],
+      "env": { "node": true, "browser": true }
+    }
+  ]
+}
