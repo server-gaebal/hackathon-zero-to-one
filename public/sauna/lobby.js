@@ -236,6 +236,151 @@ function panel(g, x, z, w, angle, f) {
   return a
 }
 
+// Silk-screened burgundy room symbols on opaque, condensation-covered glass.
+function windowSymbol(c, name) {
+  c.strokeStyle = '#962c35'
+  c.fillStyle = '#962c35'
+  c.lineWidth = 14
+  c.lineCap = 'round'
+  c.lineJoin = 'round'
+  const heart = (x, y, r, filled = false) => {
+    c.beginPath()
+    c.moveTo(x, y - r * 0.42)
+    c.bezierCurveTo(x - r * 0.65, y - r * 1.16, x - r * 1.3, y - r * 0.36, x - r * 0.84, y + r * 0.24)
+    c.bezierCurveTo(x - r * 0.61, y + r * 0.53, x - r * 0.21, y + r * 0.79, x, y + r * 0.98)
+    c.bezierCurveTo(x + r * 0.21, y + r * 0.79, x + r * 0.61, y + r * 0.53, x + r * 0.84, y + r * 0.24)
+    c.bezierCurveTo(x + r * 1.3, y - r * 0.36, x + r * 0.65, y - r * 1.16, x, y - r * 0.42)
+    c.closePath()
+    if (filled) c.fill()
+    else c.stroke()
+  }
+  const spark = (x, y, r) => {
+    c.beginPath()
+    c.moveTo(x, y - r)
+    c.quadraticCurveTo(x + r * 0.15, y - r * 0.15, x + r, y)
+    c.quadraticCurveTo(x + r * 0.15, y + r * 0.15, x, y + r)
+    c.quadraticCurveTo(x - r * 0.15, y + r * 0.15, x - r, y)
+    c.quadraticCurveTo(x - r * 0.15, y - r * 0.15, x, y - r)
+    c.fill()
+  }
+  if (name === '마음 정리') {
+    heart(248, 283, 92)
+    c.beginPath()
+    c.moveTo(307, 198)
+    c.quadraticCurveTo(300, 150, 363, 133)
+    c.quadraticCurveTo(363, 187, 307, 198)
+    c.fill()
+    c.beginPath()
+    c.moveTo(300, 210)
+    c.lineTo(334, 167)
+    c.stroke()
+  } else if (name === '연락') {
+    c.beginPath()
+    c.roundRect(136, 179, 240, 160, 18)
+    c.stroke()
+    c.beginPath()
+    c.moveTo(145, 190)
+    c.lineTo(222, 256)
+    c.moveTo(367, 190)
+    c.lineTo(290, 256)
+    c.stroke()
+    heart(256, 246, 32, true)
+  } else if (name === '짝사랑') {
+    heart(171, 281, 36, true)
+    heart(295, 260, 76)
+    spark(349, 161, 19)
+  } else if (name === '재회') {
+    heart(208, 254, 82)
+    heart(304, 254, 82)
+  } else if (name === '행운') {
+    for (let j = 0; j < 4; j++) {
+      c.save()
+      c.translate(256, 245)
+      c.rotate(j * pi / 2)
+      heart(0, -54, 49)
+      c.restore()
+    }
+    c.beginPath()
+    c.moveTo(256, 294)
+    c.quadraticCurveTo(259, 335, 229, 365)
+    c.stroke()
+  } else if (name === '금전운') {
+    c.beginPath()
+    c.ellipse(256, 197, 92, 36, 0, 0, 2 * pi)
+    c.moveTo(164, 197)
+    c.lineTo(164, 308)
+    c.bezierCurveTo(164, 356, 348, 356, 348, 308)
+    c.lineTo(348, 197)
+    for (const y of [234, 271]) {
+      c.moveTo(164, y)
+      c.bezierCurveTo(164, y + 48, 348, y + 48, 348, y)
+    }
+    c.stroke()
+    spark(371, 151, 21)
+  } else if (name === '숙면') {
+    c.beginPath()
+    c.moveTo(279, 148)
+    c.bezierCurveTo(119, 147, 122, 375, 281, 359)
+    c.bezierCurveTo(316, 356, 347, 337, 360, 312)
+    c.bezierCurveTo(216, 332, 180, 198, 279, 148)
+    c.closePath()
+    c.stroke()
+    spark(331, 194, 24)
+  } else {
+    heart(256, 266, 95)
+    spark(156, 150, 25)
+    spark(352, 164, 19)
+    spark(361, 319, 16)
+  }
+}
+
+// Rounded real wood rim and a recessed, fully opaque misted window insert.
+function porthole(leaf, name, f) {
+  const y = 2.22
+  const profile = [
+    [0.254, 0], [0.306, 0], [0.32, 0.012], [0.32, 0.039],
+    [0.311, 0.059], [0.298, 0.068], [0.272, 0.068], [0.259, 0.06],
+    [0.251, 0.045], [0.251, 0.009], [0.254, 0],
+  ]
+  const rim = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 64)
+  cyl(leaf, 0, y, 0.099, 0.306, 0.026, f.walnut).rotateX(pi / 2)
+  mesh(leaf, rim, f.oak, 0, y, 0.085).rotateX(pi / 2)
+  const mist = draw(512, 512, (c, w, h) => {
+    const fog = c.createRadialGradient(185, 126, 12, 256, 256, 300)
+    fog.addColorStop(0, '#e5d2b4')
+    fog.addColorStop(0.5, '#d1b99a')
+    fog.addColorStop(0.83, '#b5a089')
+    fog.addColorStop(1, '#918070')
+    c.fillStyle = fog
+    c.fillRect(0, 0, w, h)
+    let seed = 571
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    // Diffuse patches of steam, then subtle fine condensation beads and highlights.
+    for (let j = 0; j < 28; j++) {
+      const x = rand() * w, y = rand() * h, r = 30 + rand() * 71
+      const cloud = c.createRadialGradient(x, y, 0, x, y, r)
+      cloud.addColorStop(0, '#fff5e420')
+      cloud.addColorStop(1, '#fff5e400')
+      c.fillStyle = cloud
+      c.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    for (let j = 0; j < 730; j++) {
+      const x = rand() * w, y = rand() * h, r = 0.45 + rand() ** 3 * 2.9
+      c.fillStyle = '#62492f29'
+      c.beginPath()
+      c.ellipse(x, y, r, r * 1.22, 0, 0, 2 * pi)
+      c.fill()
+      c.fillStyle = '#fff8e56b'
+      c.beginPath()
+      c.ellipse(x - r * 0.3, y - r * 0.48, r * 0.55, r * 0.42, 0, 0, 2 * pi)
+      c.fill()
+    }
+    windowSymbol(c, name)
+  })
+  const glass = new T.MeshStandardMaterial({ map: mist, roughness: 0.77, emissive: 0xffffff, emissiveMap: mist, emissiveIntensity: 0.13 })
+  mesh(leaf, new T.CircleGeometry(0.255, 64), glass, 0, y, 0.127)
+}
+
 // Recessed portals share the same depth and pivot as the door hit testing.
 function portal(g, x, i, f) {
   const d = group(g, x, 0, 0.02)
@@ -267,26 +412,7 @@ function portal(g, x, i, f) {
   const leaf = group(hinge, 0.8)
   box(leaf, 0, 1.505, 0, 1.6, 2.988, 0.112, f.ebony)
   for (let j = -4; j <= 4; j++) box(leaf, j * 0.177, 1.51, 0.064, 0.173, 2.965, 0.038, f.oak)
-  // The brass vent bears a small bathhouse steam mark.
-  const steam = draw(180, 180, (c) => {
-    c.strokeStyle = '#f8dfac'
-    c.lineWidth = 8
-    c.lineCap = 'round'
-    c.beginPath()
-    c.ellipse(90, 117, 70, 35, 0, -0.52, Math.PI + 0.52)
-    c.ellipse(90, 117, 48, 18, 0, 0.12, Math.PI - 0.12)
-    c.stroke()
-    for (let i = -1; i <= 1; i++) {
-      const x = 90 + i * 31
-      c.beginPath()
-      c.moveTo(x, 104)
-      c.bezierCurveTo(x + 23, 76, x - 21, 58, x, 23 + Math.abs(i) * 12)
-      c.stroke()
-    }
-  })
-  cyl(leaf, 0, 2.22, 0.091, 0.213, 0.02, f.brass).rotateX(pi / 2)
-  cyl(leaf, 0, 2.22, 0.104, 0.2, 0.01, f.ebony).rotateX(pi / 2)
-  plane(leaf, 0, 2.22, 0.112, 0.313, 0.313, imageMat(steam))
+  porthole(leaf, name, f)
   for (const y of [0.91, 1.75]) box(leaf, 0.571, y, 0.14, 0.034, 0.044, 0.12, f.brass)
   cyl(leaf, 0.571, 1.33, 0.207, 0.032, 1.17, f.brass)
   box(d, 0, 0.025, 0.35, 2.43, 0.04, 0.67, f.basalt)
