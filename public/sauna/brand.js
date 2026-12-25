@@ -114,7 +114,8 @@ export function attendant(parent, height) {
   cap.scale.set(0.93, 1.03, 0.91)
   towelWrap(cap, new T.MeshStandardMaterial({ color: 0xffdfab, roughness: 0.85 }))
   const eyes = [], arms = []
-  const skin = 0xffd6a7, ink = 0x63321f
+  const skin = 0xffd6a7
+  const ink = new T.MeshStandardMaterial({ color: 0x63321f, roughness: 0.8 })
   for (const s of [-1, 1]) {
     const eye = group(host, s * 0.142, -0.049, faceFront(s * 0.142, -0.049) + 0.004, s * 0.13)
     ball(eye, 0, 0, 0, 0.026, 0.032, 0.015, ink)
@@ -127,20 +128,35 @@ export function attendant(parent, height) {
     arms.push({ s, shoulder, sleeve, forearm, hand, direction: new T.Vector3() })
     shadow(root, s * 0.37, 0.22, 0.49, 0.46, 0.004)
   }
-  // All parts of the small U-shaped smile share the same visibility.
-  const smile = group(host)
+  // A single rounded smile, with no overlapping speech oval or separate end dots.
   const smilePoints = []
   for (let i = 0; i <= 12; i++) {
     const u = i / 6 - 1
-    const x = 0.057 * u
+    const x = 0.064 * u
     const y = -0.145 + 0.024 * u * u
-    smilePoints.push([x, y, faceFront(x, y) + 0.002])
+    smilePoints.push(new T.Vector3(x, y, faceFront(x, y) + 0.005))
   }
-  stroke(smile, smilePoints, 0.008, ink)
-  for (const [x, y, z] of [smilePoints[0], smilePoints[12]])
-    ball(smile, x, y, z, 0.008, 0.008, 0.008, ink)
-  const mouth = ball(host, 0, -0.136, faceFront(0, -0.136) + 0.002, 0.034, 0.018, 0.008, ink)
-  mouth.visible = false
+  const curve = new T.CatmullRomCurve3(smilePoints)
+  const radius = 0.0085, segments = 48, sides = 12
+  const geometry = new T.TubeGeometry(curve, segments, radius, sides, false)
+  const positions = geometry.attributes.position
+  const curveLength = curve.getLength()
+  // Round the two ends within the same mesh instead of adding sphere caps.
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments
+    const center = curve.getPointAt(t)
+    const d = Math.min(1, Math.min(t, 1 - t) * curveLength / radius)
+    const factor = Math.sqrt(1 - (1 - d) ** 2)
+    for (let j = 0; j <= sides; j++) {
+      const k = i * (sides + 1) + j
+      positions.setXYZ(k,
+        center.x + (positions.getX(k) - center.x) * factor,
+        center.y + (positions.getY(k) - center.y) * factor,
+        center.z + (positions.getZ(k) - center.z) * factor)
+    }
+  }
+  geometry.computeVertexNormals()
+  mesh(host, geometry, ink, 0, 0, 0)
 
   return (t, issued, grip) => {
     const reach = grip ? grip.reach : 0
@@ -155,9 +171,6 @@ export function attendant(parent, height) {
       forearm.scale.y = Math.max(0.08, length * 0.45)
     }
     host.position.z = -0.05 + 0.16 * reach
-    smile.visible = !voice.speaking
-    mouth.visible = voice.speaking
-    mouth.scale.y = 0.01 + 0.014 * Math.abs(Math.sin(t * 11) * Math.cos(t * 4.3))
     host.rotation.x = 0.1 * reach + (voice.speaking ? 0.022 * Math.sin(t * 7) : 0)
     host.rotation.z = (issued ? 0.064 : -0.012) + 0.019 * Math.sin(t * 1.5)
     host.rotation.y = 0.048 * Math.sin(t * 0.68)
