@@ -381,6 +381,84 @@ function porthole(leaf, name, f) {
   mesh(leaf, new T.CircleGeometry(0.255, 64), glass, 0, y, 0.127)
 }
 
+// Shared softly feathered vapor texture, generated once for the lobby.
+function vaporTexture() {
+  return draw(128, 128, (c) => {
+    for (const [x, y, r, alpha] of [
+      [64, 66, 49, 0.46], [46, 53, 33, 0.32], [80, 50, 31, 0.34],
+      [50, 87, 29, 0.28], [80, 83, 30, 0.30], [65, 38, 26, 0.19],
+    ]) {
+      const cloud = c.createRadialGradient(x, y, 0, x, y, r)
+      cloud.addColorStop(0, 'rgba(255,250,241,' + alpha + ')')
+      cloud.addColorStop(0.48, 'rgba(255,250,241,' + alpha * 0.55 + ')')
+      cloud.addColorStop(1, 'rgba(255,250,241,0)')
+      c.fillStyle = cloud
+      c.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+  })
+}
+
+// Warm humid air escapes only while the hinged door is physically ajar.
+// Existing puffs keep rising and fade naturally after the door closes.
+function doorVapor(parent, map, index) {
+  const vapor = group(parent)
+  let seed = 2387 + index * 913, last = null, clock = 0.3
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const puffs = Array.from({ length: 9 }, () => {
+    const sprite = new T.Sprite(new T.SpriteMaterial({
+      map, color: 0xfff2df, transparent: true, opacity: 0, depthWrite: false,
+    }))
+    sprite.visible = false
+    vapor.add(sprite)
+    return { sprite, age: -1, life: 0, x: 0, y: 0, z: 0, drift: 0, phase: 0, strength: 0 }
+  })
+  return (t, angle) => {
+    const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last))
+    last = t
+    const opening = Math.min(1, Math.abs(angle) / 0.224)
+    const strength = T.MathUtils.smoothstep(opening, 0.1, 0.75)
+    if (strength > 0.01) {
+      clock += dt
+      const interval = 0.25 + 0.24 * (1 - strength)
+      if (clock >= interval) {
+        const p = puffs.find((p) => p.age < 0)
+        if (p) {
+          clock = 0
+          p.age = 0
+          p.life = 1.5 + rand() * 0.7
+          p.x = 0.795 + (rand() - 0.5) * 0.035
+          p.y = 1.65 + rand() * 0.99
+          p.z = 0.39 + 0.24 * opening
+          p.drift = (rand() - 0.5) * 0.26
+          p.phase = rand() * pi * 2
+          p.strength = strength
+          p.sprite.visible = true
+        }
+      }
+    } else clock = 0.5
+    for (const p of puffs) {
+      if (p.age < 0) continue
+      p.age += dt
+      const u = p.age / p.life
+      if (u >= 1) {
+        p.age = -1
+        p.sprite.visible = false
+        continue
+      }
+      const fade = T.MathUtils.smoothstep(u, 0, 0.15) * (1 - T.MathUtils.smoothstep(u, 0.34, 1))
+      const size = 0.17 + u * 0.54
+      p.sprite.position.set(
+        p.x + p.drift * u + 0.08 * u * Math.sin(p.phase + u * pi * 2),
+        p.y + u * 0.58,
+        p.z + u * 0.78,
+      )
+      p.sprite.scale.set(size * 0.95, size * 1.48, 1)
+      p.sprite.material.rotation = Math.sin(p.phase + u * 2) * 0.34
+      p.sprite.material.opacity = 0.35 * p.strength * fade
+    }
+  }
+}
+
 // Recessed portals share the same depth and pivot as the door hit testing.
 function portal(g, x, i, f) {
   const d = group(g, x, 0, 0.02)
@@ -463,6 +541,7 @@ function sconce(g, x) {
 }
 export function lobby(scene, solo) {
   const f = finishes()
+  const steamMap = vaporTexture()
   const world = maru(scene, f)
   const { root, updates, zones, obstacles, actors } = world
   world.d = 27
@@ -487,6 +566,7 @@ export function lobby(scene, solo) {
       if (Math.sign(x) !== s) continue
       const u = s * (z - 15.5)
       const hinge = portal(side, u, i, f)
+      const updateVapor = doorVapor(hinge.parent, steamMap, i)
       // Keep moving parts out of the wall's static instance batch.
       leaves.push([hinge.parent, hinge])
       hinge.removeFromParent()
@@ -495,6 +575,7 @@ export function lobby(scene, solo) {
         const distance = Math.hypot(cam.userData.x - s * hallWidth, cam.userData.z - z)
         const opening = 1 - T.MathUtils.smoothstep(distance, 1.4, 2.58)
         hinge.rotation.y = T.MathUtils.damp(hinge.rotation.y, -opening * 0.224, 7, t - previous)
+        updateVapor(t, hinge.rotation.y)
         previous = t
       })
       obstacles.push([
