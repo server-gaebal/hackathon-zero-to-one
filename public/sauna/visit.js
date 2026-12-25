@@ -1,5 +1,6 @@
+import { resetVisitChart, wristService } from './fortune.js'
 import { rooms } from './catalog.js'
-import { welcome } from './intro.js'
+import { welcome, visitorName } from './intro.js'
 import { openMatch } from './match.js'
 
 const keyName = 'xauna.visit.key'
@@ -18,6 +19,7 @@ function ticket(label, content) {
 export async function checkIn(renderer) {
   const current = sessionStorage.getItem(keyName)
   if (/^[0-9]{3}$/.test(current)) return current
+  resetVisitChart()
   const { counter } = await import('./counter.js')
   const number = String(1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 999)).padStart(3, '0')
   const stage = counter(renderer, number)
@@ -124,18 +126,23 @@ export function visitPanel(panel, number, show, returning = false) {
   const target = panel.querySelector('#visitPanel')
   function display(checkout) {
     target.innerHTML = ticket(
-      checkout ? '퇴장 카운터' : '손목키 · 내 메모',
+      checkout ? '퇴장 카운터' : '손목키 · 나의 싸우나',
       `
       <h2>${checkout ? '오늘은 조금 가벼워졌나요?' : Number(number) + '번 사물함'}</h2>
       ${wrist(number)}
-      <p>${checkout ? '반납하면 이 키와 메모는 사라져요. 모아 둔 온기와 구매한 장식은 그대로 남아요.' : '지금 자리를 떠나지 않고 나만의 메모를 남기거나 다시 읽을 수 있어요.'}</p>
-      ${checkout ? '<label for="dailyLine">하루 한 줄 · 선택</label><input id="dailyLine" maxlength="80" placeholder="오늘도 여기까지 오느라 수고했어요."><small>적으면 키 번호와 함께 24시간 공개돼요. 실명과 연락처는 빼 주세요.</small><div role="status"></div>' : '<button id="dailyEntry">다녀간 사람들의 하루 한 줄</button>'}
+      <p>${checkout ? '반납하면 이 키와 메모는 사라져요. 모아 둔 온기와 구매한 장식은 그대로 남아요.' : '오행과 연애운, 지난 풀이와 인연 찾기는 무료예요.'}</p>
+      ${checkout ? '<label for="dailyLine">하루 한 줄 · 선택</label><input id="dailyLine" maxlength="80" placeholder="오늘도 여기까지 오느라 수고했어요."><small>적으면 키 번호와 함께 24시간 공개돼요. 실명과 연락처는 빼 주세요.</small><div role="status"></div>' : '<button id="fortuneEntry">나의 사주 · 지난 풀이</button><button id="futureEntry">미래의 X · 오행으로 인연 찾기</button><button id="dailyEntry">다녀간 사람들의 하루 한 줄</button>'}
       <button class="keyAction">${checkout ? '키 반납하고 나가기' : '내 메모 열기'}</button>
-      ${checkout ? '' : '<button id="matchEntry">마음 보관함 열기</button><button id="exchangeEntry">익명 한 줄 고민 · 답변</button>'}
+      ${checkout ? '' : '<button id="matchEntry">마음 보관함 · 재회와 썸</button><button id="exchangeEntry">익명 한 줄 고민 · 답변</button>'}
       <button class="keyLink">${checkout ? '더 쉬기' : '손목키 반납하기'}</button>`,
     )
     if (!checkout)
       target.querySelector('#dailyEntry').onclick = () => dailyList(target, () => display(false))
+    if (!checkout) {
+      for (const id of ['fortuneEntry', 'futureEntry'])
+        target.querySelector('#' + id).onclick = () =>
+          wristService(panel, show, visitorName() || '손님', id === 'futureEntry')
+    }
     if (!checkout) target.querySelector('#matchEntry').onclick = () => openMatch(panel, show)
     if (!checkout)
       target.querySelector('#exchangeEntry').onclick = () => {

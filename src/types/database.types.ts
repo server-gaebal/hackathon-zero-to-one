@@ -49,6 +49,7 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      xauna_future_x: { Args: { cmd: string; payload: Json }; Returns: Json }
       memory_profile_gender: {
         Args: { expected_owner: string }
         Returns: ProfileGender | null

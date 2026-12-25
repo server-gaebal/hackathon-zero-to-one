@@ -128,12 +128,13 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
     finish()
   })
 
-  function say(line) {
+  function say(line, onReveal) {
     return pending((resolve) => {
       next.onclick = resolve
       speak(line, () => {
         reply.replaceChildren()
         next.hidden = false
+        onReveal?.()
         next.focus({ preventScroll: true })
       })
     })
@@ -141,11 +142,13 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
 
   // options: [value, label, quiet?, icon?]. Equal answers become a plain list, so only a
   // clear next step gets the strong colour.
-  function choose(line, options) {
+  function choose(line, options, onReveal) {
     return pending((resolve) => {
       const list = options.length > 2 || (options.length === 2 && !options[1][2])
       const pictured = options.some((option) => option[3])
       reply.className = 'talkReply' + (list ? ' talkList' : '') + (pictured ? ' pictured' : '')
+      if (!pictured && options.some(([, label]) => label.length > (list ? 8 : 13)))
+        reply.classList.add('talkStack')
       reply.innerHTML = options
         .map(
           ([, , quiet, icon]) =>
@@ -161,6 +164,7 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
       })
       speak(line, () => {
         reply.hidden = false
+        onReveal?.()
         reply.firstElementChild.focus({ preventScroll: true })
       })
     })
@@ -180,7 +184,7 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
         form.querySelector('.talkError').textContent = error || ''
         if (error) form.querySelector('input')?.focus({ preventScroll: true })
         else {
-          const typed = [...form.querySelectorAll('input:not([type=checkbox])')]
+          const typed = [...form.querySelectorAll('input:not([type=checkbox]):not([type=radio]), input[type=radio]:checked')]
           answered(typed.map((input) => input.value.trim()).filter(Boolean).join(' · ') || submit)
           resolve(value)
         }

@@ -167,6 +167,7 @@ values (now() + interval '10 minutes', now() + interval '11 minutes', now() + in
 | `20261224030000_xauna_safety.sql` | 상대가 끝내거나 지운 뒤의 차단·신고. **등록을 열기 전에 적용해야 합니다.** |
 | `20261224150000_xauna_both_births.sql` | 두 생년월일 필수, 만 14세 이상, 한 사람이라도 만 19세 미만이면 태어난 해 두 살 차이까지, 시즌 끝까지 보관, 새 동의 버전. `memory_schedule` 일정이 접수 중일 때만 등록을 받습니다. 생년월일이 빠진 등록이 이미 있으면 적용이 멈춥니다. **등록을 열기 전에 적용해야 합니다.** |
 | `20261225060000_xauna_parted.sql` | 연결을 끝낸 사람에게는 그 상대를 시즌이 끝날 때까지 다시 비교하지 않음. 거절당한 쪽에는 끝낸 사람의 마음이 남아 있는 동안 계속 후보로 세어, 다른 사람이 그 자리에 들어오지 못하게 합니다. **등록을 열기 전에 적용해야 합니다.** |
+| `20261226000000_xauna_future_x.sql` | 미래의 X 소개 등록, 상호 추천, 대화와 차단. 소개 화면을 열기 전에 적용합니다. |
 
 ## 등록 열기
 
@@ -189,6 +190,7 @@ update xauna_private.settings set registration_open = true;
 ```sql
 begin;
 select cron.unschedule(jobid) from cron.job where jobname in ('xauna-purge', 'xauna-rematch', 'xauna-postcards');
+drop function if exists public.xauna_future_x(text,jsonb);
 drop function if exists public.xauna_register(jsonb, integer, boolean, boolean, text), public.xauna_register(jsonb, boolean, boolean, text);
 drop function public.xauna_postcards(text, text, text, jsonb), public.xauna_config(),
   public.xauna_mark(text, uuid), public.xauna_room(text, uuid, text), public.xauna_alert(uuid, boolean),

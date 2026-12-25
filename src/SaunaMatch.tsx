@@ -228,3 +228,14 @@ export function mountMatch(container: HTMLElement, panel: HTMLDialogElement) {
   panel.addEventListener('close', () => root.unmount(), { once: true })
   root.render(<Box close={() => panel.close()} />)
 }
+
+export { currentGoogleUser, requireGoogle }
+export async function futureRequest(owner: string, cmd: string, payload: import('./types/database.types').Json) {
+  const { client } = await import('./christmas/google')
+  if (!client || await currentGoogleUser() !== owner) throw Error('login')
+  const { data, error } = await client
+    .schema('public')
+    .rpc('xauna_future_x', { cmd, payload })
+  if (error) throw error
+  return data
+}

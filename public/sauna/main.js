@@ -76,7 +76,7 @@ await Promise.all([
 const keyNumber = await checkIn(renderer)
 const keyButton = document.createElement('button')
 keyButton.id = 'visitKey'
-keyButton.setAttribute('aria-label', keyNumber + '번 손목키 · 내 메모')
+keyButton.setAttribute('aria-label', keyNumber + '번 손목키 · 사주와 인연, 내 메모')
 keyButton.innerHTML = wrist(keyNumber)
 keyButton.onclick = () => visitPanel(panel, keyNumber, show)
 $('hud').append(keyButton)

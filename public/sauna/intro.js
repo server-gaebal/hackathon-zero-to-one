@@ -1,3 +1,4 @@
+import { elements } from './fortune.js'
 import { conversation, Left } from './talk.js'
 import { reading, readDate } from './saju.js'
 import { picture } from './saju-art.js'
@@ -362,8 +363,8 @@ export async function readFortune(talk, name, load = loadMatch) {
 }
 
 const offer = [
-  [true, '무료로 사주 보기'],
-  [false, '그냥 쉬러 가기', true],
+  [true, '무료로 오행 보기'],
+  [false, '나중에 볼게요 · 바로 입장', true],
 ]
 
 // The first visit: name, a short tour, the wrist key, then the free reading.
@@ -378,8 +379,6 @@ export async function welcome(root, { number, place, issue, take }) {
     let name = visitorName()
     if (name) {
       await handKey(`${name}님, 다시 오셨네요! ${Number(number)}번 키 여기 있어요.`)
-      if (await talk.choose('오늘도 무료로 사주를 봐 드릴 수 있어요. 어떻게 할까요?', offer))
-        await readFortune(talk, name)
     } else {
       await talk.say(`어서 와요! 여기는 마음이 쉬어 가는 X-AUNA 싸우나예요.${place ? ` ${place}로 오셨군요.` : ''}`)
       await talk.say('저는 카운터를 지키는 양머리예요. 처음 뵙는 분 같은데…')
@@ -392,10 +391,9 @@ export async function welcome(root, { number, place, issue, take }) {
       )
         await explain(talk)
       await handKey(`자, ${Number(number)}번 사물함 키예요. 받아 주세요!`)
-      if (await talk.choose('쉬기 전에 사주 봐 드릴까요? 무료예요. 로그인도 필요 없어요.', offer))
-        await readFortune(talk, name)
     }
-    await talk.say(`그럼 ${name}님, 편히 쉬다 가세요. 궁금한 게 있으면 로비에서 저를 찾아 주세요!`)
+    if (await talk.choose('어울리는 인연을 찾으려면 먼저 내 오행을 봐야 해요. 두 분의 오행과 취향을 함께 보거든요. 지금은 그냥 쉬러 가셔도 돼요.', offer))
+      await elements(talk, name)
   } catch (error) {
     // Skipping is a choice, and a broken line must not lock anyone out of the sauna.
     if (!(error instanceof Left)) console.error(error)
@@ -414,14 +412,14 @@ export async function chatAtDesk(root, panel, load = loadMatch) {
       // Keeping something, or signing in on the way, changes what is still open.
       if (!boxes || boxes.includes(undefined)) boxes = await talk.wait('잠시만요, 확인해 볼게요.', openBoxes(load))
       const pick = await talk.choose(line, [
-        ['fortune', '무료로 사주 보기', false, 'sparkles'],
+        ['fortune', '무료로 오행 보기', false, 'sparkles'],
         ...boxChoices(boxes),
         ['guide', '이용법 듣기', false, 'compass'],
         ['name', '이름 바꾸기', false, 'pen-line'],
         ['bye', '다음에 올게요', true],
       ])
       if (pick === 'bye') return panel.close()
-      if (pick === 'fortune' && (await readFortune(talk, name, load))) return panel.close()
+      if (pick === 'fortune') { await elements(talk, name); return panel.close() }
       if (pick === 'reunion') await keepMemory(talk, name, load)
       if (pick === 'crush') await keepCrush(talk, load)
       if (['fortune', 'reunion', 'crush'].includes(pick)) boxes = undefined

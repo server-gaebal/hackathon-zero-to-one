@@ -152,6 +152,44 @@ function person(chart) {
   return { stem, season, title: titles[stem][season] }
 }
 
+// The nickname comes from one stem and the solar season. Frequency uses every supplied pillar.
+const stemNames = ['갑목(甲木)', '을목(乙木)', '병화(丙火)', '정화(丁火)', '무토(戊土)',
+  '기토(己土)', '경금(庚金)', '신금(辛金)', '임수(壬水)', '계수(癸水)']
+const images = ['나무', '들꽃', '해', '촛불', '산', '밭', '바위', '보석', '바다', '비']
+const qualities = ['새로운 일을 시작하는 힘', '마음을 뜨겁게 표현하는 힘', '곁을 든든히 지키는 힘',
+  '기준을 분명히 세우는 힘', '상대의 마음을 깊이 헤아리는 힘']
+const inner = ['곧은 마음', '유연함', '밝은 에너지', '은은한 온기', '묵직한 안정감',
+  '포근함', '단단함', '섬세함', '깊은 마음', '조용한 다정함']
+
+function explain(me, counts) {
+  const { stem, season } = me
+  const dayName = stemNames[stem]
+  const seasonName = ['봄', '여름', '가을', '겨울'][season]
+  const highest = Math.max(...counts)
+  const leaders = elements.filter(i => counts[i] === highest)
+  const names = leaders.map(i => '목화토금수'[i]).join('·')
+  const distribution = leaders.length === 1
+    ? names + ' 기운이 ' + highest + '개로 가장 많아요.'
+    : names + ' 기운이 각각 ' + highest + '개로 함께 두드러져요.'
+  const symbols = ['나무를', '들꽃을', '해를', '촛불을', '산을', '밭을', '바위를', '보석을', '바다를', '비를']
+  const origin = '태어난 날의 첫 글자, 일간은 ' + symbols[stem] + ' 상징하는 ' + dayName +
+    '예요. 여기에 태어난 절기에 맞춰 ' + seasonName + ' 풍경을 더했어요.'
+  const lead = leaders[0]
+  let blend
+  if (leaders.length > 1) {
+    blend = images[stem] + '의 ' + inner[stem] + ' 위에 ' +
+      leaders.map(i => ['호기심', '열정', '꾸준함', '결단력', '공감력'][i]).join('·') +
+      '이 함께 어우러져요.'
+  } else if (stem === 8 && lead === 1) {
+    blend = '잔잔한 바다 아래 뜨거운 열정을 품은 모습이에요. 마음이 깊은 만큼 좋아하는 일에는 뜨겁게 뛰어들어요.'
+  } else if (lead === stemElement[stem]) {
+    blend = images[stem] + '의 ' + inner[stem] + ' 속에서 ' + qualities[lead] + '이 한층 선명해져요.'
+  } else {
+    blend = images[stem] + '의 ' + inner[stem] + '에 ' + qualities[lead] + '이 더해져요.'
+  }
+  return { dayName, seasonName, distribution, text: origin + '\n전체 오행에서는 ' + distribution + '\n' + blend }
+}
+
 export function reading(birth, time, partner, feeling = 'unsure') {
   const chart = pillars(birth, time)
   const counts = elements.map(
@@ -162,6 +200,8 @@ export function reading(birth, time, partner, feeling = 'unsure') {
   const them = partner && person(pillars(partner))
   return {
     pillars: chart,
+    counts,
+    explanation: explain(me, counts),
     me,
     them,
     heart: hearts[me.stem],

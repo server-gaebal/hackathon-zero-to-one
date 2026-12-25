@@ -1,0 +1,375 @@
+import { readDate, reading } from './saju.js'
+import { picture } from './saju-art.js'
+import { future } from './future.js'
+import { localTest } from './future.js'
+import { conversation, Left } from './talk.js'
+import { isoDate } from './crushMemory.js'
+
+const topics = {
+  basic: ['종합 사주', '나의 기본 기질', '마음을 돌보는 방법', '사람과 가까워지는 방식'],
+  love: ['연애운', '나의 연애 스타일', '오늘의 연애운'],
+  reunion: ['재회운', '우리 관계 돌아보기', '반복됐던 갈등', '다시 만난다면'],
+  crush: ['짝사랑운', '내 마음 살펴보기', '첫 대화의 계기', '내 마음을 전할 때'],
+  pair: ['두 사람 궁합', '우리의 궁합'],
+  money: ['금전운', '소비 습관 돌아보기'],
+  work: ['직업운', '몰입할 수 있는 환경'],
+  school: ['학업운', '나의 공부 리듬'],
+}
+const key = 'xauna.readings.v1'
+function records() {
+  try {
+    const items = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(items)
+      ? items.filter((r) => r && Object.hasOwn(topics, r.id) && typeof r.code === 'string')
+      : []
+  } catch {
+    return []
+  }
+}
+export function rate(id, history) {
+  if (id === 'love') return '항상 무료'
+  if (['money', 'work', 'school'].includes(id)) return '유료'
+  if (history.some((r) => r.id === id)) return '추가 유료'
+  return id === 'pair' ? '첫 상대 무료' : '무료 1회 남음'
+}
+
+let current
+export function resetVisitChart() {
+  current = undefined
+}
+async function chart(talk, reset = false, matching = false) {
+  if (current && !reset) return current
+  const { birth, time, gender } = await talk.ask(
+    matching
+      ? '인연을 찾으려면 먼저 오행을 확인해야 해요. 양력 생일을 알려 주세요.'
+      : '오행을 보려면 양력 생일을 알려 주세요.',
+    {
+      fields: `<label>생년월일<input name="date" inputmode="numeric" maxlength="12" placeholder="예: 19980314"></label>
+      <label>태어난 시간 · 모르면 비워 두세요<input name="time" type="time"></label>
+      <fieldset class="birthGender">
+        <legend>나의 성별 · 선택</legend>
+        <div>
+          <label><input type="radio" name="gender" value="여성"><span>여성</span></label>
+          <label><input type="radio" name="gender" value="남성"><span>남성</span></label>
+          <label><input type="radio" name="gender" value="" checked><span>나중에</span></label>
+        </div>
+      </fieldset>
+      <small>성별은 인연을 찾을 때만 써요. 오행은 기기에서 계산하고 지난 풀이와 무료 횟수는 이 브라우저에 저장해요.</small>`,
+      prepare(form) {
+        if (current) {
+          form.elements.date.value = isoDate(current.birth)
+          form.elements.time.value = current.time
+          form.elements.gender.value = current.gender
+        }
+      },
+      submit: '내 오행 보기',
+      read(form) {
+        const birth = readDate(form.elements.date.value)
+        return birth
+          ? { value: { birth, time: form.elements.time.value, gender: form.elements.gender.value } }
+          : { error: '실제 생일을 여덟 자리로 적어 주세요.' }
+      },
+    },
+  )
+  const result = reading(birth, time)
+  current = { ...result, birth, time, gender }
+  // Older results lack the source chart. Refresh only an exact match after re-entry.
+  const history = records()
+  if (history.some((r) => r.code.startsWith('basic-0-'))) {
+    const code = await readingCode(current, 'basic', 0)
+    const saved = history.find((r) => r.code === code)
+    if (saved && saved.text !== current.explanation.text) {
+      saved.text = current.explanation.text
+      try {
+        localStorage.setItem(key, JSON.stringify(history))
+      } catch {
+        // Keep the original history intact when storage is unavailable.
+      }
+    }
+  }
+  return current
+}
+
+function interpretation(c, id, i, partner) {
+  const r = (feeling) => reading(c.birth, c.time, partner, feeling)
+  const rhythm = [
+    '새로운 시도를 반기는',
+    '따뜻한 반응에서 힘을 얻는',
+    '일상의 안정감을 아끼는',
+    '분명한 기준을 좋아하는',
+    '조용히 관찰하는',
+  ][Math.floor(c.me.stem / 2)]
+  const today = [
+    '따뜻한 안부를 먼저 건네 봐요.',
+    '답장을 기다리며 내 시간을 보내 보세요.',
+    '가벼운 산책을 함께 제안해 봐요.',
+    '좋아하는 노래를 한 곡 나눠 보세요.',
+    '고마웠던 순간을 구체적으로 전해 봐요.',
+  ]
+  const day = Math.floor((Date.now() + 32400000) / 86400000)
+  const guide = {
+    basic: [c.explanation.text, c.comfort + ' ' + c.keepsake, c.heart + ' ' + r('contact').comfort],
+    love: [
+      c.heart + ' ' + r('wonder').comfort,
+      r('contact').comfort + ' ' + today[(day + c.me.stem) % 5],
+    ],
+    reunion: [
+      r('miss').comfort,
+      '다툴 때 지키고 싶었던 마음부터 떠올려 봐요. ' + r('settle').comfort,
+      '상대가 거절했다면 그 뜻을 존중해 주세요. ' + r('contact').comfort,
+    ],
+    crush: [
+      r('wonder').comfort,
+      '공통 관심사로 가볍게 말을 걸어 봐요. ' + r('contact').comfort,
+      '답을 재촉하지 말고 내 마음만 짧게 전해 봐요. ' + c.keepsake,
+    ],
+    pair: [partner ? r('unsure').pair : ''],
+    money: ['지출 전에 정말 필요한 것인지 하루만 기다려 보세요.'],
+    work: ['가장 집중했던 순간의 장소와 사람을 적어 보고 그 환경을 다시 만들어 봐요.'],
+    school: ['짧은 집중과 휴식을 번갈아 보고 더 편한 주기를 기록해 봐요.'],
+  }
+  return (
+    (['money', 'work', 'school'].includes(id) ? rhythm + ' 당신에게 드리는 제안이에요. ' : '') +
+    guide[id][i]
+  )
+}
+async function display(talk, item, save = false, choices) {
+  let saved = true
+  const line = item.title + '\n' + item.subject + '\n' + item.text
+  const onReveal = () => {
+    if (!save) return
+    try {
+      const history = records()
+      if (!history.some((r) => r.code === item.code))
+        localStorage.setItem(key, JSON.stringify([...history, item]))
+    } catch {
+      saved = false
+    }
+  }
+  const choice = await (choices ? talk.choose(line, choices, onReveal) : talk.say(line, onReveal))
+  if (!saved) await talk.say('기기 저장 공간을 확인해 주세요. 이번 결과를 저장하지 못했어요.')
+  return choice
+}
+async function readingCode(c, id, index, partner) {
+  const raw = [isoDate(c.birth), c.time, partner ? isoDate(partner) : ''].join('|')
+  return (
+    id +
+    '-' +
+    index +
+    '-' +
+    Array.from(
+      new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))),
+    ).join('.')
+  )
+}
+async function openReading(talk, id, index, partner) {
+  const c = await chart(talk)
+  const code = await readingCode(c, id, index, partner)
+  const history = records()
+  const old = history.find((r) => r.code === code)
+  if (old) {
+    await display(talk, old)
+    return true
+  }
+  const title = topics[id][0] + ' · ' + topics[id][index + 1]
+  if (rate(id, history).includes('유료')) {
+    if (!localTest()) {
+      await talk.say(
+        '새 풀이는 유료예요. 아직 결제를 준비 중이에요. 지난 결과는 무료로 다시 볼 수 있어요.',
+      )
+      return false
+    }
+    const pay = await talk.choose(title + '\n가격 미정 · 결제 테스트예요. 실제 청구는 없어요.', [
+      ['paid', '모의 결제하고 보기'],
+      ['fail', '결제 실패 테스트'],
+      [null, '취소', true],
+    ])
+    if (pay === 'fail') await talk.say('결제에 실패했어요. 횟수와 기록은 그대로예요.')
+    if (pay !== 'paid') return false
+  }
+  const subject = c.me.title + (partner ? ' × ' + reading(partner).me.title : '')
+  await display(
+    talk,
+    { code, id, title, subject, text: interpretation(c, id, index, partner) },
+    id !== 'love',
+  )
+  return true
+}
+const afterReading = [
+  [false, '대청 바로 입장'],
+  [true, '내 오행과 어울리는 인연 찾기', true],
+]
+
+function matchHint(c) {
+  // Highlight one low element. Matching checks all five proportions.
+  const index = c.counts.indexOf(Math.min(...c.counts))
+  const element = ['나무(木)', '불(火)', '흙(土)', '금(金)', '물(水)'][index]
+  return '부족한 ' + element + ' 기운을 채워 줄 인연을 취향까지 살펴 찾아드려요.'
+}
+
+function matchSteps(stage) {
+  return (
+    '<div class="matchSteps" aria-label="인연 찾기 순서">' +
+    ['오행 확인', '사주 풀이', '인연 등록']
+      .map(
+        (label, i) =>
+          '<span class="' +
+          (i < stage ? 'done' : i === stage ? 'now' : '') +
+          '">' +
+          (i < stage ? '✓ ' : i + 1 + ' ') +
+          label +
+          '</span>',
+      )
+      .join('<b aria-hidden="true">›</b>') +
+    '</div>'
+  )
+}
+
+function elementCard(c) {
+  return (
+    '<figure class="omenCard elementCard">' +
+    picture(c.me) +
+    '<figcaption><strong>' +
+    c.me.title +
+    '</strong><small>일간 ' +
+    c.explanation.dayName +
+    ' · ' +
+    c.explanation.seasonName +
+    '</small><small>' +
+    c.counts.map((n, i) => '목화토금수'[i] + ' ' + n).join('　') +
+    '</small></figcaption></figure>'
+  )
+}
+
+async function preview(talk, c) {
+  talk.card(elementCard(c) + matchSteps(1))
+  const match = await talk.choose(
+    '무료 사주 요약 · ' + c.me.title + '\n' + c.explanation.text,
+    afterReading,
+  )
+  talk.card()
+  return match
+}
+
+export async function elements(talk, name, reset = false) {
+  const c = await chart(talk, reset)
+  talk.card(elementCard(c) + matchSteps(1))
+  const code = await readingCode(c, 'basic', 0)
+  const basic = records().find((r) => r.code === code)
+  const free = rate('basic', records()).includes('무료')
+  const label = basic
+    ? '지난 종합 사주 다시 보기 · 무료'
+    : free
+      ? '상세 사주 지금 보기 · 첫 1회 무료'
+      : '무료 사주 요약 보기'
+  const read = await talk.choose(
+    name +
+      '님, 전체 오행에서는 ' +
+      c.explanation.distribution +
+      ' ' +
+      matchHint(c) +
+      (free ? ' 사주 무료 1회는 나중에 써도 돼요.' : ''),
+    [
+      [true, label],
+      [false, '오행만 보고 대청 입장', true],
+    ],
+  )
+  talk.card()
+  if (!read) return
+  talk.card(matchSteps(2))
+  let match
+  if (basic) match = await display(talk, basic, false, afterReading)
+  else if (free) {
+    const item = {
+      code,
+      id: 'basic',
+      title: topics.basic[0] + ' · ' + topics.basic[1],
+      subject: c.me.title,
+      text: interpretation(c, 'basic', 0),
+    }
+    match = await display(talk, item, true, afterReading)
+  } else match = await preview(talk, c)
+  talk.card()
+  if (match) await future(talk, name, () => chart(talk))
+}
+
+async function library(talk, name) {
+  for (;;) {
+    const history = records()
+    const id = await talk.choose('손목키 · 재미로 보는 사주예요. 지난 결과는 언제든 무료예요.', [
+      ['elements', '오행 · 사주 유형  /  항상 무료'],
+      ...Object.entries(topics).map(([id, [title]]) => [id, title + '  /  ' + rate(id, history)]),
+      ['past', '지난 풀이 보관함 · ' + history.length + '건'],
+      ...(current ? [['reset', '생일 다시 입력']] : []),
+      [null, '대청으로', true],
+    ])
+    if (!id) return
+    if (id === 'elements' || id === 'reset') return elements(talk, name, id === 'reset')
+    const previous = history.filter((v) => id === 'past' || v.id === id)
+    const options = previous.map((v, i) => [
+      v,
+      i + 1 + '. ' + v.title + ' · ' + v.subject + ' / 다시 보기 무료',
+    ])
+    if (id !== 'past')
+      for (const [i, title] of topics[id].slice(1).entries()) {
+        const code = current && id !== 'pair' ? await readingCode(current, id, i) : null
+        if (
+          id !== 'pair' &&
+          previous.some((r) => (code ? r.code === code : r.title === topics[id][0] + ' · ' + title))
+        )
+          continue
+        options.push([i, (id === 'pair' ? '상대 생일 입력' : title) + ' · ' + rate(id, history)])
+      }
+    const pick = await talk.choose(
+      id === 'past'
+        ? '이 기기에 저장한 지난 풀이예요.'
+        : topics[id][0] +
+            ' · ' +
+            (id === 'pair'
+              ? '같은 두 사람의 결과는 무료예요.'
+              : id === 'love'
+                ? '언제든 무료예요.'
+                : '기존 결과는 무료, 새 풀이만 횟수를 사용해요.'),
+      [...options, [null, '목록으로', true]],
+    )
+    if (pick === null) continue
+    if (typeof pick === 'object') {
+      await display(talk, pick)
+      continue
+    }
+    await chart(talk)
+    const partner =
+      id === 'pair'
+        ? await talk.ask('상대방의 양력 생일을 알려 주세요.', {
+            fields:
+              '<label>상대 생년월일<input name="date" inputmode="numeric" placeholder="19980314"></label>',
+            read(form) {
+              const value = readDate(form.elements.date.value)
+              return value ? { value } : { error: '생일을 확인해 주세요.' }
+            },
+          })
+        : undefined
+    await openReading(talk, id, pick, partner)
+  }
+}
+export async function wristService(panel, show, name, match) {
+  show(match ? '미래의 X' : '나의 사주', '<div id="deskTalk"></div>')
+  const talk = conversation(panel.querySelector('#deskTalk'))
+  panel.addEventListener('close', talk.leave, { once: true })
+  try {
+    if (match)
+      await future(
+        talk,
+        name,
+        () => chart(talk, false, true),
+        (c) => preview(talk, c),
+      )
+    else await library(talk, name)
+    panel.close()
+  } catch (e) {
+    if (!(e instanceof Left)) {
+      console.error(e)
+      panel.close()
+    }
+  }
+}
