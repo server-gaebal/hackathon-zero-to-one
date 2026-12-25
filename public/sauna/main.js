@@ -85,7 +85,13 @@ let shirt = Number(localStorage.shirt) || 0,
 if (!sets[shirt]) shirt = 0
 if (!towels[towel]) towel = 0
 let viewer
-const me = avatar(scene, shirt, towel),
+let look = localStorage.avatarLook === '1' ? 1 : 0
+function changeLook(next) {
+  look = next === 1 ? 1 : 0
+  localStorage.avatarLook = String(look)
+  me.setLook(look)
+}
+const me = avatar(scene, shirt, towel, look),
   pos = me.position
 let area,
   id = -1,
@@ -681,6 +687,7 @@ function fitting(store) {
   show(store ? '온기 상점' : '갈아입기', '')
   viewer ??= studio(renderer)
   viewer.model.dress(shirt, towel)
+  viewer.model.setLook(look)
   viewer.model.accessorize(...rest.equipped)
   return fittingPanel(panel, viewer, store, dress, openShop)
 }
@@ -690,7 +697,7 @@ function openShop(room = id, kind = 0) {
 }
 function dress() {
   const body = fitting(false)
-  controls(body, viewer, shirt, towel, wear, rest, openShop)
+  controls(body, viewer, shirt, towel, wear, rest, openShop, changeLook)
 }
 function end() {
   show(
@@ -974,6 +981,7 @@ function connect() {
     o.data = a
     o.last = performance.now()
     o.dress(a[4], a[5])
+    o.setLook(a[10] ?? a[4] % 2)
     o.accessorize(a[8], a[9])
   }
 }
@@ -1147,7 +1155,7 @@ function frame(now) {
       JSON.stringify(
         solo
           ? [-2, 0, 0, 0, 0, 0, 0, 0]
-          : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped],
+          : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped, look],
       ),
     )
     lastSend = now
