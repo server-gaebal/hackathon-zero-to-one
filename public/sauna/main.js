@@ -32,7 +32,7 @@ import * as T from '/sauna/three.js'
 import { build, rooms } from './rooms.js'
 import { sets, towels } from './costumes.js'
 import { studio, controls, fittingPanel } from './closet.js'
-import { avatar, group, dispose, cyl, ball, box } from './art.js'
+import { avatar, group, dispose, cyl, ball, box, mesh, draw } from './art.js'
 const $ = (id) => document.getElementById(id),
   world = $('world'),
   panel = $('panel'),
@@ -308,6 +308,91 @@ function sitBath() {
   standingPitch = pitch = 0.18
   sit = true
 }
+// Decorative, room-specific Celsius reading (frequency / 10), not a heat simulation.
+function addRoomThermometer(area, roomId) {
+  const hz = rooms[roomId]?.[1]
+  if (!Number.isFinite(hz)) return
+  const temp = hz / 10
+  // The reunion room has a separate terrace; its lobby door is on z=5.
+  const back = roomId === 0 ? 5 : area.d
+  const gauge = group(area.root, -1.65, 2.02, back - 0.052, Math.PI)
+  const mineral = draw(256, 256, (c, w, h) => {
+    c.fillStyle = '#b2aaa0'
+    c.fillRect(0, 0, w, h)
+    let seed = 1781
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 8500; i++) {
+      c.fillStyle = i % 2 ? '#5b514c34' : '#fff6e65e'
+      c.fillRect(rand() * w, rand() * h, 0.5 + rand() * 1.8, 0.5 + rand() * 1.8)
+    }
+  })
+  // Asymmetric rounded mineral-stone droplet, like a real sauna thermometer.
+  const shape = new T.Shape()
+  shape.moveTo(0.18, 0.62)
+  shape.bezierCurveTo(0.225, 0.34, 0.40, 0.21, 0.40, -0.035)
+  shape.bezierCurveTo(0.40, -0.27, 0.24, -0.405, 0, -0.405)
+  shape.bezierCurveTo(-0.26, -0.405, -0.41, -0.25, -0.41, -0.025)
+  shape.bezierCurveTo(-0.41, 0.245, -0.10, 0.51, 0.18, 0.62)
+  shape.closePath()
+  const casing = new T.ExtrudeGeometry(shape, {
+    depth: 0.063,
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.019,
+    bevelSegments: 4,
+    curveSegments: 32,
+  })
+  const pos = casing.attributes.position, uv = casing.attributes.uv
+  for (let j = 0; j < uv.count; j++)
+    uv.setXY(j, (pos.getX(j) + 0.45) / 0.9, (pos.getY(j) + 0.46) / 1.13)
+  const stone = new T.MeshStandardMaterial({ map: mineral, bumpMap: mineral, bumpScale: 0.004, roughness: 0.88 })
+  mesh(gauge, casing, stone, 0, 0, 0)
+  const dial = draw(512, 512, (c, w, h) => {
+    const center = 256
+    const face = c.createRadialGradient(188, 135, 24, center, center, 300)
+    face.addColorStop(0, '#fff1d9')
+    face.addColorStop(0.82, '#eadbc2')
+    face.addColorStop(1, '#d2bda0')
+    c.fillStyle = face
+    c.fillRect(0, 0, w, h)
+    const angle = (value) => Math.PI * (0.75 + 1.5 * value / 100)
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.lineCap = 'round'
+    c.strokeStyle = '#51463c'
+    c.fillStyle = '#382e28'
+    c.font = '600 39px sans-serif'
+    for (let value = 0; value <= 100; value += 5) {
+      const a = angle(value), major = value % 20 === 0
+      const inner = major ? 191 : value % 10 === 0 ? 202 : 211
+      c.lineWidth = major ? 6 : 3
+      c.beginPath()
+      c.moveTo(center + Math.cos(a) * inner, center + Math.sin(a) * inner)
+      c.lineTo(center + Math.cos(a) * 227, center + Math.sin(a) * 227)
+      c.stroke()
+      if (major) c.fillText(String(value), center + Math.cos(a) * 165, center + Math.sin(a) * 165)
+    }
+    c.font = '600 55px sans-serif'
+    c.fillText(temp.toFixed(1) + '°C', center, 416)
+    // The needle shares the exact same scale as the printed tick marks.
+    const a = angle(temp)
+    const dx = Math.cos(a), dy = Math.sin(a)
+    c.fillStyle = '#8b2935'
+    c.beginPath()
+    c.moveTo(center + 188 * dx, center + 188 * dy)
+    c.lineTo(center - 19 * dx + 11 * dy, center - 19 * dy - 11 * dx)
+    c.lineTo(center - 19 * dx - 11 * dy, center - 19 * dy + 11 * dx)
+    c.closePath()
+    c.fill()
+  })
+  const porcelain = new T.MeshStandardMaterial({ map: dial, roughness: 0.8, emissive: 0xffffff, emissiveMap: dial, emissiveIntensity: 0.12 })
+  cyl(gauge, 0, 0, 0.081, 0.327, 0.027, 0x67584a).rotateX(Math.PI / 2)
+  mesh(gauge, new T.CircleGeometry(0.312, 64), porcelain, 0, 0, 0.098)
+  mesh(gauge, new T.TorusGeometry(0.316, 0.012, 8, 64), stone, 0, 0, 0.098)
+  const brass = new T.MeshStandardMaterial({ color: 0xbf9565, metalness: 0.35, roughness: 0.42 })
+  ball(gauge, 0, 0, 0.112, 0.028, 0.028, 0.017, brass)
+}
+
 function go(n, returning = false) {
   if (id === 10 && n !== 10) {
     if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'bath', op: 'leave' }))
@@ -349,6 +434,7 @@ function go(n, returning = false) {
           : n === 1
             ? crush(scene, solo)
             : build(scene, n, solo)
+  if (rooms[n]) addRoomThermometer(area, n)
   heat = rooms[n] ? heatCycle() : null
   guests = []
   if (heat)
