@@ -167,6 +167,88 @@ it('does not let someone push the right person out and take their place', async 
   for (const one of [a, impostor]) expect((await one.mark()).state).toBe('comparing')
 })
 
+// Ends the connection of someone in the way named, like the screen does.
+async function end(who: Person, how: string) {
+  const { room } = await who.room()
+  if (how === 'delete') await who.mark('delete', (await who.mark()).id)
+  else await who.room(how, room)
+}
+
+it.each(['reject', 'leave', 'delete'])('never connects two people again after one of them ended it: %s', async how => {
+  const [a, wrong] = await people(2)
+  await a.register(mine())
+  await wrong.register(theirs())
+  if (how === 'leave') for (const one of [a, wrong]) await one.room('accept', (await one.room()).room)
+  await end(a, how)
+  await a.register(mine())
+  expect((await wrong.register(theirs())).state).toBe('comparing')
+  await rematch()
+  for (const one of [a, wrong]) expect((await one.mark()).state).toBe('comparing')
+})
+
+it('meets the right person even when the wrong one registers again first', async () => {
+  const [a, wrong, right] = await people(3)
+  await a.register(mine())
+  await wrong.register(theirs())
+  await end(a, 'reject')
+  await wrong.register(theirs())
+  await right.register(theirs())
+  expect((await a.register(mine())).state).toBe('matched')
+  expect((await right.mark()).state).toBe('matched')
+  expect((await wrong.mark()).state).toBe('comparing')
+  // The wrong one coming back once more does not undo it.
+  await wrong.mark('delete', (await wrong.mark()).id)
+  await wrong.register(theirs())
+  const { room } = await a.room()
+  await a.room('accept', room)
+  expect((await right.room('accept', room)).state).toBe('connected')
+})
+
+it('does not let a third person take the place of someone who said no', async () => {
+  const [a, b, impostor] = await people(3)
+  await a.register(mine())
+  await b.register(theirs())
+  await end(b, 'reject')
+  await impostor.register(theirs())
+  expect((await a.register(mine())).state).toBe('comparing')
+  await rematch()
+  for (const one of [a, impostor]) expect((await one.mark()).state).toBe('comparing')
+})
+
+it('looks for someone else after the one who left is blocked as the wrong person', async () => {
+  const [a, wrong, right] = await people(3)
+  const kept = await a.register(mine())
+  await wrong.register(theirs())
+  await end(wrong, 'reject')
+  await right.register(theirs())
+  expect(await a.room('report', kept.id, 'wrong_match')).toEqual({ state: 'unavailable', blocked: true })
+  expect((await a.register(mine())).state).toBe('matched')
+  expect((await right.mark()).state).toBe('matched')
+})
+
+it('forgets who ended a connection with the season or with either account', async () => {
+  const kept = () => t.admin('select * from xauna_private.parted')
+  for (const gone of [0, 1]) {
+    const pair = await people(2)
+    await pair[0].register(mine())
+    await pair[1].register(theirs())
+    await end(pair[0], 'reject')
+    expect(await kept()).toMatchObject([{ owner_id: pair[0].id, other_id: pair[1].id }])
+    await pair[gone].call('delete_my_account($1::uuid)', [pair[gone].id])
+    expect(await kept()).toEqual([])
+    await pair[1 - gone].call('delete_my_account($1::uuid)', [pair[1 - gone].id])
+  }
+  const [a, b] = await people(2)
+  await a.register(mine())
+  await b.register(theirs())
+  await end(a, 'delete')
+  await t.admin('select xauna_private.purge()')
+  expect(await kept()).toHaveLength(1)
+  await t.admin("update xauna_private.parted set expires_at = now() - interval '1 second'")
+  await t.admin('select xauna_private.purge()')
+  expect(await kept()).toEqual([])
+})
+
 it('does not tell outsiders that a connection ended', async () => {
   const [a, b, c, d] = await people(4)
   await a.register(mine())
