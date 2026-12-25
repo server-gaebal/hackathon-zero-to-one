@@ -4,7 +4,8 @@ export function eggGame(panel, show, sound) {
     '맥반석 계란까기',
     `
  <div class="eggGame">
- <div class="scoreLine"><span>성공 <b id="taps">0 / 3</b></span><span>점수 <b id="score">0</b></span><span>최고 <b id="best"></b></span></div>
+ <section id="eggPlay">
+ <div class="scoreLine"><span>성공 <b id="taps">0 / 3</b></span><span>점수 <b id="score">0</b></span><span>최고 <b id="best"></b></span><span>시간 <b id="eggTime">0.00초</b></span></div>
  <button class="eggScene" aria-label="계란 톡 치기">
  <svg viewBox="0 0 360 214" aria-hidden="true">
  <defs>
@@ -35,24 +36,55 @@ export function eggGame(panel, show, sound) {
  </button>
  <div id="eggHint" role="status"></div>
  <div class="meter"><div class="targetBand"></div><i></i></div>
- <button class="primary" id="knock">톡 치기</button>
+ <button class="primary" id="knock">시작하기</button>
+ <p id="eggSaveStatus" class="eggSaveStatus" role="status"></p>
+ <button id="eggRetry" class="eggRankLink" hidden>기록 저장 재시도</button>
+ <button id="eggRankOpen" class="eggRankLink">🏆 랭킹 게시판</button>
+ </section>
+ <section id="eggRank" hidden>
+ <div class="eggRankHead"><h3>완깐 랭킹 TOP 20</h3><span>내 최고 기록</span></div>
+ <p class="eggRankRule">점수 높은 순 · 동점이면 시간이 빠른 순</p>
+ <p id="eggRankMine" class="eggMine" role="status"></p>
+ <p id="eggRankStatus" class="eggRankStatus" role="status"></p>
+ <table class="eggRankTable" aria-label="계란까기 랭킹">
+ <thead><tr><th scope="col">순위</th><th scope="col">참가자</th><th scope="col">점수</th><th scope="col">완깐 시간</th></tr></thead>
+ <tbody></tbody>
+ </table>
+ <div class="eggRankActions"><button id="eggRankBack">게임으로</button><button id="eggRankRefresh">새로고침</button></div>
+ </section>
  </div>`,
   )
   const q = (s) => panel.querySelector(s),
     scene = q('.eggScene'),
     meter = q('.meter'),
     marker = q('.meter i'),
-    hit = q('#knock')
-  let count,
-    score,
-    attempts,
-    position,
-    started,
-    frame,
-    locked,
-    best = Number(localStorage.getItem('xauna.eggBest')) || 0
+    hit = q('#knock'),
+    board = q('#eggRank'),
+    play = q('#eggPlay'),
+    rankButton = q('#eggRankOpen'),
+    retry = q('#eggRetry'),
+    saveStatus = q('#eggSaveStatus'),
+    boardStatus = q('#eggRankStatus'),
+    mine = q('#eggRankMine'),
+    table = q('.eggRankTable tbody')
+  let count = 0, score = 0, attempts = 0, position = 0, started = 0,
+    roundStart = 0, elapsed = 0, frame = 0, locked = 0, running = false,
+    result = null, rankRequest = 0, best = Number(localStorage.getItem('xauna.eggBest')) || 0
   const widths = [0.38, 0.31, 0.25],
     centres = [0.5, 0.67, 0.36]
+  const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
+  let player = localStorage.getItem('xauna.eggPlayer')
+  if (!player || !validId.test(player)) {
+    player = crypto.randomUUID()
+    localStorage.setItem('xauna.eggPlayer', player)
+  }
+  const formatTime = (ms) => (ms / 1000).toFixed(2) + '초'
+  const active = () => panel.open && scene.isConnected
+
+  function refreshTime(now) {
+    elapsed = Math.max(0, Math.round(now - roundStart))
+    q('#eggTime').textContent = formatTime(elapsed)
+  }
   function advance() {
     q('#taps').textContent = count + ' / 3'
     q('#score').textContent = score
@@ -64,32 +96,113 @@ export function eggGame(panel, show, sound) {
     meter.hidden = count === 3
     if (count < 3) {
       started = performance.now()
+      position = 0
+      marker.style.left = '0%'
       q('.targetBand').style.cssText =
-        'left:' +
-        (centres[count] - widths[count] / 2) * 100 +
-        '%;width:' +
-        widths[count] * 100 +
-        '%'
-      move()
+        'left:' + (centres[count] - widths[count] / 2) * 100 + '%;width:' + widths[count] * 100 + '%'
+      if (running) move()
     }
   }
   function move() {
-    if (!panel.open || !scene.isConnected) return
-    const phase = ((performance.now() - started) / (1300 - count * 145)) % 2
+    if (!active() || !running) return
+    const now = performance.now()
+    const phase = ((now - started) / (1300 - count * 145)) % 2
     position = 1 - Math.abs(phase - 1)
     marker.style.left = position * 100 + '%'
+    refreshTime(now)
     frame = requestAnimationFrame(move)
   }
   function start() {
-    count = score = attempts = locked = 0
+    cancelAnimationFrame(frame)
+    count = score = attempts = position = elapsed = locked = 0
+    result = null
+    retry.hidden = true
+    retry.disabled = false
+    saveStatus.textContent = ''
+    roundStart = performance.now()
+    running = true
+    rankButton.disabled = true
+    q('#eggTime').textContent = '0.00초'
     hit.textContent = '톡 치기'
     q('#eggHint').textContent = '눈금이 초록 칸에 오면 톡! 세 번 맞혀요.'
     advance()
   }
+
+  async function request(record) {
+    const headers = { 'x-player': player }
+    if (record) {
+      headers['x-score'] = String(record.score)
+      headers['x-elapsed'] = String(record.elapsed)
+    }
+    const response = await fetch('/api/scores?game=egg', {
+      method: record ? 'POST' : 'GET', headers, cache: 'no-store',
+    })
+    if (!response.ok) throw new Error('Ranking unavailable')
+    return response.json()
+  }
+  function renderBoard(data) {
+    table.replaceChildren()
+    if (!Array.isArray(data.rows)) throw new Error('Invalid ranking')
+    const own = data.mine
+    mine.textContent = own
+      ? '내 순위 ' + own.rank + '위 · ' + own.score + '점 · ' + formatTime(own.elapsed)
+      : '아직 랭킹 기록이 없어요.'
+    boardStatus.textContent = data.rows.length ? '' : '첫 번째 완깐 주인공이 되어 보세요!'
+    data.rows.forEach((row) => {
+      const tr = document.createElement('tr')
+      if (row.mine) tr.className = 'eggRankMe'
+      const rank = row.rank === 1 ? '🥇 1' : row.rank === 2 ? '🥈 2' : row.rank === 3 ? '🥉 3' : String(row.rank)
+      for (const value of [rank, row.mine ? row.name + ' (나)' : row.name, row.score + '점', formatTime(row.elapsed)]) {
+        const td = document.createElement('td')
+        td.textContent = value
+        tr.append(td)
+      }
+      table.append(tr)
+    })
+  }
+  async function loadBoard() {
+    const token = ++rankRequest
+    boardStatus.textContent = '랭킹을 불러오는 중…'
+    mine.textContent = ''
+    table.replaceChildren()
+    try {
+      const data = await request()
+      if (token === rankRequest && active() && !board.hidden) renderBoard(data)
+    } catch {
+      if (token === rankRequest && active() && !board.hidden)
+        boardStatus.textContent = '랭킹을 불러오지 못했어요. 새로고침해 주세요.'
+    }
+  }
+  async function save(record) {
+    if (!record || record.saving || record.saved) return
+    record.saving = true
+    retry.hidden = true
+    saveStatus.textContent = '랭킹 기록 저장 중…'
+    try {
+      const data = await request(record)
+      record.saved = true
+      if (!active() || result !== record) return
+      saveStatus.textContent = data.mine
+        ? '내 최고 기록 · ' + data.mine.rank + '위 · ' + data.mine.score + '점 · ' + formatTime(data.mine.elapsed)
+        : '기록 완료 · 상위 1,000위 밖이에요.'
+      if (!board.hidden) {
+        ++rankRequest
+        renderBoard(data)
+      }
+    } catch {
+      if (!active() || result !== record) return
+      saveStatus.textContent = '랭킹 저장 실패 · 다시 시도해 주세요.'
+      retry.hidden = false
+    } finally {
+      record.saving = false
+    }
+  }
+
   function knock() {
+    if (!board.hidden) return
     const now = performance.now()
     if (now < locked) return
-    if (count === 3) return start()
+    if (!running) return start()
     locked = now + 225
     attempts++
     const error = Math.abs(position - centres[count]) / (widths[count] / 2)
@@ -97,16 +210,8 @@ export function eggGame(panel, show, sound) {
     const egg = q('#snack')
     egg.animate(
       success
-        ? [
-            { transform: 'translateY(-9px)' },
-            { transform: 'translateY(3px)' },
-            { transform: 'none' },
-          ]
-        : [
-            { transform: 'translateX(-5px)' },
-            { transform: 'translateX(5px)' },
-            { transform: 'none' },
-          ],
+        ? [{ transform: 'translateY(-9px)' }, { transform: 'translateY(3px)' }, { transform: 'none' }]
+        : [{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }],
       { duration: 220 },
     )
     sound(success ? count + 1 : 0)
@@ -119,31 +224,53 @@ export function eggGame(panel, show, sound) {
     score += points
     count++
     if (count === 3) {
+      refreshTime(now)
+      running = false
+      rankButton.disabled = false
       best = Math.max(best, score)
       localStorage.setItem('xauna.eggBest', String(best))
-      q('#eggHint').textContent =
-        (score === 300 ? '완벽하게 깠어요! ' : '껍질 쏙! ') + attempts + '번 만에 ' + score + '점'
+      q('#eggHint').textContent = (score === 300 ? '완벽하게 깠어요! ' : '껍질 쏙! ') +
+        score + '점 · ' + formatTime(elapsed) + ' · ' + attempts + '번'
       hit.textContent = '한 판 더'
-    } else
-      q('#eggHint').textContent =
-        (points === 100 ? '정중앙! ' : '톡! ') + '+' + points + '점　한 번 더!'
+      result = { score, elapsed, saving: false, saved: false }
+      if (elapsed <= 3600000) void save(result)
+      else saveStatus.textContent = '60분 이내 완깐 기록만 랭킹에 등록돼요.'
+    } else {
+      q('#eggHint').textContent = (points === 100 ? '정중앙! ' : '톡! ') + '+' + points + '점　한 번 더!'
+    }
     advance()
   }
+
   function key(e) {
-    if (e.code !== 'Space' || !panel.open || !scene.isConnected) return
+    if (e.code !== 'Space' || !active() || !board.hidden || e.target === rankButton || e.target === retry ||
+      e.target === q('.close')) return
     e.preventDefault()
     if (!e.repeat) knock()
   }
+  rankButton.onclick = () => {
+    if (running) return
+    play.hidden = true
+    board.hidden = false
+    void loadBoard()
+    q('#eggRankBack').focus({ preventScroll: true })
+  }
+  q('#eggRankBack').onclick = () => {
+    board.hidden = true
+    play.hidden = false
+    ++rankRequest
+    hit.focus({ preventScroll: true })
+  }
+  q('#eggRankRefresh').onclick = () => void loadBoard()
+  retry.onclick = () => void save(result)
   scene.onclick = hit.onclick = knock
   panel.addEventListener('keydown', key)
-  panel.addEventListener(
-    'close',
-    () => {
-      cancelAnimationFrame(frame)
-      panel.removeEventListener('keydown', key)
-    },
-    { once: true },
-  )
-  start()
+  panel.addEventListener('close', () => {
+    cancelAnimationFrame(frame)
+    running = false
+    ++rankRequest
+    panel.removeEventListener('keydown', key)
+  }, { once: true })
+  q('#eggHint').textContent = '준비되면 시작하기! 초록 칸을 세 번 맞혀요.'
+  advance()
   hit.focus({ preventScroll: true })
 }
