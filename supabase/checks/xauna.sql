@@ -3,7 +3,8 @@
 with
 roles(role) as (values ('anon'), ('authenticated'), ('service_role')),
 expected_tables(name) as (values ('settings'), ('match_key'), ('marks'), ('ended'), ('rooms'), ('messages'),
-  ('blocks'), ('reports'), ('orders'), ('alerts'), ('action_limits'), ('postcards'), ('postcard_flags'), ('postcard_server')),
+  ('blocks'), ('reports'), ('orders'), ('alerts'), ('action_limits'), ('postcards'), ('postcard_flags'), ('postcard_server'),
+  ('parted')),
 tables as (
   select c.oid, c.relname::text as name, c.relrowsecurity as rls
   from pg_class c where c.relnamespace = 'xauna_private'::regnamespace and c.relkind = 'r'
@@ -38,7 +39,7 @@ grant_differences as (
     from (select * from actual_grants except select * from expected_grants) extra)
 ),
 results(position, item, problems, detail) as (
-  select 1, '테이블 14개', (select string_agg(name, ', ') from (
+  select 1, '테이블 15개', (select string_agg(name, ', ') from (
     (select name from expected_tables except select name from tables)
     union all (select name from tables except select name from expected_tables)) d), null
   union all

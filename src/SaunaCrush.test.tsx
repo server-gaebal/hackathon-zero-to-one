@@ -59,7 +59,9 @@ it('reports whether registering is open and a feeling is already kept', async ()
   answer('xauna_config', { registration_open: true, expires_at: '2027-01-10T00:00:00Z' })
   answer('xauna_mark', mark('comparing'))
   const { crushStatus } = await import('./SaunaCrush')
-  expect(await crushStatus()).toEqual({ open: true, until: '2027-01-10T00:00:00Z', signedIn: true, owner: 'me', kept: true })
+  expect(await crushStatus()).toEqual({ open: true, until: '2027-01-10T00:00:00Z', signedIn: true, owner: 'me', kept: true, ended: false })
+  answer('xauna_mark', mark('ended'))
+  expect(await crushStatus()).toMatchObject({ kept: false, ended: true })
 })
 
 it('replaces a finished feeling but never one that is still kept', async () => {
@@ -146,6 +148,25 @@ it('still offers blocking in a box opened after the chat ended', async () => {
   await click('신고 없이 차단하기')
   expect(rpc).toHaveBeenCalledWith('xauna_room', { action: 'block', expected: id, content: null })
   expect(screen.queryByRole('button', { name: '차단·신고' })).toBeNull()
+})
+
+it('says that ending keeps the two apart, and what to do when it was the wrong person', async () => {
+  answer('xauna_mark', mark('matched'), mark('ended'))
+  answer('xauna_room', { state: 'candidate', room: 'r', kind: 'crush' }, { state: 'unavailable' }, { state: 'unavailable', blocked: true })
+  await open()
+  await click('맡긴 마음 지우기')
+  screen.getByText(/이번 시즌에는 다시 이어지지 않아요/)
+  await click('그대로 두기')
+  await click('지금은 대화하지 않을래요')
+  screen.getByText(/이번 시즌에는 다시 이어지지 않아요/)
+  await click('연결 끝내기')
+  screen.getByText(/다시 맡기기 전에 차단해 주세요/)
+  await click('맡긴 마음 지우기')
+  expect(screen.queryByText(/이번 시즌에는 다시 이어지지 않아요/)).toBeNull()
+  await click('그대로 두기')
+  await click('차단·신고')
+  await click('신고 없이 차단하기')
+  expect(screen.queryByText(/다시 맡기기 전에 차단해 주세요/)).toBeNull()
 })
 
 it('does not claim a block that the server did not make', async () => {

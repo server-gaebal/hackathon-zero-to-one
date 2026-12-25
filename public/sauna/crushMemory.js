@@ -107,6 +107,10 @@ export async function keepCrush(talk, load = loadMatch, known = {}) {
     return
   }
   await talk.say('그 사람도 같은 곳에서 나를 적어야 이어져요. 그 전에는 그 사람에게 아무것도 알리지 않아요.')
+  // Registering again replaces the ended one, and with it the only way to block that person.
+  if (status.ended) {
+    await talk.say('지난번 상대가 먼저 끝냈고 떠올린 사람도 아니었다면, 마음 보관함에서 먼저 차단해 주세요. 그래야 다른 사람과 이어질 수 있어요.')
+  }
   const until = new Date(status.until).toLocaleDateString('ko', { month: 'long', day: 'numeric' })
   let draft
   let births = known
