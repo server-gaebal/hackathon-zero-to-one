@@ -38,6 +38,6 @@
 
 ## 검증
 
-`npm test`, `npm run lint`, `npm run build` 순으로 실행합니다. 배포 전 로비와 8개 방에서 화면 회전, 문 통과, 앉기와 일어서기를 확인합니다.
+`npm test`, `npm run lint`, `npm run build` 순으로 실행합니다. `npm run test:render`는 실제 브라우저로 접수 화면과 게임 시작, 피팅룸 의상 색을 확인합니다. 처음 한 번 `npx playwright install chromium`으로 브라우저를 받아야 합니다. 배포 전 로비와 8개 방에서 화면 회전, 문 통과, 앉기와 일어서기를 확인합니다.
 
 데이터베이스 권한을 변경하면 `supabase/checks/privacy.sql`로 브라우저 계정의 접근 범위를 검증합니다.

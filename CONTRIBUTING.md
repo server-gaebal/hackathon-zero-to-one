@@ -22,6 +22,6 @@ Supabase 설정을 비워 두면 화면에 **Preview mode**가 표시됩니다. 
 1. 변경한 파일을 커밋하고 `git push -u origin HEAD`로 작업 브랜치를 올리세요.
 2. 원본 저장소의 `main`을 대상으로 풀 리퀘스트(PR)를 여세요.
 3. 관련 이슈와 확인 방법을 적으세요. 병합할 때 이슈를 닫으려면 본문에 `Closes #12`처럼 적으세요.
-4. **PR checks** 결과를 확인하세요. 실패한 검사는 로컬에서 `npm test`, `npm run lint`, `npm run build` 중 해당 명령으로 재현하세요.
+4. **PR checks** 결과를 확인하세요. 실패한 검사는 로컬에서 `npm test`, `npm run lint`, `npm run build` 중 해당 명령으로 재현하세요. **3D render**가 실패하면 `npx playwright install chromium`으로 브라우저를 한 번 받은 뒤 `npm run test:render`로 재현하세요.
 
 PR에서는 미리보기 모드로 빌드합니다. `main`에 병합하면 GitHub Actions가 GitHub Pages에 자동 배포합니다.
