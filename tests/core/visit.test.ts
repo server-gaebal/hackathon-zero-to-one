@@ -417,6 +417,17 @@ it('keeps a crush with one place, both birthdays and both consents', async () =>
   )
 })
 
+it('tells someone whose last connection ended when to block before starting again', async () => {
+  const root = document.body.appendChild(document.createElement('div'))
+  const status = { open: true, kept: false, ended: true, signedIn: true, owner: 'me', until: '2027-01-10' }
+  const done = keepCrush(conversation(root), async () => crushBox({ crushStatus: async () => status }))
+  await next('아무것도 알리지 않아요')
+  await next('마음 보관함에서 먼저 차단해 주세요')
+  await pick('그 사람 생일을 몰라요')
+  await next('알게 되면 다시 찾아와')
+  await done
+})
+
 it('asks nothing about a crush while the box is closed or already used', async () => {
   const root = document.body.appendChild(document.createElement('div'))
   for (const [status, text] of [

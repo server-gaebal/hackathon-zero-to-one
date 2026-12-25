@@ -68,13 +68,15 @@ export async function crushStatus() {
   const [config, owner] = await Promise.all([
     readConfig(), currentGoogleUser(),
   ])
+  const mark = owner ? await readMark(owner) : null
   return {
     // Without an end date the database is older than this page.
     open: config.registration_open && !!config.expires_at,
     until: config.expires_at,
     signedIn: !!owner,
     owner,
-    kept: owner ? isKept(await readMark(owner)) : false,
+    kept: !!mark && isKept(mark),
+    ended: mark?.state === 'ended',
   }
 }
 
@@ -353,6 +355,7 @@ export function Crush({ close }: { close: () => void }) {
         </> : mark?.state === 'ended' || mark?.state === 'matched' ? <>
           <h2>오늘의 마음은 여기까지</h2>
           <p>지금은 이어진 대화가 없어요. 내 마음을 돌보는 시간을 가져도 괜찮아요. {where}</p>
+          {ended && !blocked && <p>상대가 먼저 끝냈고 내가 떠올린 사람도 아니었다면, 다시 맡기기 전에 차단해 주세요. 그래야 다른 사람과 이어질 수 있어요.</p>}
         </> : <>
           <h2>아직 맡긴 마음이 없어요</h2>
           <p>{where}</p>
@@ -362,7 +365,8 @@ export function Crush({ close }: { close: () => void }) {
         {confirm ? <div className="matchConfirm" role="group" aria-label="선택 확인">
           <p>{confirm === 'delete'
             ? '삭제하면 비교를 멈추고 연결된 대화도 지워요. 되돌릴 수 없고, 다시 남기려면 처음부터 적어야 해요.'
-            : '연결이 끝나고 주고받은 말도 지워져요. 되돌릴 수 없어요.'}</p>
+            : '연결이 끝나고 주고받은 말도 지워져요. 되돌릴 수 없어요.'}
+            {talking && ' 이 사람과는 이번 시즌에는 다시 이어지지 않아요.'}</p>
           <button className="main" onClick={() => confirm === 'end'
             ? act(talking?.state === 'connected' ? 'leave' : 'reject') : change('delete')}>
             {confirm === 'delete' ? '마음 지우기' : '연결 끝내기'}</button>
