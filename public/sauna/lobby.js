@@ -404,7 +404,7 @@ function doorVapor(parent, map, index) {
   const vapor = group(parent)
   let seed = 2387 + index * 913, last = null, clock = 0.3
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  const puffs = Array.from({ length: 9 }, () => {
+  const puffs = Array.from({ length: 12 }, () => {
     const sprite = new T.Sprite(new T.SpriteMaterial({
       map, color: 0xfff2df, transparent: true, opacity: 0, depthWrite: false,
     }))
@@ -419,7 +419,7 @@ function doorVapor(parent, map, index) {
     const strength = T.MathUtils.smoothstep(opening, 0.1, 0.75)
     if (strength > 0.01) {
       clock += dt
-      const interval = 0.25 + 0.24 * (1 - strength)
+      const interval = 0.19 + 0.24 * (1 - strength)
       if (clock >= interval) {
         const p = puffs.find((p) => p.age < 0)
         if (p) {
@@ -446,7 +446,7 @@ function doorVapor(parent, map, index) {
         continue
       }
       const fade = T.MathUtils.smoothstep(u, 0, 0.15) * (1 - T.MathUtils.smoothstep(u, 0.34, 1))
-      const size = 0.17 + u * 0.54
+      const size = 0.25 + u * 0.66
       p.sprite.position.set(
         p.x + p.drift * u + 0.08 * u * Math.sin(p.phase + u * pi * 2),
         p.y + u * 0.58,
@@ -454,7 +454,7 @@ function doorVapor(parent, map, index) {
       )
       p.sprite.scale.set(size * 0.95, size * 1.48, 1)
       p.sprite.material.rotation = Math.sin(p.phase + u * 2) * 0.34
-      p.sprite.material.opacity = 0.35 * p.strength * fade
+      p.sprite.material.opacity = 0.62 * p.strength * fade
     }
   }
 }
@@ -473,19 +473,59 @@ function portal(g, x, i, f) {
     plane(d, s * 0.865, 1.56, 0.26, 0.64, 4.72, glow(0xffbf73, 0.25))
   }
   box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, f.ash)
-  box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, f.ebony)
+  box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, f.oak)
   const [name, hz] = rooms[i]
-  const plaque = draw(960, 236, (c, w) => {
+  const plaque = draw(960, 236, (c, w, h) => {
+    let seed = 7129 + i * 7919
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const finish = c.createLinearGradient(0, 0, 0, h)
+    finish.addColorStop(0, '#c4976a')
+    finish.addColorStop(0.09, '#bd875c')
+    finish.addColorStop(0.53, '#d4a678')
+    finish.addColorStop(0.92, '#ba8659')
+    finish.addColorStop(1, '#9d683f')
+    c.fillStyle = finish
+    c.fillRect(0, 0, w, h)
+    for (let j = 0; j < 175; j++) {
+      const y = rand() * h, wave = (rand() - 0.5) * 27
+      c.strokeStyle = rand() < 0.68 ? 'rgba(83,41,21,0.16)' : 'rgba(255,221,176,0.19)'
+      c.lineWidth = 0.6 + rand() * 1.7
+      c.beginPath()
+      c.moveTo(-8, y)
+      c.bezierCurveTo(w * 0.28, y + wave, w * 0.66, y - wave * 0.7, w + 8, y + wave * 0.25)
+      c.stroke()
+    }
+    for (const [x, y] of [[138, 53], [785, 167]]) {
+      for (let j = 1; j <= 5; j++) {
+        c.strokeStyle = 'rgba(90,48,25,0.12)'
+        c.lineWidth = 1.5
+        c.beginPath()
+        c.ellipse(x, y, 18 + j * 14, 2 + j * 2.2, 0.025, 0, pi * 2)
+        c.stroke()
+      }
+    }
+    c.strokeStyle = '#855732'
+    c.lineWidth = 3
+    c.strokeRect(5, 5, w - 10, h - 10)
     c.textAlign = 'center'
-    c.fillStyle = '#fff5dc'
-    c.font = '600 100px Desk,sans-serif'
-    c.fillText(name + ' 싸우나', w / 2, 109, w - 72)
-    c.fillStyle = '#eed099'
-    c.font = '500 72px Desk,sans-serif'
-    c.fillText(hz + ' Hz', w / 2, 205)
-    for (const x of [145, 655]) c.fillRect(x, 178, 160, 3)
+    c.fillStyle = '#382217'
+    c.shadowColor = 'rgba(73,35,15,0.45)'
+    c.shadowOffsetY = 3
+    c.shadowBlur = 2
+    c.font = '700 93px Desk,sans-serif'
+    c.fillText(name + ' 싸우나', w / 2, 109, w - 144)
+    c.font = '600 66px Desk,sans-serif'
+    c.fillText(hz + ' Hz', w / 2, 201)
+    c.shadowBlur = 0
+    c.shadowOffsetY = 0
+    c.fillStyle = '#754c31'
+    for (const x of [137, 673]) c.fillRect(x, 177, 150, 3)
   })
   plane(d, 0, 3.25, 0.357, 1.97, 0.486, imageMat(plaque))
+  for (const s of [-1, 1]) {
+    box(d, s * 0.923, 3.25, 0.369, 0.047, 0.438, 0.024, 0x302722)
+    for (const y of [3.085, 3.415]) ball(d, s * 0.923, y, 0.384, 0.012, 0.012, 0.008, 0xc69a6a)
+  }
   const hinge = group(d, -0.8, 0, 0.316)
   const leaf = group(hinge, 0.8)
   box(leaf, 0, 1.505, 0, 1.6, 2.988, 0.112, f.ebony)
