@@ -7,6 +7,7 @@ import { postcards } from './sauna-cards.js'
 
 import { directory, blobStore, memoryStore, type Store, type Bath } from './sauna-directory.js'
 import { realtime, type Connect, type Scope } from './sauna-relay.js'
+import { population, serveDashboard, type DashboardEnv } from './sauna-dashboard.js'
 import { network } from './sauna-network.js'
 
 const roof = 10
@@ -33,6 +34,7 @@ class Visitor extends WebSocket {
   get scope() {
     return this.bath?.id ?? this.room
   }
+  soloArea?: number
   room = -2
   alias = ''
   ip = ''
@@ -40,14 +42,22 @@ class Visitor extends WebSocket {
 export function attachSauna(
   server: Server | Http2SecureServer,
   options?: { connect: Connect; store: Store },
+  dashboardEnv: DashboardEnv = process.env as DashboardEnv,
 ) {
   const shared = process.env.VERCEL_ENV === 'production' || process.env.XAUNA_SHARED === '1'
   const registry = directory(options?.store ?? (shared ? blobStore : memoryStore()))
+  const guests = () => online().map((p) => ({ id: p.guest, scope: p.scope, a: p.pose }))
   const bridge = network(
     options?.connect ?? (shared ? realtime() : undefined),
-    () => online().map((p) => ({ id: p.guest, scope: p.scope, a: p.pose })),
+    guests,
     presence,
     dispatch,
+    () => {
+      const solo = Array<number>(14).fill(0)
+      for (const p of ws.clients)
+        if (p.readyState === 1 && p.room === -2 && p.soloArea !== undefined) solo[p.soloArea]++
+      return solo
+    },
   )
   function dispatch(scope: Scope | null, packet: Record<string, unknown>, sender?: Visitor) {
     if (packet.type === 'evict') {
@@ -176,11 +186,16 @@ export function attachSauna(
         /* orphaned reservations expire */
       })
   }
-  ws.on('connection', (s) => {
+  ws.on('connection', (s, req) => {
     s.on('error', () => s.terminate())
     let start = Date.now(),
       frames = 0
     bridge.open()
+    if (req.url === '/api/sauna?dashboard') {
+      s.once('close', () => { if (!ws.clients.size) bridge.close() })
+      return serveDashboard(s, dashboardEnv, () => bridge.ready()
+        ? population([...guests(), ...bridge.others()], bridge.solo()) : null)
+    }
     const id = s.guest
     const code = parseInt(id.slice(0, 6), 16)
     s.alias =
@@ -191,6 +206,7 @@ export function attachSauna(
     let recent: number[] = []
     function move(room: number, bath?: Bath) {
       const old = s.scope
+      s.soloArea = undefined
       s.room = room
       s.bath = bath
       s.snackInvite = undefined
@@ -415,13 +431,24 @@ export function attachSauna(
       // Only an explicit admission can change roof membership. Ignore queued pre-join frames.
       if (s.bath ? room !== roof : room === roof) return
       if (room !== s.room) move(room)
-      if (room === -2) return
+      if (room === -2) {
+        // Solo clients send one area code, never position or identity, to the counters.
+        const location = a[1] - 1
+        const next = Number.isInteger(location) && location >= 0 && location <= 13 && location !== roof
+          ? location : undefined
+        if (s.soloArea !== next) {
+          s.soloArea = next
+          bridge.update()
+        }
+        return
+      }
       if (s.snackInvite && !atSnack(s.snackInvite.type, a)) s.snackInvite = undefined
       s.pose = a
       for (const peer of members(s.scope)) if (peer !== s) deliver(peer, { id, a })
     })
     s.on('close', () => {
       leave()
+      if (s.soloArea !== undefined) bridge.update()
       if (!ws.clients.size) bridge.close()
     })
   })

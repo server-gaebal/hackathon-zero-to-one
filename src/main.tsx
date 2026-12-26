@@ -3,6 +3,8 @@ if (query.has('google') || query.has('code') || query.has('alertPayment')) {
   void import('./accountReturn').then(({ handleReturn }) => {
     if (!handleReturn()) location.replace('/')
   })
+} else if (query.has('dashboard')) {
+  void import('./Dashboard')
 } else {
   window.addEventListener('xauna-board', async (event) => {
     const container = document.getElementById('boardRoot')

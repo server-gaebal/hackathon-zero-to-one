@@ -1301,7 +1301,7 @@ function frame(now) {
     ws.send(
       JSON.stringify(
         solo
-          ? [-2, 0, 0, 0, 0, 0, 0, 0]
+          ? [-2, (inLobby ? 13 : id) + 1, 0, 0, 0, 0, 0, 0]
           : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped, look, ...(eggTime && !pair ? [0, eggTime] : drink ? [drink] : [])],
       ),
     )
