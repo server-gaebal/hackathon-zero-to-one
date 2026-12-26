@@ -4,7 +4,7 @@ with
 roles(role) as (values ('anon'), ('authenticated'), ('service_role')),
 expected_tables(name) as (values ('settings'), ('match_key'), ('marks'), ('ended'), ('rooms'), ('messages'),
   ('blocks'), ('reports'), ('orders'), ('alerts'), ('action_limits'), ('postcards'), ('postcard_flags'), ('postcard_server'),
-  ('parted')),
+  ('parted'), ('future_profiles'), ('future_votes'), ('future_lines')),
 tables as (
   select c.oid, c.relname::text as name, c.relrowsecurity as rls
   from pg_class c where c.relnamespace = 'xauna_private'::regnamespace and c.relkind = 'r'
@@ -13,6 +13,7 @@ expected_grants(role, signature) as (values
   ('anon', 'xauna_config()'),
   ('anon', 'xauna_postcards(text,text,text,jsonb)'),
   ('authenticated', 'xauna_config()'),
+  ('authenticated', 'xauna_future_x(text,jsonb)'),
   ('authenticated', 'xauna_register(jsonb,boolean,boolean,text)'),
   ('authenticated', 'xauna_mark(text,uuid)'),
   ('authenticated', 'xauna_room(text,uuid,text)'),
@@ -39,7 +40,7 @@ grant_differences as (
     from (select * from actual_grants except select * from expected_grants) extra)
 ),
 results(position, item, problems, detail) as (
-  select 1, '테이블 15개', (select string_agg(name, ', ') from (
+  select 1, '테이블 18개', (select string_agg(name, ', ') from (
     (select name from expected_tables except select name from tables)
     union all (select name from tables except select name from expected_tables)) d), null
   union all

@@ -45,3 +45,35 @@ it('has words and a picture for every day of a whole cycle', () => {
     expect(picture(me, them)).not.toMatch(/undefined|NaN/)
   }
 })
+
+it('explains a water day stem in autumn even when fire is most frequent', () => {
+  const result = reading(readDate('19801016'), '11:30')
+  expect(result.me.title).toBe('깊은 가을 바다')
+  expect(result.counts).toEqual([0, 3, 2, 2, 1])
+  expect(result.explanation.dayName).toBe('임수(壬水)')
+  expect(result.explanation.text).toContain('바다를 상징하는 임수')
+  expect(result.explanation.text).toContain('화 기운이 3개로 가장 많아요')
+  expect(result.explanation.text).toContain('뜨거운 열정')
+})
+
+it('describes ties without inventing a fourth pillar when time is unknown', () => {
+  const result = reading(readDate('20000101'))
+  expect(result.counts).toEqual([1, 2, 2, 0, 1])
+  expect(result.explanation.distribution).toContain('화·토 기운이 각각 2개')
+  expect(result.explanation.text).not.toContain('가장 많아요')
+})
+
+it('gives each stem and season its own portrait and preserves both portraits in a pair', () => {
+  const portraits = new Set<string>()
+  for (let stem = 0; stem < 10; stem++) {
+    for (let season = 0; season < 4; season++) {
+      const html = picture({ stem, season })
+      expect(html).toContain(stem < 5 ? 'omen-1.webp' : 'omen-2.webp')
+      expect(html).not.toMatch(/undefined|NaN/)
+      portraits.add(html)
+    }
+  }
+  expect(portraits.size).toBe(40)
+  const sea = { stem: 8, season: 2 }
+  expect(picture(sea, sea).match(/<image /g)).toHaveLength(2)
+})

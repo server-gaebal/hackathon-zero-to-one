@@ -341,7 +341,7 @@ it('exposes no table and only the intended functions', async () => {
   expect(allowed('anon')).toEqual(['xauna_config', 'xauna_postcards'])
   expect(allowed('server')).toEqual(['xauna_alert_settle'])
   expect(allowed('member')).toEqual(['xauna_alert', 'xauna_alert_confirmable', 'xauna_alert_order',
-    'xauna_config', 'xauna_mark', 'xauna_register', 'xauna_room'])
+    'xauna_config', 'xauna_future_x', 'xauna_mark', 'xauna_register', 'xauna_room'])
   expect(await t.admin(`select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='xauna_private' and c.relkind='r' and (not c.relrowsecurity
       or has_table_privilege('authenticated',c.oid,'select,insert,update,delete')
