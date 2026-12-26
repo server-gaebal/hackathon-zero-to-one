@@ -6,7 +6,7 @@ import { sharedKey } from './sauna-directory.js'
 export type Scope = number | string
 export type Guest = { id: string; scope: Scope; a?: number[] }
 export type Event = { node: string; seq: number; at: number } & (
-  | { kind: 'snapshot'; guests: Guest[] }
+  | { kind: 'snapshot'; guests: Guest[]; solo?: number[] }
   | { kind: 'message'; scope: Scope | null; packet: Record<string, unknown> }
 )
 export type Link = { send: (event: Event) => Promise<boolean>; close: () => void }

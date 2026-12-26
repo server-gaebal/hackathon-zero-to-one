@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { designs } from './accessories.js'
 import { rooms, coolRooms } from './catalog.js'
 import { colors } from './costumes.js'
@@ -264,6 +265,10 @@ export function createChat({ openBaths, members, icon, send, stop, notify, outfi
     const scope = m.channel === 'room' ? 'room' : 'global'
     if ((scope === 'room' && m.room !== room) || (scope === 'global' && room === 10)) return
     const state = streams[scope]
+    if (m.mine) {
+      if (m.type === 'look') track('outfit_share')
+      else track(room === 10 ? 'chat_rooftop' : scope === 'room' ? 'chat_room' : 'chat_global')
+    }
     const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 40 || m.mine
     const line = document.createElement('div'),
       name = document.createElement('small'),

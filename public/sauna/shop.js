@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { warmthHours } from './warmth.js'
 import { rooms } from './catalog.js'
 import { products, designs } from './accessories.js'
@@ -81,6 +82,7 @@ export function shop({ body, viewer, rest, me, room, kind }) {
       return
     }
     rest.equip(kind, rest.equipped[kind] === index + 1 ? 0 : index + 1)
+    if (!owned) track('shop_purchase')
     me.accessorize(...rest.equipped)
     viewer.model.accessorize(...rest.equipped)
     refresh()

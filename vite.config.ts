@@ -41,7 +41,7 @@ export default defineConfig({
         middlewares.use('/api/scores', scores)
         middlewares.use('/api/stories', stories)
         if (httpServer) {
-          attachSauna(httpServer)
+          attachSauna(httpServer, undefined, loadEnv(config.mode, config.envDir, 'VITE_SUPABASE_'))
           attachPlaza(httpServer)
           attachDates(httpServer)
         }
@@ -50,7 +50,7 @@ export default defineConfig({
         setupPublicRoutes(middlewares, config)
         middlewares.use('/api/scores', scores)
         middlewares.use('/api/stories', stories)
-        attachSauna(httpServer)
+        attachSauna(httpServer, undefined, loadEnv(config.mode, config.envDir, 'VITE_SUPABASE_'))
         attachPlaza(httpServer)
         attachDates(httpServer)
       },

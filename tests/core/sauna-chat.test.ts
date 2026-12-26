@@ -384,3 +384,75 @@ it.each([
     expect(starts.map((p) => [p.type, p.mine])).toEqual([['cheers', true], ['cheers', false]])
   })
 })
+
+it('gates dashboard data and sums private and public counts across two servers without counting observers', async () => {
+  const connect = testBus()
+  const store = memoryStore()
+  const servers = [createServer(), createServer()]
+  const env = {
+    VITE_SUPABASE_URL: 'https://stats.invalid',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  }
+  const clients: WebSocket[] = []
+  const row = { registered: 3, matched: 2, pairs: 1, private: 'not for browser' }
+  const request = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (_, init) =>
+      new Headers(init?.headers).get('authorization') === 'Bearer valid'
+        ? Response.json({ crush: row, reunion: row, future: { registered: 0, matched: 0, pairs: 0 } })
+        : new Response(null, { status: 403 }),
+    )
+  try {
+    const hosts = await Promise.all(
+      servers.map(async (server) => {
+        attachSauna(server, { connect, store }, env)
+        server.listen(0, '127.0.0.1')
+        await once(server, 'listening')
+        const addr = server.address()
+        if (!addr || typeof addr === 'string') throw Error()
+        return '127.0.0.1:' + addr.port
+      }),
+    )
+    const watch = async (token: string) => {
+      const socket = new WebSocket('ws://' + hosts[0] + '/api/sauna?dashboard', {
+        origin: 'http://' + hosts[0],
+      })
+      clients.push(socket)
+      await once(socket, 'open')
+      socket.send('Bearer ' + token)
+      return socket
+    }
+    const denied = await watch('invalid')
+    const spy = vi.fn()
+    denied.on('message', spy)
+    expect((await once(denied, 'close'))[0]).toBe(4403)
+    expect(spy).not.toHaveBeenCalled()
+    const people = [new Client(hosts[0]), new Client(hosts[1]), new Client(hosts[1])]
+    clients.push(...people.map((p) => p.ws))
+    await Promise.all(people.map((p) => once(p.ws, 'open')))
+    people[0].send([9, 0, 20, 0, 0, 0, 0, 0])
+    people[1].send([-2, 13, 0, 0, 0, 0, 0, 0])
+    await people[2].move(11)
+    const observer = await watch('valid')
+    const read = async () => JSON.parse((await once(observer, 'message'))[0].toString())
+    let data = await read()
+    if (data.population.total !== 3) data = await read()
+    expect(data.population.total).toBe(3)
+    expect(data.population.together[13]).toBe(1)
+    expect(data.population.together[11]).toBe(1)
+    expect(data.population.alone[12]).toBe(1)
+    expect(data.stats.reunion.rate).toBe(66.7)
+    expect(data.stats.future.rate).toBeNull()
+    expect(JSON.stringify(data)).not.toContain('not for browser')
+    people[1].ws.close()
+    await people[2].move(9)
+    data = await read()
+    expect(data.population.total).toBe(2)
+    expect(data.population.together[9]).toBe(1)
+    expect(data.population.alone[12]).toBe(0)
+  } finally {
+    request.mockRestore()
+    clients.forEach((c) => c.terminate())
+    servers.forEach((s) => s.close())
+  }
+}, 12000)

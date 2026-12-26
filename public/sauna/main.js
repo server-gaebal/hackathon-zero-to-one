@@ -1,3 +1,4 @@
+import { track as logEvent, enterArea, initAnalytics } from './analytics.js'
 import { rooftop } from './rooftop.js'
 import { bathRooms } from './bathRooms.js'
 import { checkIn, visitPanel, wrist } from './visit.js'
@@ -93,6 +94,7 @@ function unlockSound() {
   }).catch(() => {}) // Keep the gesture listeners until playback is allowed.
 }
 if (!quiet) for (const event of gestures) window.addEventListener(event, unlockSound, true)
+initAnalytics(document.querySelector('script[data-measurement]')?.dataset.measurement)
 const keyNumber = await checkIn(renderer)
 const keyButton = document.createElement('button')
 keyButton.id = 'visitKey'
@@ -189,6 +191,7 @@ function adjustMix() {
   const level = quiet ? 0 : (masterLevel * volume.valueAsNumber) / 100
   if (ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.064)
 }
+volume.onchange = () => logEvent('volume_change')
 volume.oninput = () => {
   localStorage.songVolume = volume.value
   adjustMix()
@@ -255,6 +258,7 @@ function tools() {
   soundButton.setAttribute('aria-pressed', String(!quiet))
   soundButton.onclick = () => {
     quiet = !quiet
+    logEvent(quiet ? 'music_off' : 'music_on')
     localStorage.setItem('xauna.muted', quiet ? '1' : '0')
     if (!quiet && player) unlockSound()
     music()
@@ -542,6 +546,7 @@ function go(n, returning = false) {
 let inLobby = false
 function updateLocation() {
   inLobby = id === 9 && pos.z > 4.18
+  enterArea(inLobby ? -1 : id, solo)
   document.body.classList.toggle('hall', inLobby)
   document.body.classList.toggle('dusk', !inLobby)
   document.body.classList.toggle('blossom', id === 1)
@@ -565,6 +570,7 @@ function updateLocation() {
     board.onclick = () => {
       if (!rooms[id]) return
       mixer.hidden = true
+      logEvent('board_open')
       show(rooms[id][0] + ' 싸우나', '<div id="boardRoot">게시판을 불러오는 중…</div>')
       window.dispatchEvent(
         new CustomEvent('xauna-board', {
@@ -589,6 +595,12 @@ function updateLocation() {
             ? '옥상 족욕탕'
             : coolRooms[n]?.[0] || '휴게실')
 }
+const popup = new Map([
+  ['전체 지도', 'map_open'], ['안내도', 'plan_open'], ['손목키', 'wrist_open'],
+  ['X-AUNA 이용 안내', 'help_open'], ['방마다 쉬어간 시간', 'rest_open'],
+  ['익명 엽서', 'mailbox_open'], ['갈아입기', 'closet_open'], ['온기 상점', 'shop_open'],
+  ['나의 사주', 'fortune_open'], ['미래의 X', 'future_open'], ['마음 보관함', 'memory_open'],
+])
 function show(title, content) {
   panel.setAttribute('aria-label', title)
   chat.close()
@@ -604,6 +616,7 @@ function show(title, content) {
     content
   panel.querySelector('.close').onclick = () => panel.close()
   panel.showModal()
+  logEvent(popup.get(title))
 }
 function talk() {
   show('카운터', '<div id="deskTalk"></div>')
@@ -646,6 +659,7 @@ function navigation(walking) {
 
     changeMode() {
       solo = !solo
+      logEvent(solo ? 'mode_solo' : 'mode_together')
       go(inLobby ? -1 : id)
       notify(solo ? '혼자 쉬는 공간이에요' : '함께 쉬는 공간이에요')
     },
@@ -776,6 +790,7 @@ function pour() {
   }
   panel.querySelector('form').onsubmit = (e) => {
     e.preventDefault()
+    logEvent('wish_pour')
     $('wish').textContent = panel.querySelector('input').value
     panel.close()
     let a = Math.atan2(pos.x, pos.z + 1)
@@ -805,6 +820,7 @@ const friends = snackFriends(me, others, panel, show, (packet) => {
   if (ws?.readyState === 1) ws.send(JSON.stringify(packet))
 }, notify)
 function startSnack(egg) {
+  logEvent(egg ? 'egg_eat' : 'sikhye_drink')
   eatingEgg = egg
   snackStart = performance.now()
   snackFacing = me.rotation.y
@@ -1285,7 +1301,7 @@ function frame(now) {
     ws.send(
       JSON.stringify(
         solo
-          ? [-2, 0, 0, 0, 0, 0, 0, 0]
+          ? [-2, (inLobby ? 13 : id) + 1, 0, 0, 0, 0, 0, 0]
           : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped, look, ...(eggTime && !pair ? [0, eggTime] : drink ? [drink] : [])],
       ),
     )

@@ -13,6 +13,7 @@ expected_grants(role, signature) as (values
   ('anon', 'xauna_config()'),
   ('anon', 'xauna_postcards(text,text,text,jsonb)'),
   ('authenticated', 'xauna_config()'),
+  ('authenticated', 'xauna_dashboard()'),
   ('authenticated', 'xauna_future_x(text,jsonb)'),
   ('authenticated', 'xauna_register(jsonb,boolean,boolean,text)'),
   ('authenticated', 'xauna_mark(text,uuid)'),

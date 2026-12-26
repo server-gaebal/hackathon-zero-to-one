@@ -6,13 +6,14 @@ export function network(
   guests: () => Guest[],
   changed: () => void,
   emit: (scope: Scope | null, packet: Record<string, unknown>) => void,
+  soloCounts: () => number[] = () => [],
 ) {
   const node = randomUUID()
   let seq = 0,
     ready = !connect,
     starting = false,
     link: Link | undefined
-  const peers = new Map<string, { seen: number; guests: Guest[]; version: number }>()
+  const peers = new Map<string, { seen: number; guests: Guest[]; solo: number[]; version: number }>()
   const recent = new Map<string, number>()
   let timer: NodeJS.Timeout | undefined
   let last = '',
@@ -21,11 +22,12 @@ export function network(
     if (!link || !ready) return
     const at = Date.now()
     const current = guests()
-    const raw = JSON.stringify(current)
+    const solo = soloCounts()
+    const raw = JSON.stringify([current, solo])
     if (!force && at - lastAt < 2000 && (!peers.size || raw === last)) return
     last = raw
     lastAt = at
-    void link.send({ kind: 'snapshot', node, seq: ++seq, at, guests: current }).catch(() => {})
+    void link.send({ kind: 'snapshot', node, seq: ++seq, at, guests: current, solo }).catch(() => {})
   }
   function receive(event: Event) {
     const now = Date.now()
@@ -39,7 +41,7 @@ export function network(
     }
     const old = peers.get(event.node)
     if (old && old.version >= event.seq) return
-    peers.set(event.node, { seen: now, version: event.seq, guests: event.guests })
+    peers.set(event.node, { seen: now, version: event.seq, guests: event.guests, solo: event.solo ?? [] })
     for (const g of old?.guests ?? []) {
       if (!event.guests.some((next) => next.id === g.id && next.scope === g.scope))
         emit(g.scope, { id: g.id, gone: true })
@@ -89,6 +91,7 @@ export function network(
   }
   return {
     ready: () => ready,
+    solo: () => [soloCounts(), ...Array.from(peers.values(), p => p.solo)],
     others: () => Array.from(peers.values()).flatMap((p) => p.guests),
     open() {
       if (connect && !timer) {

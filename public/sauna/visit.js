@@ -1,3 +1,4 @@
+import { track, beginReception, finishReception, analyticsSetting } from './analytics.js'
 import { resetVisitChart, wristService } from './fortune.js'
 import { rooms } from './catalog.js'
 import { welcome, visitorName } from './intro.js'
@@ -30,12 +31,14 @@ export async function checkIn(renderer) {
   document.body.append(desk)
   document.getElementById('load').hidden = true
   const room = rooms.find(([, hz]) => '#' + hz === location.hash)
+  beginReception()
   await welcome(desk, {
     number,
     place: room && room[0] + ' 싸우나',
     issue: stage.issue,
     take: stage.take,
   })
+  finishReception()
   sessionStorage.setItem(keyName, number)
   stage.close()
   desk.remove()
@@ -139,6 +142,7 @@ export function visitPanel(panel, number, show, returning = false) {
     if (!checkout)
       target.querySelector('#dailyEntry').onclick = () => dailyList(target, () => display(false))
     if (!checkout) {
+      analyticsSetting(target.querySelector('.keyTicket'))
       for (const id of ['fortuneEntry', 'futureEntry'])
         target.querySelector('#' + id).onclick = () =>
           wristService(panel, show, visitorName() || '손님', id === 'futureEntry')
@@ -171,6 +175,7 @@ export function visitPanel(panel, number, show, returning = false) {
           }
         }
         sessionStorage.removeItem(noteName)
+        track('check_out')
         sessionStorage.removeItem(keyName)
         // Reload even on a room hash; changing only the fragment would keep the visit alive.
         history.replaceState(null, '', '/')

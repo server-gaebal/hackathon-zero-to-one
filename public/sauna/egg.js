@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 // Score against the marker actually displayed on the last frame, even on a slow GPU.
 export function eggGame(panel, show, sound, eat, choices = []) {
   show(
@@ -132,6 +133,7 @@ export function eggGame(panel, show, sound, eat, choices = []) {
     frame = requestAnimationFrame(move)
   }
   function start() {
+    track('egg_start')
     cancelAnimationFrame(frame)
     count = score = attempts = position = elapsed = locked = 0
     result = null
@@ -243,6 +245,7 @@ export function eggGame(panel, show, sound, eat, choices = []) {
     score += points
     count++
     if (count === 3) {
+      track('egg_complete')
       refreshTime(now)
       running = false
       rankButton.disabled = false

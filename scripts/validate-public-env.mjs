@@ -64,7 +64,11 @@ function parseArguments(args) {
 
 function main(args) {
   const { mode, root } = parseArguments(args)
-  validatePublicSupabaseEnv(loadEnv(mode, root, 'VITE_'))
+  const env = loadEnv(mode, root, 'VITE_')
+  validatePublicSupabaseEnv(env)
+  if (env.VITE_GA4_MEASUREMENT_ID && !/^G-[A-Z0-9]{6,16}$/.test(env.VITE_GA4_MEASUREMENT_ID)) {
+    throw new Error('VITE_GA4_MEASUREMENT_ID must be a G- web stream ID or blank.')
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

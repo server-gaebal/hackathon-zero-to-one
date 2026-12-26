@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { npc } from './npc-lines.js'
 import { loadMatch } from './match.js'
 import { showInsight } from './insight.js'
@@ -63,6 +64,7 @@ async function edit(talk, name, chart, old) {
     await talk.say(npc('future.edit.1'))
     return
   }
+  if (!old) track('future_start')
   const p = old
     ? { ...old }
     : { name, word: '', gender: chart.gender, younger: 2, older: 5, same: true, hobbies: [] }
@@ -99,6 +101,7 @@ async function edit(talk, name, chart, old) {
         },
       })
       if (!p[key]) return
+      if (!old) track(self ? 'future_traits' : 'future_ideal')
     }
     const ok = await talk.ask(npc('future.edit.6'), {
       fields:
@@ -146,6 +149,7 @@ async function edit(talk, name, chart, old) {
       },
     })
     if (!ok) return
+    if (!old) track('future_preferences')
     const choice = await talk.ask(npc('future.edit.10'), {
       fields:
         '<div class="futureCard">공개 · ' +
@@ -202,6 +206,7 @@ async function account() {
 }
 
 async function person(talk, state, peer, request, owner) {
+  track('suggestion_view')
   const common = peer.hobbies.filter((i) => state.profile.hobbies.includes(i)).map((i) => hobbies[i])
   const element = '목화토금수'[peer.element]
   const relation = {
@@ -244,6 +249,7 @@ async function person(talk, state, peer, request, owner) {
     }
   } while (cmd === 'insight')
   if (cmd !== 'chat') return cmd ? request(cmd, { token }) : state
+  track('suggestion_chat')
   while (peer?.lines) {
     const body = await talk.ask(peer.name + '님과의 대화 · ' + peer.lines.length + '/100', {
       fields:
@@ -292,6 +298,7 @@ export async function future(talk, name, getChart, beforeRegistration) {
       const data = await edit(talk, name, chart)
       if (!data) return
       await request('save', data)
+      track('future_registered')
       return await talk.say(npc('future.future.3'))
     }
     while (state) {
