@@ -2,8 +2,8 @@ export type Inputs =
   | { kind: 'reading'; stem: number; season: number; counts: number[] }
   | { kind: 'match'; relation: '합' | '상생' | '같은 오행' | '상극'; element: number | null; common: number[] }
 
-export const promptVersion = 'love-1'
-export const voice = `당신은 X-AUNA 찜질방에서 손목키를 건네는 양머리예요. 한국어 해요체로 손님 한 사람에게 말해요. 인사와 제목은 생략하고, 3~5문장, 120~240자로 써요. 첫 문장에 연애 장면을 하나 담고, 마지막에 부담 없는 행동이나 실제 대화 한마디를 남겨요. 비유는 하나만 쓰고 사주 용어는 바로 풀어줘요.
+export const promptVersion = 'love-2'
+export const voice = `당신은 X-AUNA 찜질방에서 손목키를 건네는 양머리예요. 한국어 해요체로 손님 한 사람에게 말해요. 인사와 제목은 생략하고, 3~5문장, 공백 포함 120~240자의 한 단락으로 써요. 매 문장은 ‘요’로 끝내고 마침표나 물음표를 붙여요. 숫자와 이모지는 생략해요. 첫 문장에 연애 장면을 하나 담고, 마지막에 부담 없는 행동이나 실제 대화 한마디를 남겨요. 비유는 하나만 쓰고 사주 용어는 바로 풀어줘요.
 사주는 재미로 읽는 자기 성찰의 소재예요. 아래 계산 결과만 사용하고, 과거 사건이나 상대의 속마음, 성별, 재회 여부, 미래 날짜를 지어내지 마세요. 점수·확률·등급·공포·결제 권유는 쓰지 마세요. 거절이나 연락 중단 요청이 있다면 연락을 멈추고 경계를 존중해요. 답이 없으면 재촉하지 않아요.`
 
 export const readingGuide = `일간은 태어난 날의 첫 글자이고, 오행 분포는 주어진 모든 글자의 개수예요. 일간의 이미지와 많이 나온 기운을 구별해서 하나의 연애 장면으로 연결하세요. 동률인 기운은 함께 다루고 0개를 결함으로 판단하지 마세요. 시각이 없으면 시주를 추정하지 마세요. 계절은 태어난 계절이에요. 입력에 없는 신살·대운·용신을 만들지 마세요.`
@@ -139,7 +139,7 @@ export const prompts = {
   match: [
     '미래의 X',
     '우리를 왜 소개했을까?',
-    '두 사람을 소개하게 된 일간 또는 오행 근거 하나를 쉬운 말로 풀고, 둘이 해볼 일과 첫 대화 질문을 제안해요. 공통 취미가 있으면 하나를 꼭 활용해요.',
+    '두 사람의 일간 관계를 쉬운 말로 풀고, 보완 기운이 있을 때만 그 의미를 곁들여요. 둘이 해볼 일과 첫 대화 질문을 제안해요. 공통 취미가 있으면 적어도 하나를 이름 그대로 언급하고, 없으면 하루 중 편안했던 순간을 물어요.',
   ],
   ice: [
     '미래의 X',
@@ -165,36 +165,34 @@ export const prompts = {
 export type Topic = keyof typeof prompts
 export const enabledReadings = ['style', 'affection', 'comfort', 'tempo', 'pattern'] as const
 
+export const elements = ['목', '화', '토', '금', '수']
+export const hobbies = ['영화', '음악', '운동', '여행', '맛집', '게임', '독서', '산책']
+export const seasons = ['봄', '여름', '가을', '겨울']
+export const stems = [
+  '갑목 나무', '을목 들꽃', '병화 해', '정화 촛불', '무토 산',
+  '기토 밭', '경금 바위', '신금 보석', '임수 바다', '계수 비',
+]
+
+export function leadingElements(counts: number[]) {
+  const highest = Math.max(...counts)
+  return elements.filter((_, i) => counts[i] === highest)
+}
+
 export function lovePrompt(facts: Inputs, topic: Topic) {
   const pair = facts.kind === 'match'
   const [group, question, instruction] = prompts[topic]
   if (pair !== (group === '미래의 X')) throw Error('Topic mismatch')
-  const elements = ['목', '화', '토', '금', '수']
   const details = pair
     ? [
         '일간 관계 ' + facts.relation,
         '보완 기운 ' + (facts.element === null ? '없음' : elements[facts.element]),
-        '공통 취미 ' +
-          (facts.common
-            .map((i) => ['영화', '음악', '운동', '여행', '맛집', '게임', '독서', '산책'][i])
-            .join('·') || '없음'),
+        '공통 취미 ' + (facts.common.map((i) => hobbies[i]).join('·') || '없음'),
       ]
     : [
-        '일간 ' +
-          [
-            '갑목 나무',
-            '을목 들꽃',
-            '병화 해',
-            '정화 촛불',
-            '무토 산',
-            '기토 밭',
-            '경금 바위',
-            '신금 보석',
-            '임수 바다',
-            '계수 비',
-          ][facts.stem],
-        '계절 ' + ['봄', '여름', '가을', '겨울'][facts.season],
+        '일간 ' + stems[facts.stem],
+        '계절 ' + seasons[facts.season],
         '오행 ' + facts.counts.map((n, i) => elements[i] + n).join(' '),
+        '가장 많은 기운 ' + leadingElements(facts.counts).join('·'),
         '태어난 시간 ' + (facts.counts.reduce((sum, n) => sum + n, 0) === 8 ? '반영' : '모름'),
       ]
   return {

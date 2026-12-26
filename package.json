@@ -7,6 +7,10 @@
     "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   },
   "scripts": {
+    "npc:sync": "node scripts/npc-dialogue.mjs",
+    "npc:check": "node scripts/npc-dialogue.mjs --check",
+    "predev": "npm run npc:sync",
+    "prebuild": "npm run npc:sync",
     "dev": "npm run validate:public-env -- --mode development && vite",
     "build": "npm run validate:public-env -- --mode production && tsc -b && vite build",
     "preview": "vite preview",

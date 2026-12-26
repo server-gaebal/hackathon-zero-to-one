@@ -1,4 +1,6 @@
+import { npc } from './npc-lines.js'
 import { loadMatch } from './match.js'
+import { showInsight } from './insight.js'
 import { isoDate } from './crushMemory.js'
 import { Left } from './talk.js'
 
@@ -58,7 +60,7 @@ async function edit(talk, name, chart, old) {
   const birth = isoDate(chart.birth)
   const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)
   if (Number(today.replaceAll('-', '')) - Number(birth.replaceAll('-', '')) < 190000) {
-    await talk.say('새로운 인연 소개는 만 19세부터 이용할 수 있어요.')
+    await talk.say(npc('future.edit.1'))
     return
   }
   const p = old
@@ -71,14 +73,14 @@ async function edit(talk, name, chart, old) {
   for (;;) {
     for (const key of ['traits', 'ideal']) {
       const self = key === 'traits'
-      p[key] = await talk.ask(self ? '1 / 4　나의 연애 방식은?' : '2 / 4　어떤 사람과 잘 맞을까요?', {
+      p[key] = await talk.ask(self ? npc('future.edit.2') : npc('future.edit.3'), {
         fields:
           dimensions
             .map(
               ([title, ...values], i) =>
                 '<label>' +
                 title +
-                select('q' + i, ['선택해 주세요', ...values], (p[key]?.[i] ?? -1) + 1) +
+                select('q' + i, [npc('future.edit.4'), ...values], (p[key]?.[i] ?? -1) + 1) +
                 '</label>',
             )
             .join('') +
@@ -91,14 +93,14 @@ async function edit(talk, name, chart, old) {
         options: [[null, '등록 그만두기']],
         read(form) {
           const value = dimensions.map((_, i) => Number(form.elements['q' + i].value) - 1)
-          if (value.includes(-1)) return { error: '각 항목에서 한 가지씩 골라 주세요.' }
+          if (value.includes(-1)) return { error: npc('future.edit.5') }
           if (self) p.word = form.elements.word.value.trim().replace(/^#+/, '')
           return { value }
         },
       })
       if (!p[key]) return
     }
-    const ok = await talk.ask('3 / 4　취미와 편한 나이 차이를 알려 주세요.', {
+    const ok = await talk.ask(npc('future.edit.6'), {
       fields:
         '<small>공통 관심사 · 여러 개 선택 가능</small><div class="futureHobbies">' +
         hobbies.map((v, i) => check('h' + i, v, p.hobbies.includes(i))).join('') +
@@ -106,7 +108,7 @@ async function edit(talk, name, chart, old) {
         (p.gender
           ? ''
           : '<label>나의 성별 · 이성을 소개해 드려요' +
-            select('gender', ['선택해 주세요', '여성', '남성'], 0) +
+            select('gender', [npc('future.edit.7'), '여성', '남성'], 0) +
             '</label>') +
         '<small>출생연도 기준 · 하나 이상 선택해 주세요.</small>' +
         gapField('younger', '연하', p.younger) +
@@ -128,7 +130,7 @@ async function edit(talk, name, chart, old) {
       read(form) {
         const f = form.elements
         if (f.gender) {
-          if (f.gender.value === '0') return { error: '성별을 선택해 주세요.' }
+          if (f.gender.value === '0') return { error: npc('future.edit.8') }
           p.gender = f.gender.value === '1' ? '여성' : '남성'
         }
         p.hobbies = hobbies.map((_, i) => i).filter((i) => f['h' + i].checked)
@@ -139,12 +141,12 @@ async function edit(talk, name, chart, old) {
               : Number(f[k + 'Limit'].value) + 1
             : 0
         p.same = f.same.checked
-        if (!gapSummary(p)) return { error: '연하·동갑·연상 중 하나 이상 선택해 주세요.' }
+        if (!gapSummary(p)) return { error: npc('future.edit.9') }
         return { value: true }
       },
     })
     if (!ok) return
-    const choice = await talk.ask('4 / 4　이렇게 소개해도 될까요?', {
+    const choice = await talk.ask(npc('future.edit.10'), {
       fields:
         '<div class="futureCard">공개 · ' +
         safe(p.name) +
@@ -159,14 +161,14 @@ async function edit(talk, name, chart, old) {
         ' / ' +
         gapSummary(p) +
         '<br>만 19세 이상 확인을 위해 생일을 전송해요. 출생연도·성별·일간·오행·답변은 삭제할 때까지 추천에만 써요. 서로 원하면 대화가 열려요.</small>' +
-        check('agree', '만 19세 이상이며 저장과 상호 추천에 동의해요.', false),
+        check('agree', npc('future.edit.11'), false),
       submit: localTest() ? '테스트 계정으로 등록' : '로그인하고 등록',
       options: [
         ['edit', '답변 수정'],
         [null, '그만두기'],
       ],
       read: (form) =>
-        form.elements.agree.checked ? { value: 'save' } : { error: '동의 후 등록할 수 있어요.' },
+        form.elements.agree.checked ? { value: 'save' } : { error: npc('future.edit.12') },
     })
     if (choice === 'edit') continue
     if (choice) return { profile: p, birth, consent: true }
@@ -191,7 +193,7 @@ async function account() {
   const api = await loadMatch()
   let owner = await api.currentGoogleUser()
   return {
-    owner,
+    get owner() { return owner },
     async request(cmd, payload) {
       if (!owner) owner = await api.requireGoogle()
       return api.futureRequest(owner, cmd, payload)
@@ -199,14 +201,14 @@ async function account() {
   }
 }
 
-async function person(talk, state, peer, request) {
+async function person(talk, state, peer, request, owner) {
   const common = peer.hobbies.filter((i) => state.profile.hobbies.includes(i)).map((i) => hobbies[i])
   const element = '목화토금수'[peer.element]
   const relation = {
-    합: '두 일간이 짝을 이루는 ‘합’으로 풀이돼요.',
-    상생: '두 일간은 서로의 성장을 돕는 상생 관계로 봐요.',
-    '같은 오행': '두 사람의 일간이 같은 오행에 속해요.',
-    상극: '두 일간은 서로 다른 방향으로 움직이는 상극으로 봐요. 각자의 속도를 존중해 보세요.',
+    합: npc('future.person.1'),
+    상생: npc('future.person.2'),
+    '같은 오행': npc('future.person.3'),
+    상극: npc('future.person.4'),
   }[peer.relation]
   const blurb =
     peer.title +
@@ -215,22 +217,32 @@ async function person(talk, state, peer, request) {
     '\n' +
     relation +
     ' ' +
-    (element ? '내게 적은 ' + element + ' 기운을 상대가 보완해요. ' : '') +
-    (common.length ? '공통 관심사 · ' + common.join(', ') : '서로의 취향을 물어보세요.')
-  talk.card('<div class="futureCard">' + safe(blurb) + '</div>')
-  const cmd = await talk.choose(peer.name + (peer.word ? ' #' + peer.word : ''), [
+    (element ? '내게 적은 ' + element + npc('future.person.5') : '') +
+    (common.length ? '공통 관심사 · ' + common.join(', ') : npc('future.person.6'))
+  const options = [
+    ['insight', '추천 이유 더 보기'],
     ...(peer.lines
       ? [['chat', '서로 수락 · 대화 열기']]
       : peer.liked
         ? []
-        : [['like', '대화하고 싶어요']]),
+        : [['like', npc('future.person.7')]]),
     ['pass', '지나가기'],
     ['block', '차단'],
     ['report', '신고하고 차단'],
     [null, '목록으로', true],
-  ])
-  talk.card()
+  ]
   const token = peer.token
+  let cmd
+  do {
+    talk.card('<div class="futureCard">' + safe(blurb) + '</div>')
+    cmd = await talk.choose(peer.name + (peer.word ? ' #' + peer.word : ''), options)
+    talk.card()
+    if (cmd === 'insight') {
+      const result = await showInsight(talk, { topic: 'match', candidate: token }, owner)
+      if (result === 'denied') return request('load')
+      if (result === 'fallback') await talk.say(npc('future.person.8') + blurb)
+    }
+  } while (cmd === 'insight')
   if (cmd !== 'chat') return cmd ? request(cmd, { token }) : state
   while (peer?.lines) {
     const body = await talk.ask(peer.name + '님과의 대화 · ' + peer.lines.length + '/100', {
@@ -239,7 +251,7 @@ async function person(talk, state, peer, request) {
         (peer.lines
           .slice(-10)
           .map((l) => safe((l.mine ? '나' : peer.name) + ' · ' + l.body))
-          .join('<br>') || '가볍게 인사를 건네 보세요.') +
+          .join('<br>') || npc('future.person.9')) +
         '</div><label>메시지<input name="line" maxlength="300"></label><small>대화는 서버에 저장돼요. 연락처 등 개인정보를 적지 마세요.</small>',
       submit: '보내기',
       options: [
@@ -248,10 +260,10 @@ async function person(talk, state, peer, request) {
       ],
       read: (form) =>
         peer.lines.length >= 100
-          ? { error: '대화는 100개까지 가능해요.' }
+          ? { error: npc('future.person.10') }
           : form.elements.line.value.trim()
             ? { value: form.elements.line.value.trim() }
-            : { error: '메시지를 입력해 주세요.' },
+            : { error: npc('future.person.11') },
     })
     if (body === null) break
     state = await request(body ? 'send' : 'load', { token, body })
@@ -264,11 +276,11 @@ export async function future(talk, name, getChart, beforeRegistration) {
   try {
     const api = await account()
     const request = (cmd, payload = {}) =>
-      talk.wait('잠시만요, 확인하고 있어요.', api.request(cmd, payload))
+      talk.wait(npc('future.future.1'), api.request(cmd, payload))
     let state = api.owner ? await request('load') : null
     if (
       !api.owner &&
-      (await talk.choose('미래의 X는 내 오행을 먼저 확인한 뒤 인연을 소개해 드려요.', [
+      (await talk.choose(npc('future.future.2'), [
         ['new', '처음 등록하기'],
         ['load', '로그인하고 내 소개 확인하기'],
       ])) === 'load'
@@ -280,7 +292,7 @@ export async function future(talk, name, getChart, beforeRegistration) {
       const data = await edit(talk, name, chart)
       if (!data) return
       await request('save', data)
-      return await talk.say('등록했어요. 손목키에서 미래의 X를 열면 소개를 확인할 수 있어요.')
+      return await talk.say(npc('future.future.3'))
     }
     while (state) {
       const people = state.people || []
@@ -288,10 +300,10 @@ export async function future(talk, name, getChart, beforeRegistration) {
         gapSummary(state.profile) +
           '\n' +
           (state.paused
-            ? '소개를 쉬고 있어요.'
+            ? npc('future.future.4')
             : people.length
-              ? '소개할 인연이 있어요.'
-              : '아직 조건이 맞는 인연이 없어요.'),
+              ? npc('future.future.5')
+              : npc('future.future.6')),
         [
           ...people.map((v) => [
             v,
@@ -305,13 +317,13 @@ export async function future(talk, name, getChart, beforeRegistration) {
         ],
       )
       if (!cmd) return
-      if (typeof cmd === 'object') state = await person(talk, state, cmd, request)
+      if (typeof cmd === 'object') state = await person(talk, state, cmd, request, api.owner)
       else if (cmd === 'edit') {
         const data = await edit(talk, name, await getChart(), state.profile)
         if (data) state = await request('save', data)
       } else if (
         cmd !== 'delete' ||
-        (await talk.choose('소개와 대화 기록을 모두 지울까요?', [
+        (await talk.choose(npc('future.future.7'), [
           [true, '삭제하기'],
           [false, '취소', true],
         ]))
@@ -323,8 +335,8 @@ export async function future(talk, name, getChart, beforeRegistration) {
     talk.card()
     await talk.say(
       error.message === 'year'
-        ? '처음 등록한 출생연도를 확인해 주세요.'
-        : '소개를 처리하지 못했어요. 로그인과 연결 상태를 확인하고 다시 시도해 주세요.',
+        ? npc('future.future.8')
+        : npc('future.future.9'),
     )
   }
 }
