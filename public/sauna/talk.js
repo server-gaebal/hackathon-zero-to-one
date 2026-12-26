@@ -114,7 +114,7 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
 
   box.addEventListener('click', (event) => {
     // Buttons act on their own, and the line may have changed before their click gets here.
-    if (page >= 0 || event.target.closest('button')) return
+    if (page >= 0 || event.target.closest('button, details')) return
     if (finish) finish()
     else if (!next.hidden && !event.target.closest('a')) next.onclick()
   })
@@ -123,7 +123,7 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
   window.addEventListener('keydown', function hurry(event) {
     if (!box.isConnected) return window.removeEventListener('keydown', hurry)
     if (!finish || event.repeat || !['Enter', ' '].includes(event.key)) return
-    if (event.target.closest?.('button')) return
+    if (event.target.closest?.('button, details')) return
     event.preventDefault()
     finish()
   })

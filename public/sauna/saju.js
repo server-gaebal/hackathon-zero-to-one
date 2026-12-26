@@ -1,3 +1,7 @@
+import { analyzeChart } from './saju-detail.js'
+import { birthClock } from './birth-clock.js'
+import { firstYear, solarTerms } from './saju-terms.js'
+
 // Four pillars from a solar birth date in Korean time. The reading is entertainment, so nothing
 // here is stored or sent anywhere.
 const stems = [...'갑을병정무기경신임계']
@@ -22,7 +26,7 @@ export function readDate(text, now = new Date()) {
   return { year, month, date }
 }
 
-// The Sun's apparent longitude, within about 0.01 degrees. It decides where the solar terms fall.
+// Retain the approximate calculation only for dates outside the published table.
 function sunLongitude(utc) {
   const n = (utc - Date.UTC(2000, 0, 1, 12)) / day
   const g = ((357.528 + 0.9856003 * n) * Math.PI) / 180
@@ -37,26 +41,55 @@ const pillar = (stem, branch) => ({
 })
 
 // Without a birth time, noon stands in for the solar terms and the hour pillar is left out.
-export function pillars({ year, month, date }, time) {
-  const [hour, minute] = time ? time.split(':').map(Number) : [12, 0]
-  const longitude = sunLongitude(Date.UTC(year, month - 1, date, hour - 9, minute))
-  // The saju year starts at ipchun (315 degrees), not on January 1.
-  const solarYear = month <= 2 && longitude >= 270 && longitude < 315 ? year - 1 : year
+export function pillars(birth, time, region) {
+  return birthChart(birth, time, region).chart
+}
+
+function birthChart(birth, time, region) {
+  const { kst, solar } = birthClock(birth, time, region)
+  const midnight = Date.UTC(birth.year, birth.month - 1, birth.date)
+  const instant = new Date(midnight + Math.round(kst * 60000))
+  const year = instant.getUTCFullYear()
+  const month = instant.getUTCMonth() + 1
+  const date = instant.getUTCDate()
+  const hour = instant.getUTCHours()
+  const minute = instant.getUTCMinutes()
+  const boundary = solarTerms[year - firstYear]?.[month - 1]
+  let solarYear, term, interval
+  if (boundary !== undefined) {
+    // At the exact KST minute of the solar term the new month begins.
+    // January starts in Dae-seol (term 10). Ipchun in February begins term 0.
+    const entered = (date - 1) * 1440 + hour * 60 + minute >= boundary
+    const entryMinute = (offset) => {
+      const start = Date.UTC(year, month - 1 + offset, 1)
+      const d = new Date(start)
+      const minute = solarTerms[d.getUTCFullYear() - firstYear]?.[d.getUTCMonth()]
+      return minute === undefined ? undefined : start / 60000 + minute
+    }
+    const start = entryMinute(entered ? 0 : -1)
+    const end = entryMinute(entered ? 1 : 0)
+    if (start !== undefined && end !== undefined)
+      interval = { elapsed: instant.getTime() / 60000 - start, duration: end - start }
+    solarYear = month === 1 || (month === 2 && !entered) ? year - 1 : year
+    term = mod(month - (entered ? 2 : 3), 12)
+  } else {
+    const longitude = sunLongitude(Date.UTC(year, month - 1, date, hour - 9, minute))
+    solarYear = month <= 2 && longitude >= 270 && longitude < 315 ? year - 1 : year
+    term = Math.floor(mod(longitude - 315, 360) / 30)
+  }
   const yearStem = mod(solarYear - 4, 10)
-  const term = Math.floor(mod(longitude - 315, 360) / 30)
-  // Korean clocks run about 30 minutes ahead of the Sun, so the first watch opens at 23:30.
-  const minutes = hour * 60 + minute + 30
+  // The day begins at 23:00 local solar time (23:30 for the default offset).
+  const minutes = solar + 60
   const watch = Math.floor(mod(minutes, 1440) / 120)
-  const count = Math.floor(Date.UTC(year, month - 1, date) / day) + (minutes >= 1440 ? 1 : 0)
+  const count = Math.floor(midnight / day) + Math.floor(minutes / 1440)
   const cycle = mod(count + 17, 60)
   const result = [
     pillar(yearStem, mod(solarYear - 4, 12)),
     pillar(mod((yearStem % 5) * 2 + 2 + term, 10), mod(term + 2, 12)),
     pillar(cycle % 10, cycle % 12),
   ]
-  // 23:00-23:29 still belongs to the last watch, which the half-hour shift already covers.
   if (time) result.push(pillar(mod(((cycle % 10) % 5) * 2 + watch, 10), watch))
-  return result
+  return { chart: result, interval }
 }
 
 // The day stem, seen in the season of the birth month.
@@ -190,8 +223,8 @@ function explain(me, counts) {
   return { dayName, seasonName, distribution, text: origin + '\n전체 오행에서는 ' + distribution + '\n' + blend }
 }
 
-export function reading(birth, time, partner, feeling = 'unsure') {
-  const chart = pillars(birth, time)
+export function reading(birth, time, partner, feeling = 'unsure', region) {
+  const { chart, interval } = birthChart(birth, time, region)
   const counts = elements.map(
     (element) => chart.flatMap((p) => p.elements).filter((e) => e === element).length,
   )
@@ -200,6 +233,7 @@ export function reading(birth, time, partner, feeling = 'unsure') {
   const them = partner && person(pillars(partner))
   return {
     pillars: chart,
+    detail: analyzeChart(chart, me.season, interval),
     counts,
     explanation: explain(me, counts),
     me,
