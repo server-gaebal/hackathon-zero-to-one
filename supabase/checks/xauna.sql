@@ -21,6 +21,7 @@ expected_grants(role, signature) as (values
   ('authenticated', 'xauna_alert(uuid,boolean)'),
   ('authenticated', 'xauna_alert_order(uuid)'),
   ('authenticated', 'xauna_alert_confirmable(uuid)'),
+  ('service_role', 'xauna_monitor_counts()'),
   ('service_role', 'xauna_insight(uuid,uuid,text,jsonb,uuid,text,text,text,uuid,text)'),
   ('service_role', 'xauna_alert_settle(uuid,uuid,integer,text)')
 ),

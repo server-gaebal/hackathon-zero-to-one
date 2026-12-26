@@ -7,6 +7,12 @@ it('restricts the dashboard to the verified active Google account and counts mut
   try {
     const [admin, a, b, c] = await Promise.all(Array.from({ length: 4 }, () => db.person()))
     const rpc = 'public.xauna_dashboard()'
+    const counts = 'public.xauna_monitor_counts()'
+    await expect(db.as('anon', null, counts)).rejects.toThrow()
+    await expect(a.call(counts)).rejects.toThrow()
+    expect(await db.as('service_role', null, counts)).toMatchObject({
+      future: { registered: 0, matched: 0, pairs: 0 },
+    })
     await expect(db.as('anon', null, rpc)).rejects.toThrow()
     await expect(a.call(rpc)).rejects.toThrow('Dashboard access denied')
     await db.admin("update auth.users set email='xauna.connect@gmail.com' where id=$1", [admin.id])

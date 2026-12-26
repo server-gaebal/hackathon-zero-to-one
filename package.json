@@ -21,7 +21,9 @@
     "db:push:dry": "supabase db push --dry-run",
     "db:push": "supabase db push",
     "db:types": "supabase gen types --lang typescript --linked --schema public > src/types/database.types.ts",
-    "letter": "node scripts/letter.mjs"
+    "letter": "node scripts/letter.mjs",
+    "discord": "node --env-file-if-exists=.env.discord scripts/discord/run.mjs",
+    "discord:preview": "node scripts/discord/run.mjs --preview"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-kr": "5.3.1",
