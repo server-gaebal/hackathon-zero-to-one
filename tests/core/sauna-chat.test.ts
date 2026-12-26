@@ -185,8 +185,11 @@ it('syncs public and scoped traffic, avatars, membership and rooftop capacity ac
     expect((await b.bath('list')).rooms).toEqual([expect.objectContaining({ id, count: 1, title })])
     expect((await b.bath('join', id)).joined).toMatchObject({ title })
     await c.bath('create')
-    a.send([10, 1, 2, 0, 1, 1, 1, 0])
-    await b.until((p) => p.a?.[0] === 10)
+    a.send([10, 1, 2, 0, 1, 1, 1, 0, 0, 0, 1])
+    await b.until((p) => p.a?.[0] === 10 && p.a?.[10] === 1)
+    // Older clients still send the original eight-slot pose.
+    a.send([10, 2, 2, 0, 1, 1, 1, 0])
+    await b.until((p) => p.a?.[0] === 10 && p.a?.[1] === 2 && p.a?.length === 8)
     a.send({ type: 'chat', channel: 'room', room: 10, text: 'rooftop' })
     await b.until((p) => p.text === 'rooftop')
     for (const peer of [c, d])
