@@ -551,3 +551,36 @@ it('keeps independent free allowances and always-free love readings', async () =
   expect(rate('pair', history)).toBe('첫 상대 무료')
   for (const id of ['money', 'work', 'school']) expect(rate(id, [])).toBe('유료')
 })
+
+it('shows optional region only with a birth time and uses the selected correction on the card', async () => {
+  local.items.set('xauna.visitor.name', '봄날')
+  const pending = checkIn({})
+  await pick('키 받기')
+  await pick('무료로 오행 보기')
+  await fill({ date: '20000101' })
+  const time = document.querySelector<HTMLInputElement>('input[name=time]')!
+  const region = document.querySelector<HTMLSelectElement>('select[name=region]')!
+  expect(region.disabled).toBe(true)
+  expect(region.options).toHaveLength(18)
+  function changeTime(value: string) {
+    time.value = value
+    time.dispatchEvent(new Event('input'))
+  }
+  changeTime('01:28')
+  expect(region.disabled).toBe(false)
+  expect(region.value).toBe('')
+  region.value = 'seoul'
+  changeTime('')
+  expect(region.disabled).toBe(true)
+  expect(region.value).toBe('')
+  changeTime('01:28')
+  region.value = 'busan'
+  await pick('내 오행 보기')
+  await heard('무료 1회')
+  const result = document.querySelector('.elementCard')!.textContent
+  expect(result).toContain('부산 기준 · 보정 01:04')
+  expect(result).toContain('토 3')
+  await pick('오행만 보고 대청 입장')
+  await pending
+  expect([...local.items.values(), ...session.items.values()].join()).not.toMatch(/부산|busan/)
+})

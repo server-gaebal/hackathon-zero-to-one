@@ -1,3 +1,4 @@
+import { birthClock } from './birth-clock.js'
 import { firstYear, solarTerms } from './saju-terms.js'
 
 // Four pillars from a solar birth date in Korean time. The reading is entertainment, so nothing
@@ -39,8 +40,15 @@ const pillar = (stem, branch) => ({
 })
 
 // Without a birth time, noon stands in for the solar terms and the hour pillar is left out.
-export function pillars({ year, month, date }, time) {
-  const [hour, minute] = time ? time.split(':').map(Number) : [12, 0]
+export function pillars(birth, time, region) {
+  const { kst, solar } = birthClock(birth, time, region)
+  const midnight = Date.UTC(birth.year, birth.month - 1, birth.date)
+  const instant = new Date(midnight + Math.round(kst * 60000))
+  const year = instant.getUTCFullYear()
+  const month = instant.getUTCMonth() + 1
+  const date = instant.getUTCDate()
+  const hour = instant.getUTCHours()
+  const minute = instant.getUTCMinutes()
   const boundary = solarTerms[year - firstYear]?.[month - 1]
   let solarYear, term
   if (boundary !== undefined) {
@@ -55,17 +63,16 @@ export function pillars({ year, month, date }, time) {
     term = Math.floor(mod(longitude - 315, 360) / 30)
   }
   const yearStem = mod(solarYear - 4, 10)
-  // Korean clocks run about 30 minutes ahead of the Sun, so the first watch opens at 23:30.
-  const minutes = hour * 60 + minute + 30
+  // The day begins at 23:00 local solar time (23:30 for the default offset).
+  const minutes = solar + 60
   const watch = Math.floor(mod(minutes, 1440) / 120)
-  const count = Math.floor(Date.UTC(year, month - 1, date) / day) + (minutes >= 1440 ? 1 : 0)
+  const count = Math.floor(midnight / day) + Math.floor(minutes / 1440)
   const cycle = mod(count + 17, 60)
   const result = [
     pillar(yearStem, mod(solarYear - 4, 12)),
     pillar(mod((yearStem % 5) * 2 + 2 + term, 10), mod(term + 2, 12)),
     pillar(cycle % 10, cycle % 12),
   ]
-  // 23:00-23:29 still belongs to the last watch, which the half-hour shift already covers.
   if (time) result.push(pillar(mod(((cycle % 10) % 5) * 2 + watch, 10), watch))
   return result
 }
@@ -201,8 +208,8 @@ function explain(me, counts) {
   return { dayName, seasonName, distribution, text: origin + '\n전체 오행에서는 ' + distribution + '\n' + blend }
 }
 
-export function reading(birth, time, partner, feeling = 'unsure') {
-  const chart = pillars(birth, time)
+export function reading(birth, time, partner, feeling = 'unsure', region) {
+  const chart = pillars(birth, time, region)
   const counts = elements.map(
     (element) => chart.flatMap((p) => p.elements).filter((e) => e === element).length,
   )

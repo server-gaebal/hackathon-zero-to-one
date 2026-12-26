@@ -1,4 +1,5 @@
-import { readDate, reading } from './saju.js'
+import { birthClock, regions } from './birth-clock.js'
+import { readDate, reading, pillars } from './saju.js'
 import { picture } from './saju-art.js'
 import { future } from './future.js'
 import { localTest } from './future.js'
@@ -39,13 +40,20 @@ export function resetVisitChart() {
 }
 async function chart(talk, reset = false, matching = false) {
   if (current && !reset) return current
-  const { birth, time, gender } = await talk.ask(
+  const { birth, time, gender, region } = await talk.ask(
     matching
       ? '인연을 찾으려면 먼저 오행을 확인해야 해요. 양력 생일을 알려 주세요.'
       : '오행을 보려면 양력 생일을 알려 주세요.',
     {
       fields: `<label>생년월일<input name="date" inputmode="numeric" maxlength="12" placeholder="예: 19980314"></label>
       <label>태어난 시간 · 모르면 비워 두세요<input name="time" type="time"></label>
+      <div class="birthRegion" hidden>
+        <label>태어난 지역 · 선택<select name="region" disabled>
+          <option value="">모름 · 기본 보정</option>
+          ${regions.map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}
+        </select></label>
+        <small>선택하면 기준 도시의 경도와 당시 한국 표준시·서머타임을 반영해요. 비워 두면 30분을 빼요.</small>
+      </div>
       <fieldset class="birthGender">
         <legend>나의 성별 · 선택</legend>
         <div>
@@ -60,19 +68,32 @@ async function chart(talk, reset = false, matching = false) {
           form.elements.date.value = isoDate(current.birth)
           form.elements.time.value = current.time
           form.elements.gender.value = current.gender
+          form.elements.region.value = current.region
         }
+        const syncRegion = () => {
+          const hidden = !form.elements.time.value
+          form.querySelector('.birthRegion').hidden = hidden
+          form.elements.region.disabled = hidden
+          if (hidden) form.elements.region.value = ''
+        }
+        form.elements.time.oninput = form.elements.time.onchange = syncRegion
+        form.elements.region.onchange = () => {
+          form.querySelector('.talkOption').scrollIntoView?.({ block: 'nearest' })
+        }
+        syncRegion()
       },
       submit: '내 오행 보기',
       read(form) {
         const birth = readDate(form.elements.date.value)
-        return birth
-          ? { value: { birth, time: form.elements.time.value, gender: form.elements.gender.value } }
-          : { error: '실제 생일을 여덟 자리로 적어 주세요.' }
+        if (!birth) return { error: '실제 생일을 여덟 자리로 적어 주세요.' }
+        const time = form.elements.time.value
+        const region = time && form.elements.region.value
+        return { value: { birth, time, region, gender: form.elements.gender.value } }
       },
     },
   )
-  const result = reading(birth, time)
-  current = { ...result, birth, time, gender }
+  const result = reading(birth, time, undefined, 'unsure', region)
+  current = { ...result, birth, time, gender, region }
   // Older results lack the source chart. Refresh only an exact match after re-entry.
   const history = records()
   if (history.some((r) => r.code.startsWith('basic-0-'))) {
@@ -91,7 +112,7 @@ async function chart(talk, reset = false, matching = false) {
 }
 
 function interpretation(c, id, i, partner) {
-  const r = (feeling) => reading(c.birth, c.time, partner, feeling)
+  const r = (feeling) => reading(c.birth, c.time, partner, feeling, c.region)
   const rhythm = [
     '새로운 시도를 반기는',
     '따뜻한 반응에서 힘을 얻는',
@@ -151,7 +172,14 @@ async function display(talk, item, save = false, choices) {
   return choice
 }
 async function readingCode(c, id, index, partner) {
-  const raw = [isoDate(c.birth), c.time, partner ? isoDate(partner) : ''].join('|')
+  const parts = [isoDate(c.birth), c.time, partner ? isoDate(partner) : '']
+  // Reuse previous purchases when the correction leaves all pillars unchanged.
+  if (c.region) {
+    const base = pillars(c.birth, c.time)
+    if (c.pillars.some((p, i) => p.text !== base[i].text))
+      parts.push(c.pillars.map((p) => p.text).join(''))
+  }
+  const raw = parts.join('|')
   return (
     id +
     '-' +
@@ -237,7 +265,9 @@ function elementCard(c) {
     c.explanation.seasonName +
     '</small><small>' +
     c.counts.map((n, i) => '목화토금수'[i] + ' ' + n).join('　') +
-    '</small></figcaption></figure>'
+    '</small>' +
+    (c.region ? '<small>' + birthClock(c.birth, c.time, c.region).label + '</small>' : '') +
+    '</figcaption></figure>'
   )
 }
 
