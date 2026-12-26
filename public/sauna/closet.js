@@ -114,7 +114,7 @@ export function fittingPanel(panel, viewer, store, dress, openShop) {
   return panel.querySelector('.cabinetBody')
 }
 
-export function controls(body, viewer, shirt, towel, save, rest, openShop) {
+export function controls(body, viewer, shirt, towel, save, rest, openShop, changeLook) {
   const row = (which, values) =>
     values
       .map(
@@ -124,6 +124,7 @@ export function controls(body, viewer, shirt, towel, save, rest, openShop) {
       )
       .join('')
   body.innerHTML = `<div class="collection">
+    <div class="fabricHead" style="margin-bottom:12px"><h3>캐릭터</h3><div class="types" role="group" aria-label="캐릭터 외형"><button data-look="0" style="padding:0 12px">여자</button><button data-look="1" style="padding:0 12px">남자</button></div></div>
     <div class="fabricHead"><h3>찜질복</h3><button id="match">세트로 입기</button></div>
     <div class="fabrics">${row(1, sets)}</div>
     <h3>양머리 수건</h3><div class="fabrics">${row(0, towels)}</div>
@@ -137,6 +138,17 @@ export function controls(body, viewer, shirt, towel, save, rest, openShop) {
       .join('')}</div>
   </div><button class="primary">완료</button>`
   viewer.face(false)
+  const lookButtons = body.querySelectorAll('[data-look]')
+  function syncLook() {
+    lookButtons.forEach((b) => b.setAttribute('aria-pressed', +b.dataset.look === viewer.model.look))
+  }
+  lookButtons.forEach((b) => (b.onclick = () => {
+    const look = +b.dataset.look
+    viewer.model.setLook(look)
+    changeLook(look)
+    syncLook()
+  }))
+  syncLook()
   function apply() {
     viewer.model.dress(shirt, towel)
     body

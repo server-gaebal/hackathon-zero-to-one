@@ -349,7 +349,9 @@ export function attachSauna(
       }
       if (
         !Array.isArray(a) ||
-        (a.length !== 8 && !validExtras(a.slice(8))) ||
+        (a.length !== 8 && a.length !== 10 && a.length !== 11) ||
+        (a.length >= 10 && !validExtras(a.slice(8, 10))) ||
+        (a.length === 11 && a[10] !== 0 && a[10] !== 1) ||
         !a.every((n) => Number.isFinite(n) && Math.abs(n) < 100)
       )
         return

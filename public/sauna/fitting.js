@@ -80,12 +80,16 @@ export function thumbnails(renderer, model) {
   model.updateWorldMatrix(true, true)
   sets.forEach((set, i) => {
     const tee = cell(i, 0),
-      cotton = cloth(set[2])
+      cotton = cloth(set[2]),
+      trim = cloth(set[2])
+    trim.color.multiplyScalar(0.83)
+    trim.side = T.DoubleSide
     cotton.bumpScale = 0.004
     model.traverse((o) => {
-      if (o.name !== 'crew-tee' && o.name !== 'short-sleeve') return
-      // Borrow only the position and a clone of the garment geometry.
-      const part = mesh(tee, o.geometry.clone(), cotton, 0, 0, 0)
+      if (!['crew-tee', 'short-sleeve', 'collar-trim', 'shirt-emblem', 'neckline'].includes(o.name)) return
+      // Borrow the garment geometry, including the recolored crossover trim.
+      const material = o.name === 'collar-trim' ? trim : ['shirt-emblem','neckline'].includes(o.name) ? o.material.clone() : cotton
+      const part = mesh(tee, o.geometry.clone(), material, 0, 0, 0)
       o.matrixWorld.decompose(part.position, part.quaternion, part.scale)
       part.position.y -= 0.648
     })
