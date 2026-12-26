@@ -1,3 +1,4 @@
+import { refreshment } from './furnishings.js'
 import { rooftop } from './rooftop.js'
 import { bathRooms } from './bathRooms.js'
 import { checkIn, visitPanel, wrist } from './visit.js'
@@ -155,9 +156,8 @@ me.accessorize(...rest.equipped)
 cyl(me.hand, 0, -0.308, 0, 0.088, 0.071, 0xf05d28)
 cyl(me.hand, 0.085, -0.31, 0, 0.058, 0.021, 0xff7638).rotateZ(Math.PI / 2)
 cyl(me.hand, 0.098, -0.31, 0, 0.048, 0.009, 0xffe3b7).rotateZ(Math.PI / 2)
-const drinkCup = group(me.hand, 0, -0.34, 0)
-cyl(drinkCup, 0, 0, 0, 0.07, 0.13, 0xf6c27a)
-cyl(drinkCup, 0, 0.067, 0, 0.073, 0.012, 0xffe6b4)
+const drinkCup = refreshment(me, -0.047, 0.646, 0.42, false)
+drinkCup.scale.setScalar(0.62)
 drinkCup.visible = false
 const drinkSound = new Audio('/sauna/audio/drink.mp3')
 let updateShop
@@ -1097,9 +1097,10 @@ function frame(now) {
   if (drinking) {
     const elapsed = now - drinkStart
     const lift = Math.min(1, elapsed / 450, (3000 - elapsed) / 450)
-    me.hand.rotation.x += (-2.35 - me.hand.rotation.x) * lift
-    me.hand.rotation.z += (-0.6 - me.hand.rotation.z) * lift
-    drinkCup.rotation.x = 2.35 * lift
+    me.hand.rotation.x += (-1.2 - me.hand.rotation.x) * lift
+    me.hand.rotation.z += (-0.7 - me.hand.rotation.z) * lift
+    drinkCup.position.y = 0.646 - 0.18 * (1 - lift)
+    drinkCup.position.z = 0.42 - 0.12 * (1 - lift)
   }
   ladle.visible = stream.visible = now < pourEnd - 2250
   if (stream.visible) {

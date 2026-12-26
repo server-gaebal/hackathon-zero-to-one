@@ -113,7 +113,7 @@ export function kiln(g, brass, tint) {
     cyl(grip, 0, 0, 0.139, 0.055, 0.28, brass).rotateZ(pi / 2)
   }
 }
-export function refreshment(g, x, y, z) {
+export function refreshment(g, x, y, z, castShadow = true) {
   const cup = group(g, x, y, z)
   const amber = 0xf5ab48
   turned(
@@ -136,7 +136,8 @@ export function refreshment(g, x, y, z) {
   straw.rotation.z = -0.18
   cyl(straw, 0, 0.105, 0, 0.016, 0.24, 0xe65440)
   for (let i = 0; i < 5; i++) cyl(straw, 0, 0.019 + i * 0.044, 0, 0.0165, 0.014, 0xffedd5)
-  shadow(cup, 0, 0, 0.56, 0.51, 0.003)
+  if (castShadow) shadow(cup, 0, 0, 0.56, 0.51, 0.003)
+  return cup
 }
 export function eggTray(parent, x, y, z) {
   const g = group(parent, x, y, z)
