@@ -61,6 +61,16 @@ export const songs = [
   ],
   ['식혜 한 모금', 74, '25164125', 'pluck', [4, 2, 7, 9, 4, 7, 2, null], [9, 7, 4, 2, 7, 4, 2, 0]],
   ['바닷바람', 70, '14516451', 'keys', [0, 7, 9, 12, 9, 4, 7, null], [7, 4, 2, 9, 7, 4, 2, 0]],
+  null, // The rooftop keeps its voice-chat space quiet.
+  ['초록빛 낮잠', 60, '14256451', 'felt', [4, 7, 9, null, 5, 2, 7, 2], [4, 0, 9, 5, 2, 7, 4, null]],
+  [
+    '눈송이 한 모금',
+    82,
+    '41566251',
+    'bell',
+    [9, 12, 7, 4, 2, null, 4, 9],
+    [12, 16, 14, 5, 7, 2, 0, null],
+  ],
 ]
 const chords = {
   1: [-24, -12, -5, -1, 4],
@@ -76,6 +86,7 @@ const colors = {
   felt: [1, 0.16, 0.04],
   pad: [1, 0.12, 0.035],
   bass: [1, 0.18],
+  nylon: [1, 0.39, 0.17, 0.057, 0.018],
 }
 export function soundtrack(ctx, output) {
   const gain = (dest, volume) => {
@@ -95,7 +106,7 @@ export function soundtrack(ctx, output) {
   function play(id, hz, renderSeconds = 0) {
     const [title, bpm, progression, voice, first, answer] = songs[id]
     const beat = 60 / bpm,
-      base = (hz || 523.25) / (hz > 700 ? 4 : 2)
+      base = id === 11 ? hz : (hz || 523.25) / (hz > 700 ? 4 : 2)
     const start = ctx.currentTime + 0.055
     const bus = gain(output, 0),
       dry = gain(bus, 1),
@@ -112,10 +123,47 @@ export function soundtrack(ctx, output) {
       if (end) osc.stop(end)
       active.add(osc)
       osc.onended = () => active.delete(osc)
+      return osc
     }
     if (hz) {
       oscillator(tone, hz, null, start)
       tone.gain.setTargetAtTime(0.017 * Math.min(1, 528 / hz), start, 0.83)
+    }
+    const forest = id === 11,
+      ice = id === 12
+    if (forest || ice) {
+      // Separate noise bands move independently, like leaves above a stream or wind over ice.
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate)
+      const samples = noise.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+      const layers = forest
+        ? [
+            [820, 0.19, -0.47],
+            [3400, 0.058, 0.52],
+          ]
+        : [
+            [310, 0.34, 0.42],
+            [1190, 0.11, -0.51],
+          ]
+      for (const [center, level, position] of layers) {
+        const source = ctx.createBufferSource(),
+          band = ctx.createBiquadFilter()
+        const pan = ctx.createStereoPanner()
+        source.buffer = noise
+        source.loop = true
+        band.type = 'bandpass'
+        band.frequency.value = center
+        band.Q.value = ice ? 2.6 : 1.2
+        pan.pan.value = position
+        const air = gain(pan, level)
+        source.connect(band).connect(air)
+        pan.connect(bus)
+        oscillator(gain(air.gain, level * 0.43), position < 0 ? 0.11 : 0.17, null, start)
+        oscillator(gain(band.frequency, center * 0.24), position < 0 ? 0.071 : 0.053, null, start)
+        source.start(start, position < 0 ? 0 : 2.6)
+        active.add(source)
+        source.onended = () => active.delete(source)
+      }
     }
     // Two dark, staggered reflections leave the centre clear for the melody.
     for (const side of [-1, 1]) {
@@ -152,6 +200,19 @@ export function soundtrack(ctx, output) {
       amp.exponentialRampToValueAtTime(0.0001, end)
       oscillator(ampNode, base * 2 ** (pitch / 12), kind, t, end + 0.02)
     }
+    function accent(at, from, to, volume, seconds, side) {
+      const t = start + at * beat
+      if (t < ctx.currentTime) return
+      const pan = ctx.createStereoPanner()
+      pan.pan.value = side
+      pan.connect(bus)
+      const g = gain(pan, 0)
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(volume, t + 0.018)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+      const osc = oscillator(g, from, null, t, t + seconds + 0.01)
+      osc.frequency.exponentialRampToValueAtTime(to, t + Math.min(seconds * 0.8, 0.14))
+    }
     let bar = 0
     function schedule() {
       const horizon = renderSeconds || ctx.currentTime - start + 2
@@ -160,6 +221,38 @@ export function soundtrack(ctx, output) {
           cycle = Math.floor(bar / 8),
           at = bar * 4
         const chord = chords[progression[i]]
+        if (forest || ice) {
+          note(at, chord[0], 0.154, 4.55, 'bass')
+          for (const k of [1, 2, 3])
+            note(at + k * 0.05, chord[k], 0.052, 5.1, 'pad', (k - 2) * 0.53)
+          const phrase = i < 4 ? first : answer
+          const k = (i % 4) * 2
+          if (forest) {
+            const picking = cycle % 2 ? [1, 3, 2, 4] : [1, 2, 4, 3]
+            picking.forEach((n, j) =>
+              note(at + [0, 0.74, 1.53, 2.78][j], chord[n], 0.086, 2.3, 'nylon', -0.34),
+            )
+            note(at + 0.24, phrase[k], 0.19, 3.1, voice, 0.12)
+            note(at + 2.1, phrase[k + 1], 0.146, 2.5, voice, 0.19)
+            if (bar % 3 === 0) {
+              accent(at + 1.08, 1630, 2410, 0.033, 0.24, 0.55)
+              accent(at + 1.33, 2180, 1710, 0.026, 0.19, 0.49)
+            }
+            accent(at + 3.32, 471 + i * 13, 894, 0.038, 0.17, -0.56)
+          } else {
+            note(at, chord[1], 0.124, 3.4, 'felt', -0.27)
+            note(at + 1.48, chord[3], 0.097, 2.6, 'felt', 0.26)
+            note(at + (i % 2 ? 0.51 : 0), phrase[k], 0.143, 3.7, voice, -0.12)
+            note(at + 2.02, phrase[k + 1], 0.12, 3.2, voice, 0.24)
+            if (i % 2 === 0) {
+              note(at + 2.77, chord[4] + 12, 0.059, 2.4, voice, -0.37)
+              accent(at + 3.22, 1926, 1926, 0.022, 0.86, -0.62)
+              accent(at + 3.37, 2889, 2889, 0.011, 0.65, 0.59)
+            }
+          }
+          bar++
+          continue
+        }
         note(at, chord[0], 0.245, 4.4, 'bass')
         for (let k = 1; k < 4; k++)
           note(at + k * 0.035, chord[k], 0.081, 5.2, 'pad', (k - 2) * 0.47)

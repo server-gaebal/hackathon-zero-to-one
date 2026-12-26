@@ -1,5 +1,6 @@
 import { exitPlate } from './finishes.js'
 import { seatRunner } from './furnishings.js'
+import { roomFriend } from './roomFriends.js'
 import { furnishCoolRoom } from './coolRooms.js'
 import { rooms, coolRooms } from './catalog.js'
 import { themes, themedRoom } from './themes.js'
@@ -26,6 +27,8 @@ export function build(scene, id, solo) {
   )
   const cool = coolRooms[id]
   const breathe = cool && furnishCoolRoom(root, walls, updates, id)
+  const play = cool && roomFriend(root, id, updates, obstacles)
+  if (cool) zone(0, 0.15, 2.16, id === 12 ? '펭귄과 놀기' : '물레방아 돌리기', id === 12 ? 'heart' : 'droplet', 'play')
   if (lounge) furnishLounge(root, walls, updates)
   function npc(x, z, r, i, sit = false) {
     if (solo) return
@@ -113,5 +116,5 @@ export function build(scene, id, solo) {
       npc(4.13, lounge ? -1.5 : 1.35, -pi / 2, 3, true)
     }
   }
-  return { root, breathe, walls, zones, actors, updates, obstacles, w, d }
+  return { root, play, breathe, walls, zones, actors, updates, obstacles, w, d }
 }

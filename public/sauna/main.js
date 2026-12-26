@@ -32,7 +32,7 @@ import { tide } from './tide.js'
 let shore,
   watching = false
 import * as T from '/sauna/three.js'
-import { coolRooms } from './catalog.js'
+import { coolRooms, roomHz } from './catalog.js'
 import { build, rooms } from './rooms.js'
 import { sets, towels } from './costumes.js'
 import { studio, controls, fittingPanel } from './closet.js'
@@ -77,6 +77,22 @@ await Promise.all([
   document.fonts.load('50px Jua', '639 Hz'),
   document.fonts.load('500 24px Desk', '로비'),
 ])
+// Register before check-in so the first tap can unlock audio on mobile.
+let quiet = localStorage.getItem('xauna.muted') === '1'
+let ctx
+const gestures = ['pointerdown', 'touchend', 'keydown', 'click']
+function unlockSound() {
+  if (quiet || !window.AudioContext) return
+  ctx ??= new AudioContext()
+  if (ctx.state === 'running') {
+    for (const event of gestures) window.removeEventListener(event, unlockSound, true)
+    return
+  }
+  ctx.resume().then(() => {
+    if (ctx.state === 'running') unlockSound()
+  }).catch(() => {}) // Keep the gesture listeners until playback is allowed.
+}
+if (!quiet) for (const event of gestures) window.addEventListener(event, unlockSound, true)
 const keyNumber = await checkIn(renderer)
 const keyButton = document.createElement('button')
 keyButton.id = 'visitKey'
@@ -114,8 +130,6 @@ let area,
   jz = 0,
   pourEnd = 0,
   toastTimer,
-  quiet = true,
-  ctx,
   master,
   player,
   track,
@@ -184,7 +198,16 @@ document.addEventListener('pointerdown', (e) => {
 })
 function music() {
   mixer.hidden = true
-  if (!ctx) return
+  if (!quiet && !player) {
+    unlockSound()
+    if (!ctx) return
+    master = ctx.createGain()
+    master.gain.value = 0
+    master.connect(ctx.destination)
+    shore = tide(ctx, master)
+    player = soundtrack(ctx, master)
+  }
+  if (!player) return
   adjustMix()
   track?.stop()
   track = null
@@ -193,8 +216,8 @@ function music() {
     return
   }
   if (quiet) return
-  const hz = rooms[id]?.[1]
-  track = player.play(coolRooms[id] ? 8 : id, hz)
+  const hz = roomHz(id)
+  track = player.play(id, hz)
   $('nowPlaying').textContent = track.title + (hz ? '  ·  ' + hz + ' Hz' : '')
 }
 function hiss() {
@@ -231,18 +254,9 @@ function tools() {
   dressButton.onclick = dress
   soundButton.setAttribute('aria-pressed', String(!quiet))
   soundButton.onclick = () => {
-    if (!ctx) {
-      ctx = new AudioContext()
-      master = ctx.createGain()
-      master.gain.value = 0
-      master.connect(ctx.destination)
-      shore = tide(ctx, master)
-      player = soundtrack(ctx, master)
-      adjustMix()
-    }
-    ctx.resume()
     quiet = !quiet
-    adjustMix()
+    localStorage.setItem('xauna.muted', quiet ? '1' : '0')
+    if (!quiet && player) unlockSound()
     music()
     tools()
     if (quiet) notify('소리 꺼짐')
@@ -428,7 +442,10 @@ function go(n, returning = false) {
   reactions?.clear()
   snackStart = -Infinity
   snackFocus = 0
-  if (area) dispose(area.root)
+  if (area) {
+    area.play?.stop()
+    dispose(area.root)
+  }
   id = n
   rest.enter(id)
   lastText = null
@@ -832,6 +849,7 @@ function act() {
   }
   if (!target) return id === 0 || id === 8 || id === 9 ? plan() : map()
   let { target: v, x, z, angle } = target
+  if (v === 'play') return area.play(quiet ? null : ctx, master)
   if (v === 'bath') {
     sitBath()
     chat.open()
@@ -1346,7 +1364,8 @@ function frame(now) {
               ? 1.26
               : 1.01) *
           (1 - cinematic)
-    if (coolRooms[id] && portrait) offset = 0.3
+    if (coolRooms[id] && portrait) offset = 0.46
+    if (id === 11) offset *= -1
     if (id === 10) offset = portrait ? 0.74 : 1.8
     if (id === 8) offset = portrait ? 0.67 : 1.49
     if (id === 9) offset *= 1 - 0.72 * T.MathUtils.smoothstep(pos.z, 3, 8)
