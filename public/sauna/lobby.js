@@ -44,7 +44,7 @@ export const stops = [
   ),
   stop('로비', 0, hubZ, 50, 45),
   stop('카운터', -4.32, shopZ - 1.13, 17, 77),
-  stop('탈의실', -4.32, shopZ + 1.08, 17, 90),
+  stop('사물함', 3.8, 25.65, 68, 92),
   stop('입구', 0, 22.6, 50, 80),
   stop('식혜', 4.32, shopZ + 1.08, 83, 90),
   stop('계란까기', 4.32, shopZ - 1.13, 83, 77),
@@ -646,7 +646,7 @@ export function lobby(scene, solo) {
     }
   }
   zone(-4.32, shopZ - 1.13, 1.48, '말 걸기', 'message-circle', 'talk')
-  zone(-4.32, shopZ + 1.08, 1.52, '갈아입기', 'shirt', 'dress')
+  zone(-4.32, shopZ + 1.08, 1.52, '말 걸기', 'message-circle', 'talk')
   zone(4.32, shopZ - 1.13, 1.48, '계란까기', 'circle-play', 'egg')
   zone(4.32, shopZ + 1.08, 1.52, '식혜 마시기', 'cup-soda', 'drink')
   // The sea-facing opening and its two resting platforms flank a clear central walkway.
@@ -710,6 +710,7 @@ export function lobby(scene, solo) {
         box(south, x + 0.28, y, 0.34, 0.097, 0.19, 0.048, f.ebony)
         ball(south, x + 0.28, y, 0.38, 0.045, 0.045, 0.043, gold)
       }
+  for (const x of [2.5, 4.8, 6.4]) zone(x, 25.75, 1.5, '갈아입기', 'shirt', 'dress')
   zone(0, 26.26, 1.16, '휴게실', 'cup-soda', 8)
   batch(south)
   batch(fixed)
