@@ -7,7 +7,7 @@ import { postcards } from './sauna-cards.js'
 
 import { directory, blobStore, memoryStore, type Store, type Bath } from './sauna-directory.js'
 import { realtime, type Connect, type Scope } from './sauna-relay.js'
-import { population, serveDashboard, type DashboardEnv } from './sauna-dashboard.js'
+import { population, serveDashboard, serveMonitor, type DashboardEnv } from './sauna-dashboard.js'
 import { network } from './sauna-network.js'
 
 const roof = 10
@@ -191,9 +191,10 @@ export function attachSauna(
     let start = Date.now(),
       frames = 0
     bridge.open()
-    if (req.url === '/api/sauna?dashboard') {
+    if (req.url === '/api/sauna?dashboard' || req.url === '/api/sauna?monitor') {
       s.once('close', () => { if (!ws.clients.size) bridge.close() })
-      return serveDashboard(s, dashboardEnv, () => bridge.ready()
+      const serve = req.url.endsWith('?monitor') ? serveMonitor : serveDashboard
+      return serve(s, dashboardEnv, () => bridge.ready()
         ? population([...guests(), ...bridge.others()], bridge.solo()) : null)
     }
     const id = s.guest

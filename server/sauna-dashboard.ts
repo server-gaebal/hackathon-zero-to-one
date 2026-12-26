@@ -1,7 +1,13 @@
+import { timingSafeEqual } from 'node:crypto'
 import type { WebSocket } from 'ws'
 import type { Guest } from './sauna-relay.js'
 
-export type DashboardEnv = { VITE_SUPABASE_URL?: string; VITE_SUPABASE_PUBLISHABLE_KEY?: string }
+export type DashboardEnv = {
+  VITE_SUPABASE_URL?: string
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string
+  XAUNA_MONITOR_SECRET?: string
+  SUPABASE_SERVICE_ROLE_KEY?: string
+}
 
 // Indices 0..12 match the game. The hall shares scene 9 with postcards.
 export function population(guests: Guest[], solo: number[][]) {
@@ -33,7 +39,11 @@ export async function dashboardStats(token: string, env: DashboardEnv) {
   })
   if (res.status === 401 || res.status === 403) return null
   if (!res.ok) throw Error('dashboard unavailable')
-  const data = (await res.json()) as Record<string, Record<string, number>>
+  return matchCounts(await res.json())
+}
+
+function matchCounts(raw: unknown) {
+  const data = raw as Record<string, Record<string, number>>
   return Object.fromEntries(
     ['reunion', 'crush', 'future'].map((key) => {
       const { registered, matched, pairs } = data[key]
@@ -90,5 +100,49 @@ export function serveDashboard(
     } finally {
       busy = false
     }
+  })
+}
+
+// One shot, on a dedicated socket. Never pass the bot token or DB key through the socket.
+export function serveMonitor(
+  socket: WebSocket,
+  env: DashboardEnv,
+  sample: () => ReturnType<typeof population> | null,
+) {
+  const expected = env.XAUNA_MONITOR_SECRET
+  if (!expected || !/^[a-f0-9]{64}$/.test(expected)) return socket.close(4403)
+  const deadline = setTimeout(() => socket.close(4401), 12000)
+  socket.once('close', () => clearTimeout(deadline))
+  socket.once('message', async (raw, binary) => {
+    const provided = raw.toString()
+    if (
+      binary ||
+      !/^[a-f0-9]{64}$/.test(provided) ||
+      !timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
+    )
+      return socket.close(4403)
+    // Allow other server instances to respond to the new relay participant.
+    const warm = new Promise<void>((resolve) => setTimeout(resolve, 3000))
+    const key = env.SUPABASE_SERVICE_ROLE_KEY
+    const url = env.VITE_SUPABASE_URL
+    let stats = null
+    try {
+      if (key && url && /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)) {
+        const res = await fetch(new URL('/rest/v1/rpc/xauna_monitor_counts', url), {
+          method: 'POST',
+          redirect: 'error',
+          signal: AbortSignal.timeout(7000),
+          headers: { apikey: key, authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+          body: '{}',
+        })
+        if (res.ok) stats = matchCounts(await res.json())
+      }
+    } catch {
+      /* report unavailable separately from zero */
+    }
+    await warm
+    if (socket.readyState !== 1) return
+    socket.send(JSON.stringify({ population: sample(), stats }))
+    socket.close(1000)
   })
 }

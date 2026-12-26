@@ -339,7 +339,7 @@ it('exposes no table and only the intended functions', async () => {
   const allowed = (role: 'anon' | 'member' | 'server') => rows.filter(r => r[role]).map(r => r.name).sort()
   // xauna_postcards also asks for the web server's secret. See postcards.test.ts.
   expect(allowed('anon')).toEqual(['xauna_config', 'xauna_postcards'])
-  expect(allowed('server')).toEqual(['xauna_alert_settle', 'xauna_insight'])
+  expect(allowed('server')).toEqual(['xauna_alert_settle', 'xauna_insight', 'xauna_monitor_counts'])
   expect(allowed('member')).toEqual(['xauna_alert', 'xauna_alert_confirmable', 'xauna_alert_order',
     'xauna_config', 'xauna_dashboard', 'xauna_future_x', 'xauna_mark', 'xauna_register', 'xauna_room'])
   expect(await t.admin(`select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
