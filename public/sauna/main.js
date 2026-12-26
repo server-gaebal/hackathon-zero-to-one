@@ -1,8 +1,8 @@
-import { refreshment } from './furnishings.js'
 import { rooftop } from './rooftop.js'
 import { bathRooms } from './bathRooms.js'
 import { checkIn, visitPanel, wrist } from './visit.js'
 import { chatAtDesk } from './intro.js'
+import { roomReactions, sipSeconds } from './reactions.js'
 import { heatCycle } from './heat.js'
 import { shimmer } from './shimmer.js'
 import { crowd } from './crowd.js'
@@ -15,6 +15,8 @@ import { shop } from './shop.js'
 import { restClock } from './rest.js'
 import { soundtrack, masterLevel } from './music.js'
 import { themes } from './themes.js'
+import { eggSeconds, shareBeats } from './eggSnack.js'
+import { snackFriends, stageSnack } from './snackPair.js'
 import { eggGame } from './egg.js'
 import { crush } from './crush.js'
 import { wayfinding } from './wayfinding.js'
@@ -30,6 +32,7 @@ import { tide } from './tide.js'
 let shore,
   watching = false
 import * as T from '/sauna/three.js'
+import { coolRooms } from './catalog.js'
 import { build, rooms } from './rooms.js'
 import { sets, towels } from './costumes.js'
 import { studio, controls, fittingPanel } from './closet.js'
@@ -94,6 +97,11 @@ function changeLook(next) {
 }
 const me = avatar(scene, shirt, towel, look),
   pos = me.position
+let eatingEgg = false
+let reactions,
+  snackStart = -Infinity,
+  snackFacing = 0,
+  snackFocus = 0
 let area,
   id = -1,
   yaw = 0,
@@ -105,7 +113,6 @@ let area,
   jx = 0,
   jz = 0,
   pourEnd = 0,
-  drinkStart = 0,
   toastTimer,
   quiet = true,
   ctx,
@@ -156,9 +163,6 @@ me.accessorize(...rest.equipped)
 cyl(me.hand, 0, -0.308, 0, 0.088, 0.071, 0xf05d28)
 cyl(me.hand, 0.085, -0.31, 0, 0.058, 0.021, 0xff7638).rotateZ(Math.PI / 2)
 cyl(me.hand, 0.098, -0.31, 0, 0.048, 0.009, 0xffe3b7).rotateZ(Math.PI / 2)
-const drinkCup = refreshment(me.hand, 0, -0.31, 0, false)
-drinkCup.scale.setScalar(0.62)
-drinkCup.visible = false
 const drinkSound = new Audio('/sauna/audio/drink.mp3')
 const eggSound = new Audio('/sauna/audio/egg-crack.mp3')
 let updateShop
@@ -190,7 +194,7 @@ function music() {
   }
   if (quiet) return
   const hz = rooms[id]?.[1]
-  track = player.play(id, hz)
+  track = player.play(coolRooms[id] ? 8 : id, hz)
   $('nowPlaying').textContent = track.title + (hz ? '  ·  ' + hz + ' Hz' : '')
 }
 function hiss() {
@@ -408,6 +412,7 @@ function addRoomThermometer(area, roomId) {
 }
 
 function go(n, returning = false) {
+  friends.clear()
   if (id === 10 && n !== 10) {
     if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'bath', op: 'leave' }))
     bath = null
@@ -420,6 +425,9 @@ function go(n, returning = false) {
   const entrance = n === -1
   if (entrance) n = 9
   panel.close()
+  reactions?.clear()
+  snackStart = -Infinity
+  snackFocus = 0
   if (area) dispose(area.root)
   id = n
   rest.enter(id)
@@ -427,7 +435,6 @@ function go(n, returning = false) {
   chat.enter(solo ? -2 : n, bath)
   sit = false
   pourEnd = 0
-  drinkStart = 0
   drinkSound.pause()
   target = null
   action.innerHTML = ''
@@ -451,6 +458,8 @@ function go(n, returning = false) {
             ? crush(scene, solo)
             : build(scene, n, solo)
   if (n !== 0 && rooms[n]) addRoomThermometer(area, n)
+  reactions = roomReactions(id, me)
+  if (area.breathe && !reducedMotion.matches) area.breathe(me, area.actors)
   heat = rooms[n] ? heatCycle() : null
   guests = []
   if (heat)
@@ -465,9 +474,9 @@ function go(n, returning = false) {
   if (!heat) refract(camera, null, true)
   constrainCamera = cameraBounds(n, area)
   hemi.intensity =
-    n === 8 || n === 10 ? 1.07 : (themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78))
+    coolRooms[n] || n === 8 || n === 10 ? 1.07 : (themes[n]?.light ?? (n === 1 ? 1.3 : n === 0 ? 1.26 : 1.78))
   sun.intensity =
-    n === 8 || n === 10 ? 1.21 : themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
+    coolRooms[n] || n === 8 || n === 10 ? 1.21 : themes[n] ? themes[n].light * 1.31 : n === 0 ? 1.68 : 1.86
   sun.position.set(4, 7, n === 0 ? -5 : 4)
   scene.background.set(n === 10 ? 0x0a1628 : n === 0 ? 0x39253f : 0x45231a)
   if (n !== 0 && shore) shore.move(0, 0)
@@ -491,7 +500,7 @@ function go(n, returning = false) {
               : -1.5
             : 0,
     0,
-    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.15 : 0.96,
+    n === 9 ? 2.12 : n === -1 ? 0.52 : n === 1 || themes[n] ? 1.19 : n === 0 ? 1.15 : coolRooms[n] && innerWidth < innerHeight ? 0.16 : 0.96,
   )
   if (entrance) {
     const [, x, z] = returning && entrances[from] ? entrances[from] : ['', 0, 22.6]
@@ -519,10 +528,10 @@ function updateLocation() {
   document.body.classList.toggle('hall', inLobby)
   document.body.classList.toggle('dusk', !inLobby)
   document.body.classList.toggle('blossom', id === 1)
-  hemi.color.set(0xfffcf4)
-  hemi.groundColor.set(0xc3b9aa)
+  hemi.color.set(id === 12 ? 0xd8f5ff : 0xfffcf4)
+  hemi.groundColor.set(id === 12 ? 0xb6deff : 0xc3b9aa)
   sun.color.set(
-    id === 8
+    id === 8 || id === 12
       ? 0xe2e8fa
       : (themes[id]?.sun ??
           (id === 1 ? 0xffeee1 : inLobby ? 0xfff6e6 : id === 0 ? 0xffdfbf : 0xffead2)),
@@ -551,7 +560,7 @@ function updateLocation() {
   $('where').innerHTML =
     '<span class="brand-pill"><img src="/sauna/x-auna-wordmark.png" alt="X-AUNA"></span>' +
     icon(
-      n === -1 ? 'map-pin' : n === 10 ? 'waves' : n === 9 ? 'mail' : rooms[n]?.[3] || 'cup-soda',
+      n === -1 ? 'map-pin' : n === 10 ? 'waves' : n === 9 ? 'mail' : coolRooms[n]?.[3] || rooms[n]?.[3] || 'cup-soda',
     ) +
     (n === -1
       ? '로비'
@@ -561,7 +570,7 @@ function updateLocation() {
           ? '익명 엽서'
           : n === 10
             ? '옥상 족욕탕'
-            : '휴게실')
+            : coolRooms[n]?.[0] || '휴게실')
 }
 function show(title, content) {
   panel.setAttribute('aria-label', title)
@@ -775,8 +784,26 @@ function seatHeight(x, z) {
   return id === 1 && z < -9.8 ? 0.548 : 0.555
 }
 let standingYaw, standingPitch
+const friends = snackFriends(me, others, panel, show, (packet) => {
+  if (ws?.readyState === 1) ws.send(JSON.stringify(packet))
+}, notify)
+function startSnack(egg) {
+  eatingEgg = egg
+  snackStart = performance.now()
+  snackFacing = me.rotation.y
+  if (inLobby && arrivalYaw != null) {
+    yaw = arrivalYaw
+    arrivalYaw = null
+  }
+}
+function drinkAlone() {
+  startSnack(false)
+  notify('시원한 식혜 한 모금!')
+  drinkSound.currentTime = 0
+  if (!quiet) drinkSound.play().catch(() => {})
+}
 function act() {
-  if (panel.open) return
+  if (friends.busy() || panel.open) return
   path = []
   if (sit) {
     sit = false
@@ -858,6 +885,7 @@ function act() {
     yaw = me.rotation.y + Math.PI
     pitch = 0
   } else if (v === 'egg') {
+    if (performance.now() - snackStart < (eatingEgg ? eggSeconds : sipSeconds) * 1000) return
     eggGame(panel, show, (level) => {
       if (quiet || !ctx) return
       if (level > 0) {
@@ -874,12 +902,26 @@ function act() {
       osc.connect(gain).connect(master)
       osc.start(t)
       osc.stop(t + 0.17)
-    })
+    }, () => {
+      startSnack(true)
+      notify('양머리에 톡! 한입 냠냠.')
+    }, friends.options(area.actors.find(o => o.snackHost)))
   } else if (v === 'drink') {
-    notify('시원한 식혜 한 모금!')
-    drinkStart = performance.now()
-    drinkSound.currentTime = 0
-    if (!quiet) drinkSound.play().catch(() => {})
+    if (performance.now() - snackStart < sipSeconds * 1000) return
+    const choices = friends.options(area.actors.find(o => o.snackHost), 'cheers')
+    if (!choices.length) return drinkAlone()
+    show('시원한 식혜 한 잔', '<p>누구랑 마실까요?</p>')
+    for (const [key, label, run] of [...choices, ['drinkAlone', '혼자 마시기', drinkAlone]]) {
+      const button = document.createElement('button')
+      button.id = key
+      button.textContent = label
+      if (key === choices[0][0]) button.className = 'primary'
+      button.onclick = () => {
+        panel.close()
+        run()
+      }
+      panel.append(button)
+    }
   } else ({ dress, pour, end, talk })[v]()
 }
 action.onclick = act
@@ -966,6 +1008,7 @@ world.onpointermove = (e) => {
 function connect() {
   ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/sauna')
   ws.onclose = () => {
+    friends.clear()
     chat.disconnect()
     if (id === 10) {
       go(-1)
@@ -976,7 +1019,8 @@ function connect() {
   ws.onmessage = (e) => {
     const packet = JSON.parse(e.data)
     if (packet.type) {
-      if (['postcard', 'refreshCards'].includes(packet.type)) letters.receive(packet)
+      if (packet.type === 'egg' || packet.type === 'cheers') friends.receive(packet, (id !== 9 && id !== 8) || solo || sit || performance.now() - snackStart < (eatingEgg ? eggSeconds : sipSeconds) * 1000)
+      else if (['postcard', 'refreshCards'].includes(packet.type)) letters.receive(packet)
       else if (packet.type === 'bath' && packet.kicked) {
         if (id === 10) {
           go(-1)
@@ -1023,6 +1067,7 @@ function allowed(x, z) {
       : id === 9
         ? Math.hypot(x, z + 0.43) > 1.39
         : id === -1 ||
+          !!coolRooms[id] ||
           Math.hypot(x, z + 1) > (id === 8 ? 1.48 : id === 1 || themes[id] ? 1.35 : 1.14))
   )
 }
@@ -1074,7 +1119,6 @@ function frame(now) {
   if (speed > 0.05 && !panel.open) {
     if (sit) act()
     pourEnd = 0
-    drinkStart = 0
     drinkSound.pause()
     let a = yaw + Math.atan2(x, z),
       step = Math.min(stepLimit, dt * 3.2 * Math.min(1, speed))
@@ -1096,18 +1140,52 @@ function frame(now) {
     chase.shift(pos.x - fromX, pos.z - fromZ)
   }
   if (id === 9 && pos.z > 4.18 !== inLobby) updateLocation()
-  me.pose(t, Math.min(1, speed), sit, now < pourEnd - 2250, seatHeight(pos.x, pos.z))
-  const drinking = drinkStart && now - drinkStart < 3000 && !pouring
-  drinkCup.visible = !!drinking
-  if (drinking) {
-    const elapsed = now - drinkStart
-    const lift = Math.min(1, elapsed / 450, (3000 - elapsed) / 450)
-    me.hand.rotation.x += (-1.2 - me.hand.rotation.x) * lift
-    me.hand.rotation.z += (-0.7 - me.hand.rotation.z) * lift
-    drinkCup.quaternion.copy(me.hand.quaternion).invert()
-    drinkCup.position.set(-0.065, -0.05, 0.12).applyQuaternion(drinkCup.quaternion)
-    drinkCup.position.y -= 0.31
+  const duration = eatingEgg ? eggSeconds : sipSeconds
+  let elapsedSnack = Math.max(0, (now - snackStart) / 1000)
+  if (speed > 0.05 || sit || panel.open || elapsedSnack >= duration) {
+    snackStart = -Infinity
+    elapsedSnack = 0
   }
+  const pair = friends.frame(now, speed > 0.05 || sit)
+  const eggTime = pair?.type === 'egg' ? pair.time : eatingEgg ? elapsedSnack : 0
+  if (pair?.type === 'cheers' && !quiet && ctx && !reducedMotion.matches) {
+    for (const [beat, hz] of [[1.04, 1460], [1.07, 2180], [2.34, 420], [2.89, 420]]) {
+      if (pair.time < beat || pair.time - elapsed >= beat) continue
+      const tone = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime
+      tone.frequency.setValueAtTime(hz, at)
+      if (beat > 2) tone.frequency.exponentialRampToValueAtTime(235, at + 0.09)
+      gain.gain.setValueAtTime(0.075, at)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22)
+      tone.connect(gain).connect(master)
+      tone.start(at)
+      tone.stop(at + 0.23)
+    }
+  }
+  const drink = eatingEgg ? 0 : elapsedSnack
+  // Trigger short shell and bite sounds only while the gesture is still active.
+  if (eggTime && !quiet && ctx) {
+    for (const beat of pair ? shareBeats : [1.09, 2.33, 3.14]) {
+      if (eggTime < beat || eggTime - elapsed >= beat) continue
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime
+      osc.type = beat < 2 ? 'triangle' : 'sine'
+      osc.frequency.setValueAtTime(beat < 2 ? 980 : 390, at)
+      osc.frequency.exponentialRampToValueAtTime(130, at + 0.085)
+      gain.gain.setValueAtTime(0.14, at)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.12)
+      osc.connect(gain).connect(master)
+      osc.start(at)
+      osc.stop(at + 0.13)
+    }
+  }
+  const focusTarget = elapsedSnack ? T.MathUtils.smoothstep(elapsedSnack, 0, .66) * (1 - T.MathUtils.smoothstep(elapsedSnack, duration - .85, duration - .06)) : 0
+  snackFocus = reducedMotion.matches ? 0 : T.MathUtils.damp(snackFocus, focusTarget, 13, elapsed)
+  if (elapsedSnack && !reducedMotion.matches) {
+    const angle = yaw + (eatingEgg ? -0.19 : 0.27) - snackFacing
+    const turn =
+      T.MathUtils.smoothstep(elapsedSnack, 0, 0.57) * (1 - T.MathUtils.smoothstep(elapsedSnack, duration - .64, duration - .02))
+    me.rotation.y = snackFacing + Math.atan2(Math.sin(angle), Math.cos(angle)) * turn
+  }
+  me.pose(t, Math.min(1, speed), sit, now < pourEnd - 2250, seatHeight(pos.x, pos.z))
   ladle.visible = stream.visible = now < pourEnd - 2250
   if (stream.visible) {
     me.hand.rotation.x = -2.01 + 0.08 * Math.sin((pourEnd - now) * 0.003)
@@ -1170,9 +1248,9 @@ function frame(now) {
   if (id === 9 && inLobby)
     info = path.length
       ? '이동 중'
-      : target?.target >= 0 && target.target < 8
+      : target?.target >= 0 && rooms[target.target]
         ? rooms[target.target][1] + ' Hz'
-        : ''
+        : coolRooms[target?.target]?.[1] || ''
   else if (id === 9) info = watching ? '바다 벤치' : path.length ? '이동 중' : ''
   if (themes[id]) info = ''
   if (id === 10) info = ''
@@ -1190,7 +1268,7 @@ function frame(now) {
       JSON.stringify(
         solo
           ? [-2, 0, 0, 0, 0, 0, 0, 0]
-          : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped, look],
+          : [id, pos.x, pos.z, me.rotation.y, shirt, towel, +sit, +pouring, ...rest.equipped, look, ...(eggTime && !pair ? [0, eggTime] : drink ? [drink] : [])],
       ),
     )
     lastSend = now
@@ -1231,7 +1309,8 @@ function frame(now) {
   } else {
     let portrait = innerWidth < innerHeight
     let distance = portrait ? 3.15 : 3.74
-    cinematic += ((now < pourEnd || drinking ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
+    cinematic += ((now < pourEnd ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
+    if (coolRooms[id] && portrait) distance += 1.06
     if (id === 10) distance += 1.4
     if (id === 8) distance += portrait ? 1.46 : 0.72
     if (id === 9)
@@ -1267,6 +1346,7 @@ function frame(now) {
               ? 1.26
               : 1.01) *
           (1 - cinematic)
+    if (coolRooms[id] && portrait) offset = 0.3
     if (id === 10) offset = portrait ? 0.74 : 1.8
     if (id === 8) offset = portrait ? 0.67 : 1.49
     if (id === 9) offset *= 1 - 0.72 * T.MathUtils.smoothstep(pos.z, 3, 8)
@@ -1277,6 +1357,10 @@ function frame(now) {
         (1 - cinematic) *
         (1 - 0.57 * T.MathUtils.smoothstep(-pos.z, 7, 9.1))
     if (id === 0 && pos.z < -4) offset *= 0.86
+    if (snackFocus > .001) {
+      distance = T.MathUtils.lerp(distance, portrait ? 2.25 : 2.96, snackFocus)
+      offset *= 1 - snackFocus
+    }
     let focus = cinematic * (rooms[id] && portrait ? 0.96 : 1.16)
     let fx = chase.focus.x + offset * Math.cos(yaw) - focus * Math.sin(yaw),
       fz = chase.focus.z - offset * Math.sin(yaw) - focus * Math.cos(yaw)
@@ -1293,7 +1377,7 @@ function frame(now) {
     camera.position.z = T.MathUtils.lerp(camera.position.z, 25.95, overview)
     angle = T.MathUtils.lerp(pitch, 0.158, overview)
   }
-  const sharedView = !sit && (id === 10 || id === 8 || (id === 9 && !inLobby))
+  const sharedView = !sit && (!!coolRooms[id] || id === 10 || id === 8 || (id === 9 && !inLobby))
   const portraitFov = sharedView
     ? 79
     : rooms[id] && !sit
@@ -1331,10 +1415,14 @@ function frame(now) {
       veil.style.setProperty('--radiant', glowLevel)
     refract(camera, state, still)
     me.sweat(t, state.skin, still)
-    for (const guest of guests) guest.sweat(t + (guest.id % 17), 0.63 + 0.25 * state.steam, still)
+    for (const guest of guests) {
+      guest.heatLevel = 0.63 + 0.25 * state.steam
+      guest.sweat(t + (guest.id % 17), guest.heatLevel, still)
+    }
     for (const guest of others.values()) {
       guest.heat ??= heatCycle()
       const other = guest.heat(id, guest.position.x, guest.position.z, pouring, elapsed)
+      guest.heatLevel = other.skin
       guest.sweat(t + (guest.id % 17), other.skin, still)
     }
     veil.style.opacity = state.warmth.toFixed(2)
@@ -1342,6 +1430,13 @@ function frame(now) {
     camera.userData.heat = state
   }
   for (let f of area.updates) f(t, pouring, view, camera)
+  const restorePair = pair && stageSnack(pair, camera, area.actors.find(o => o.snackHost), reducedMotion.matches, id)
+  if (pair) me.visible = true
+  reactions.update(
+    t, view, reducedMotion.matches,
+    [me, ...(heat ? guests : area.actors), ...others.values()],
+    drink, heat ? camera.userData.heat.skin : 0, pair ? 0 : eggTime, pair,
+  )
   if ((id === 0 || id === 9 || id === 1) && shore && !quiet) {
     let mix =
       id === 9
@@ -1363,6 +1458,7 @@ function frame(now) {
     renderer.render(scene, camera)
     chat.project(camera, me, others)
   }
+  restorePair?.()
   requestAnimationFrame(frame)
 }
 function openRoom() {
@@ -1372,16 +1468,16 @@ function openRoom() {
     if (camera.aspect > 1.24) overview = 1
     return
   }
-  if (location.hash === '#egg') {
+  if (location.hash === '#egg' || location.hash === '#cheers') {
     go(-1)
-    const counter = stops.find((stop) => stop.title === '계란까기')
+    const counter = stops.find((stop) => stop.title === (location.hash === '#cheers' ? '식혜' : '계란까기'))
     pos.set(counter.x, 0, counter.z)
     yaw = -Math.PI / 2
     me.rotation.y = Math.PI / 2
     pitch = 0.16
     return
   }
-  const index = rooms.findIndex(([, hz]) => '#' + hz === location.hash)
+  const index = location.hash === '#hinoki' ? 11 : location.hash === '#ice' ? 12 : rooms.findIndex(([, hz]) => '#' + hz === location.hash)
   go(location.hash === '#lounge' ? 8 : ['#postcards', '#maru'].includes(location.hash) ? 9 : index)
 }
 addEventListener('hashchange', openRoom)

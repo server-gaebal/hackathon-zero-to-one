@@ -10,3 +10,11 @@ export const rooms = [
 ]
 
 export const doorOrder = [0, 1, 2, 3, 6, 7, 4, 5]
+
+// IDs 8–10 already belong to the lounge, lobby and private rooftop.
+export const coolRooms = {
+  11: ['편백나무방', '선선함', '#467459', 'flower-2'],
+  12: ['아이스방', '차가움', '#38759a', 'droplet'],
+}
+export const doors = { ...rooms, ...coolRooms }
+export const doorRows = [...doorOrder.slice(0, 4).map((id, i) => [id, doorOrder[i + 4]]), [11, 12]]
