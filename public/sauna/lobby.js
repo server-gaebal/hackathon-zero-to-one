@@ -113,7 +113,8 @@ function counter(wall, updates, food, finish) {
     }
   plane(g, 0, 0.94, 0.826, 4.46, 0.62, glow(0xffb348, 0.95))
   shadow(g, 0, 0.33, 7.6, 3.7)
-  light(g, 0, 1.68, 1.6, 1.7, 4)
+  if (food) light(g, 0, 1.68, 1.6, 1.7, 4)
+  else light(g, 0, 2.6, 0.6, 0.8, 4)
   for (let s of [-1, 1]) {
     for (let k = 0; k < 3; k++) {
       const y = 0.94 + 0.62 * k
