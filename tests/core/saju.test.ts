@@ -62,3 +62,18 @@ it('describes ties without inventing a fourth pillar when time is unknown', () =
   expect(result.explanation.distribution).toContain('화·토 기운이 각각 2개')
   expect(result.explanation.text).not.toContain('가장 많아요')
 })
+
+it('gives each stem and season its own portrait and preserves both portraits in a pair', () => {
+  const portraits = new Set<string>()
+  for (let stem = 0; stem < 10; stem++) {
+    for (let season = 0; season < 4; season++) {
+      const html = picture({ stem, season })
+      expect(html).toContain(stem < 5 ? 'omen-1.webp' : 'omen-2.webp')
+      expect(html).not.toMatch(/undefined|NaN/)
+      portraits.add(html)
+    }
+  }
+  expect(portraits.size).toBe(40)
+  const sea = { stem: 8, season: 2 }
+  expect(picture(sea, sea).match(/<image /g)).toHaveLength(2)
+})
