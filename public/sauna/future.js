@@ -1,4 +1,5 @@
 import { loadMatch } from './match.js'
+import { showInsight } from './insight.js'
 import { isoDate } from './crushMemory.js'
 import { Left } from './talk.js'
 
@@ -191,7 +192,7 @@ async function account() {
   const api = await loadMatch()
   let owner = await api.currentGoogleUser()
   return {
-    owner,
+    get owner() { return owner },
     async request(cmd, payload) {
       if (!owner) owner = await api.requireGoogle()
       return api.futureRequest(owner, cmd, payload)
@@ -199,7 +200,7 @@ async function account() {
   }
 }
 
-async function person(talk, state, peer, request) {
+async function person(talk, state, peer, request, owner) {
   const common = peer.hobbies.filter((i) => state.profile.hobbies.includes(i)).map((i) => hobbies[i])
   const element = '목화토금수'[peer.element]
   const relation = {
@@ -217,8 +218,8 @@ async function person(talk, state, peer, request) {
     ' ' +
     (element ? '내게 적은 ' + element + ' 기운을 상대가 보완해요. ' : '') +
     (common.length ? '공통 관심사 · ' + common.join(', ') : '서로의 취향을 물어보세요.')
-  talk.card('<div class="futureCard">' + safe(blurb) + '</div>')
-  const cmd = await talk.choose(peer.name + (peer.word ? ' #' + peer.word : ''), [
+  const options = [
+    ['insight', '추천 이유 더 보기'],
     ...(peer.lines
       ? [['chat', '서로 수락 · 대화 열기']]
       : peer.liked
@@ -228,9 +229,19 @@ async function person(talk, state, peer, request) {
     ['block', '차단'],
     ['report', '신고하고 차단'],
     [null, '목록으로', true],
-  ])
-  talk.card()
+  ]
   const token = peer.token
+  let cmd
+  do {
+    talk.card('<div class="futureCard">' + safe(blurb) + '</div>')
+    cmd = await talk.choose(peer.name + (peer.word ? ' #' + peer.word : ''), options)
+    talk.card()
+    if (cmd === 'insight') {
+      const result = await showInsight(talk, { topic: 'match', candidate: token }, owner)
+      if (result === 'denied') return request('load')
+      if (result === 'fallback') await talk.say('지금은 기본 추천 이유를 보여드릴게요.\n' + blurb)
+    }
+  } while (cmd === 'insight')
   if (cmd !== 'chat') return cmd ? request(cmd, { token }) : state
   while (peer?.lines) {
     const body = await talk.ask(peer.name + '님과의 대화 · ' + peer.lines.length + '/100', {
@@ -305,7 +316,7 @@ export async function future(talk, name, getChart, beforeRegistration) {
         ],
       )
       if (!cmd) return
-      if (typeof cmd === 'object') state = await person(talk, state, cmd, request)
+      if (typeof cmd === 'object') state = await person(talk, state, cmd, request, api.owner)
       else if (cmd === 'edit') {
         const data = await edit(talk, name, await getChart(), state.profile)
         if (data) state = await request('save', data)

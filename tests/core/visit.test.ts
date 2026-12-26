@@ -144,7 +144,7 @@ it('offers matching after the reading and enters the hall directly without regis
   expect(answers()).not.toContain('내 오행과 어울리는 인연 찾기')
   await pick('상세 사주 지금 보기 · 첫 1회 무료')
   await heard('종합 사주 · 나의 기본 기질')
-  expect(answers()).toEqual(['대청 바로 입장', '내 오행과 어울리는 인연 찾기'])
+  expect(answers()).toEqual(['대청 바로 입장', '연애 풀이 더 보기 · 무료', '내 오행과 어울리는 인연 찾기'])
   await pick('대청 바로 입장')
   await pending
   expect(document.querySelector('#reception')).toBeNull()

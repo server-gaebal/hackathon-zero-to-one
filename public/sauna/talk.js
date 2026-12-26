@@ -128,16 +128,27 @@ export function conversation(root, { speaker = '양머리', skip } = {}) {
     finish()
   })
 
-  function say(line, onReveal) {
-    return pending((resolve) => {
-      next.onclick = resolve
-      speak(line, () => {
-        reply.replaceChildren()
-        next.hidden = false
-        onReveal?.()
-        next.focus({ preventScroll: true })
+  async function say(line, onReveal, privateSignal) {
+    try {
+      await pending((resolve) => {
+        next.onclick = resolve
+        privateSignal?.addEventListener('abort', resolve, { once: true })
+        speak(line, () => {
+          reply.replaceChildren()
+          next.hidden = false
+          onReveal?.()
+          next.focus({ preventScroll: true })
+        }, !privateSignal)
       })
-    })
+    } finally {
+      if (privateSignal) {
+        privateSignal.removeEventListener('abort', next.onclick)
+        hush()
+        finish = undefined
+        box.querySelector('.talkTyped').textContent = ''
+        box.querySelector('.talkFull').textContent = ''
+      }
+    }
   }
 
   // options: [value, label, quiet?, icon?]. Equal answers become a plain list, so only a

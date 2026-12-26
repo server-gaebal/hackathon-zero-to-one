@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Account } from './christmas/Account'
 import { cancelGoogle, currentGoogleUser, requireGoogle, signOutGoogle } from './christmas/google'
-import { deletePaired, readPaired, readSeason, requestPaired, sealPaired } from './christmas/pairing'
+import { authorization, deletePaired, readPaired, readSeason, requestPaired, sealPaired } from './christmas/pairing'
 import { places, type Answers } from './christmas/Questions'
 import { messageText, type Action, type RoomState } from './christmas/Room'
 import { useRoomSync } from './christmas/useRoomSync'
@@ -229,7 +229,37 @@ export function mountMatch(container: HTMLElement, panel: HTMLDialogElement) {
   root.render(<Box close={() => panel.close()} />)
 }
 
-export { currentGoogleUser, requireGoogle }
+export { currentGoogleUser, requireGoogle, cancelGoogle }
+export { onAccountChange } from './christmas/google'
+
+type PersonalTopic = 'style' | 'affection' | 'comfort' | 'tempo' | 'pattern'
+type Insight =
+  | { topic: PersonalTopic, replay: true }
+  | {
+      topic: PersonalTopic
+      facts: { kind: 'reading', stem: number, season: number, counts: number[] }
+    }
+  | { topic: 'match', candidate: string }
+
+export async function insightRequest(owner: string, payload: Insight, signal: AbortSignal) {
+  const token = await authorization(owner).catch(() => null)
+  if (!token) return null
+  const response = await fetch('/api/sauna-insight', {
+    method: 'POST',
+    headers: { Authorization: token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(16_000)]),
+  })
+  if (response.status === 404 && 'replay' in payload) return '아직 이 계정에 저장한 풀이가 없어요. 연애 풀이 더 보기에서 먼저 읽어 보세요.'
+  if (response.status === 401 || response.status === 403) return null
+  if (response.status !== 200) throw Error('insight')
+  const result: unknown = await response.json()
+  if (!result || typeof result !== 'object' || !('text' in result)
+      || typeof result.text !== 'string' || !result.text.trim()) throw Error('insight')
+  if (!await authorization(owner).catch(() => null)) return null
+  return result.text
+}
+
 export async function futureRequest(owner: string, cmd: string, payload: import('./types/database.types').Json) {
   const { client } = await import('./christmas/google')
   if (!client || await currentGoogleUser() !== owner) throw Error('login')

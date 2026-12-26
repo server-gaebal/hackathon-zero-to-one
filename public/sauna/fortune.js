@@ -1,7 +1,7 @@
 import { readDate, reading } from './saju.js'
 import { picture } from './saju-art.js'
-import { future } from './future.js'
-import { localTest } from './future.js'
+import { future, localTest } from './future.js'
+import { showInsight } from './insight.js'
 import { conversation, Left } from './talk.js'
 import { isoDate } from './crushMemory.js'
 
@@ -54,7 +54,7 @@ async function chart(talk, reset = false, matching = false) {
           <label><input type="radio" name="gender" value="" checked><span>나중에</span></label>
         </div>
       </fieldset>
-      <small>성별은 인연을 찾을 때만 써요. 오행은 기기에서 계산하고 지난 풀이와 무료 횟수는 이 브라우저에 저장해요.</small>`,
+      <small>성별은 인연을 찾을 때만 써요. 오행은 기기에서 계산하고 기본 풀이와 무료 횟수는 이 브라우저에 저장해요.</small>`,
       prepare(form) {
         if (current) {
           form.elements.date.value = isoDate(current.birth)
@@ -195,10 +195,43 @@ async function openReading(talk, id, index, partner) {
   )
   return true
 }
-const afterReading = [
-  [false, '대청 바로 입장'],
-  [true, '내 오행과 어울리는 인연 찾기', true],
-]
+const loveOption = ['insight', '연애 풀이 더 보기 · 무료']
+const hall = [false, '대청 바로 입장']
+const findMatch = [true, '내 오행과 어울리는 인연 찾기', true]
+const afterReading = [hall, loveOption, findMatch]
+
+async function loveReadings(talk, c) {
+  const request = c
+    ? { facts: { kind: 'reading', stem: c.me.stem, season: c.me.season, counts: c.counts } }
+    : { replay: true }
+  let question = !c
+    ? '이 계정에서 주제별로 가장 최근에 받은 풀이를 다시 볼 수 있어요.'
+    : '일간과 계절, 오행으로 AI가 풀어드려요. 재미로 읽어 보세요. 풀이는 로그인한 계정에 저장돼요.'
+  for (;;) {
+    const topic = await talk.choose(question, [
+      ['style', '나의 연애 스타일'],
+      ['affection', '좋아하는 마음을 표현하는 방식'],
+      ['comfort', '내가 편안함을 느끼는 연애'],
+      ['tempo', '나에게 맞는 연애 속도'],
+      ['pattern', '반복하기 쉬운 연애 패턴'],
+      [null, '돌아가기', true],
+    ])
+    if (!topic) return
+    const result = await showInsight(talk, { topic, ...request })
+    if (result !== 'shown') {
+      if (!c) return
+      await talk.say('기본 연애운을 들려드릴게요.\n' + interpretation(c, 'love', 0))
+      return
+    }
+    question = '또 어떤 마음이 궁금하세요?'
+  }
+}
+
+async function nextStep(talk, c, choice) {
+  if (choice !== 'insight') return choice
+  await loveReadings(talk, c)
+  return talk.choose('이제 어디로 갈까요?', [hall, findMatch])
+}
 
 function matchHint(c) {
   // Highlight one low element. Matching checks all five proportions.
@@ -290,7 +323,7 @@ export async function elements(talk, name, reset = false) {
     match = await display(talk, item, true, afterReading)
   } else match = await preview(talk, c)
   talk.card()
-  if (match) await future(talk, name, () => chart(talk))
+  if (await nextStep(talk, c, match)) await future(talk, name, () => chart(talk))
 }
 
 async function library(talk, name) {
@@ -298,19 +331,26 @@ async function library(talk, name) {
     const history = records()
     const id = await talk.choose('손목키 · 재미로 보는 사주예요. 지난 결과는 언제든 무료예요.', [
       ['elements', '오행 · 사주 유형  /  항상 무료'],
+      loveOption,
       ...Object.entries(topics).map(([id, [title]]) => [id, title + '  /  ' + rate(id, history)]),
-      ['past', '지난 풀이 보관함 · ' + history.length + '건'],
+      ['past', '지난 풀이 보관함 · 다시 보기 무료'],
       ...(current ? [['reset', '생일 다시 입력']] : []),
       [null, '대청으로', true],
     ])
     if (!id) return
+    if (id === 'insight') {
+      await loveReadings(talk, await chart(talk))
+      continue
+    }
     if (id === 'elements' || id === 'reset') return elements(talk, name, id === 'reset')
     const previous = history.filter((v) => id === 'past' || v.id === id)
     const options = previous.map((v, i) => [
       v,
       i + 1 + '. ' + v.title + ' · ' + v.subject + ' / 다시 보기 무료',
     ])
-    if (id !== 'past')
+    if (id === 'past') {
+      options.unshift(['replay', '계정에 저장한 연애 풀이'])
+    } else {
       for (const [i, title] of topics[id].slice(1).entries()) {
         const code = current && id !== 'pair' ? await readingCode(current, id, i) : null
         if (
@@ -320,9 +360,10 @@ async function library(talk, name) {
           continue
         options.push([i, (id === 'pair' ? '상대 생일 입력' : title) + ' · ' + rate(id, history)])
       }
+    }
     const pick = await talk.choose(
       id === 'past'
-        ? '이 기기에 저장한 지난 풀이예요.'
+        ? '계정에 저장한 연애 풀이와 이 기기에서 본 기본 풀이예요.'
         : topics[id][0] +
             ' · ' +
             (id === 'pair'
@@ -333,6 +374,10 @@ async function library(talk, name) {
       [...options, [null, '목록으로', true]],
     )
     if (pick === null) continue
+    if (pick === 'replay') {
+      await loveReadings(talk)
+      continue
+    }
     if (typeof pick === 'object') {
       await display(talk, pick)
       continue
@@ -362,7 +407,7 @@ export async function wristService(panel, show, name, match) {
         talk,
         name,
         () => chart(talk, false, true),
-        (c) => preview(talk, c),
+        async (c) => nextStep(talk, c, await preview(talk, c)),
       )
     else await library(talk, name)
     panel.close()
