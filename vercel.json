@@ -73,6 +73,7 @@
     }
   ],
   "functions": {
+    "api/sauna-insight.ts": { "maxDuration": 20 },
     "api/carol.ts": {
       "maxDuration": 60
     }

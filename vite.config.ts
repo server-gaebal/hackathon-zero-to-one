@@ -2,20 +2,25 @@ import { execFileSync } from 'node:child_process'
 import { attachSauna } from './server/sauna'
 import { stories } from './api/stories'
 import { scores } from './api/scores'
-import { defineConfig, type Connect } from 'vite'
+import { saunaInsight } from './server/sauna-insight'
+import { defineConfig, loadEnv, type Connect, type ResolvedConfig } from 'vite'
 import carol from './api/carol'
 import react from '@vitejs/plugin-react'
 
 import { attachDates } from './server/dates'
 import { attachPlaza } from './server/plaza'
 
-function setupPublicRoutes(middlewares: Connect.Server) {
+function setupPublicRoutes(middlewares: Connect.Server, config: ResolvedConfig) {
   middlewares.use((req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (!['/sauna/index.html', '/sauna', '/sauna/', '/index.html'].includes(url.pathname)) return next()
     res.writeHead(308, { Location: '/' + url.search }).end()
   })
   middlewares.use('/api/carol', carol)
+  const env = loadEnv(config.mode, config.envDir, [
+    'VITE_SUPABASE_', 'SUPABASE_SERVICE_ROLE_KEY', 'SAUNA_INSIGHT_', 'OPENAI_API_KEY', 'GEMINI_API_KEY',
+  ])
+  middlewares.use('/api/sauna-insight', saunaInsight(env))
 }
 
 export default defineConfig({
@@ -31,8 +36,8 @@ export default defineConfig({
       configResolved(config) {
         execFileSync(process.execPath, ['scripts/sauna-assets.mjs'], { cwd: config.root })
       },
-      configureServer({ httpServer, middlewares }) {
-        setupPublicRoutes(middlewares)
+      configureServer({ httpServer, middlewares, config }) {
+        setupPublicRoutes(middlewares, config)
         middlewares.use('/api/scores', scores)
         middlewares.use('/api/stories', stories)
         if (httpServer) {
@@ -41,8 +46,8 @@ export default defineConfig({
           attachDates(httpServer)
         }
       },
-      configurePreviewServer({ httpServer, middlewares }) {
-        setupPublicRoutes(middlewares)
+      configurePreviewServer({ httpServer, middlewares, config }) {
+        setupPublicRoutes(middlewares, config)
         middlewares.use('/api/scores', scores)
         middlewares.use('/api/stories', stories)
         attachSauna(httpServer)
