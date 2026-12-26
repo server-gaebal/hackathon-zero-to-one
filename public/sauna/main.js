@@ -156,7 +156,7 @@ me.accessorize(...rest.equipped)
 cyl(me.hand, 0, -0.308, 0, 0.088, 0.071, 0xf05d28)
 cyl(me.hand, 0.085, -0.31, 0, 0.058, 0.021, 0xff7638).rotateZ(Math.PI / 2)
 cyl(me.hand, 0.098, -0.31, 0, 0.048, 0.009, 0xffe3b7).rotateZ(Math.PI / 2)
-const drinkCup = refreshment(me, -0.047, 0.646, 0.42, false)
+const drinkCup = refreshment(me.hand, 0, -0.31, 0, false)
 drinkCup.scale.setScalar(0.62)
 drinkCup.visible = false
 const drinkSound = new Audio('/sauna/audio/drink.mp3')
@@ -1099,8 +1099,9 @@ function frame(now) {
     const lift = Math.min(1, elapsed / 450, (3000 - elapsed) / 450)
     me.hand.rotation.x += (-1.2 - me.hand.rotation.x) * lift
     me.hand.rotation.z += (-0.7 - me.hand.rotation.z) * lift
-    drinkCup.position.y = 0.646 - 0.18 * (1 - lift)
-    drinkCup.position.z = 0.42 - 0.12 * (1 - lift)
+    drinkCup.quaternion.copy(me.hand.quaternion).invert()
+    drinkCup.position.set(-0.065, -0.05, 0.12).applyQuaternion(drinkCup.quaternion)
+    drinkCup.position.y -= 0.31
   }
   ladle.visible = stream.visible = now < pourEnd - 2250
   if (stream.visible) {
