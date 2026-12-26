@@ -1,3 +1,5 @@
+import { firstYear, solarTerms } from './saju-terms.js'
+
 // Four pillars from a solar birth date in Korean time. The reading is entertainment, so nothing
 // here is stored or sent anywhere.
 const stems = [...'갑을병정무기경신임계']
@@ -22,7 +24,7 @@ export function readDate(text, now = new Date()) {
   return { year, month, date }
 }
 
-// The Sun's apparent longitude, within about 0.01 degrees. It decides where the solar terms fall.
+// Retain the approximate calculation only for dates outside the published table.
 function sunLongitude(utc) {
   const n = (utc - Date.UTC(2000, 0, 1, 12)) / day
   const g = ((357.528 + 0.9856003 * n) * Math.PI) / 180
@@ -39,11 +41,20 @@ const pillar = (stem, branch) => ({
 // Without a birth time, noon stands in for the solar terms and the hour pillar is left out.
 export function pillars({ year, month, date }, time) {
   const [hour, minute] = time ? time.split(':').map(Number) : [12, 0]
-  const longitude = sunLongitude(Date.UTC(year, month - 1, date, hour - 9, minute))
-  // The saju year starts at ipchun (315 degrees), not on January 1.
-  const solarYear = month <= 2 && longitude >= 270 && longitude < 315 ? year - 1 : year
+  const boundary = solarTerms[year - firstYear]?.[month - 1]
+  let solarYear, term
+  if (boundary !== undefined) {
+    // At the exact KST minute of the solar term the new month begins.
+    // January starts in Dae-seol (term 10). Ipchun in February begins term 0.
+    const entered = (date - 1) * 1440 + hour * 60 + minute >= boundary
+    solarYear = month === 1 || (month === 2 && !entered) ? year - 1 : year
+    term = mod(month - (entered ? 2 : 3), 12)
+  } else {
+    const longitude = sunLongitude(Date.UTC(year, month - 1, date, hour - 9, minute))
+    solarYear = month <= 2 && longitude >= 270 && longitude < 315 ? year - 1 : year
+    term = Math.floor(mod(longitude - 315, 360) / 30)
+  }
   const yearStem = mod(solarYear - 4, 10)
-  const term = Math.floor(mod(longitude - 315, 360) / 30)
   // Korean clocks run about 30 minutes ahead of the Sun, so the first watch opens at 23:30.
   const minutes = hour * 60 + minute + 30
   const watch = Math.floor(mod(minutes, 1440) / 120)
