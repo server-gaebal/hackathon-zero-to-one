@@ -240,8 +240,8 @@ function panel(g, x, z, w, angle, f) {
 
 // Silk-screened burgundy room symbols on opaque, condensation-covered glass.
 function windowSymbol(c, name) {
-  c.strokeStyle = '#962c35'
-  c.fillStyle = '#962c35'
+  c.strokeStyle = name === '아이스방' ? '#397da5' : '#962c35'
+  c.fillStyle = c.strokeStyle
   c.lineWidth = 14
   c.lineCap = 'round'
   c.lineJoin = 'round'
@@ -265,7 +265,21 @@ function windowSymbol(c, name) {
     c.quadraticCurveTo(x - r * 0.15, y - r * 0.15, x, y - r)
     c.fill()
   }
-  if (name === '마음 정리') {
+  if (name === '아이스방') {
+    for (let j = 0; j < 6; j++) {
+      c.save()
+      c.translate(256, 256)
+      c.rotate(j * pi / 3)
+      c.beginPath()
+      c.moveTo(0, 0)
+      c.lineTo(0, -125)
+      c.moveTo(-27, -82)
+      c.lineTo(0, -105)
+      c.lineTo(27, -82)
+      c.stroke()
+      c.restore()
+    }
+  } else if (name === '마음 정리') {
     heart(248, 283, 92)
     c.beginPath()
     c.moveTo(307, 198)
@@ -345,14 +359,15 @@ function porthole(leaf, name, f) {
     [0.251, 0.045], [0.251, 0.009], [0.254, 0],
   ]
   const rim = new T.LatheGeometry(profile.map(([r, h]) => new T.Vector2(r, h)), 64)
-  cyl(leaf, 0, y, 0.099, 0.306, 0.026, f.walnut).rotateX(pi / 2)
-  mesh(leaf, rim, f.oak, 0, y, 0.085).rotateX(pi / 2)
+  cyl(leaf, 0, y, 0.099, 0.306, 0.026, name === '아이스방' ? 0x70a9c4 : f.walnut).rotateX(pi / 2)
+  mesh(leaf, rim, name === '아이스방' ? 0xc1e6f0 : f.oak, 0, y, 0.085).rotateX(pi / 2)
   const mist = draw(512, 512, (c, w, h) => {
     const fog = c.createRadialGradient(185, 126, 12, 256, 256, 300)
-    fog.addColorStop(0, '#e5d2b4')
-    fog.addColorStop(0.5, '#d1b99a')
-    fog.addColorStop(0.83, '#b5a089')
-    fog.addColorStop(1, '#918070')
+    const ice = name === '아이스방'
+    fog.addColorStop(0, ice ? '#effdff' : '#e5d2b4')
+    fog.addColorStop(0.5, ice ? '#d3f1fa' : '#d1b99a')
+    fog.addColorStop(0.83, ice ? '#a7d7e7' : '#b5a089')
+    fog.addColorStop(1, ice ? '#79adc5' : '#918070')
     c.fillStyle = fog
     c.fillRect(0, 0, w, h)
     let seed = 571
@@ -464,28 +479,29 @@ function doorVapor(parent, map, index) {
 // Recessed portals share the same depth and pivot as the door hit testing.
 function portal(g, x, i, f) {
   const d = group(g, x, 0, 0.02)
-  box(d, 0, 1.76, 0.104, 2.39, 3.52, 0.13, f.ebony)
-  const silk = solid(0xffe1ac)
+  const ice = i === 12
+  box(d, 0, 1.76, 0.104, 2.39, 3.52, 0.13, ice ? 0x537e9c : f.ebony)
+  const silk = solid(ice ? 0xd9f8ff : 0xffe1ac)
   for (const s of [-1, 1]) {
-    box(d, s * 1.104, 1.79, 0.272, 0.23, 3.58, 0.43, f.ash)
+    box(d, s * 1.104, 1.79, 0.272, 0.23, 3.58, 0.43, ice ? 0x9ccbdd : f.ash)
     box(d, s * 0.97, 1.57, 0.211, 0.042, 3.14, 0.15, f.brass)
     box(d, s * 0.881, 1.56, 0.203, 0.135, 3.12, 0.04, silk)
     for (let j = 0; j < 4; j++)
       box(d, s * (0.823 + j * 0.037), 1.56, 0.229, 0.009, 3.12, 0.018, f.oak)
-    plane(d, s * 0.865, 1.56, 0.26, 0.64, 4.72, glow(0xffbf73, 0.25))
+    plane(d, s * 0.865, 1.56, 0.26, 0.64, 4.72, glow(ice ? 0x9beaff : 0xffbf73, 0.25))
   }
-  box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, f.ash)
-  box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, f.oak)
+  box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, ice ? 0xb5dce9 : f.ash)
+  box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, ice ? 0x9ac7d9 : f.oak)
   const [name, hz] = doors[i]
   const plaque = draw(960, 236, (c, w, h) => {
     let seed = 7129 + i * 7919
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const finish = c.createLinearGradient(0, 0, 0, h)
-    finish.addColorStop(0, '#c4976a')
-    finish.addColorStop(0.09, '#bd875c')
-    finish.addColorStop(0.53, '#d4a678')
-    finish.addColorStop(0.92, '#ba8659')
-    finish.addColorStop(1, '#9d683f')
+    finish.addColorStop(0, ice ? '#d4f1f7' : '#c4976a')
+    finish.addColorStop(0.09, ice ? '#c1e5ef' : '#bd875c')
+    finish.addColorStop(0.53, ice ? '#dcf6fa' : '#d4a678')
+    finish.addColorStop(0.92, ice ? '#a9d4e4' : '#ba8659')
+    finish.addColorStop(1, ice ? '#79b0c8' : '#9d683f')
     c.fillStyle = finish
     c.fillRect(0, 0, w, h)
     for (let j = 0; j < 175; j++) {
@@ -510,7 +526,7 @@ function portal(g, x, i, f) {
     c.lineWidth = 3
     c.strokeRect(5, 5, w - 10, h - 10)
     c.textAlign = 'center'
-    c.fillStyle = '#382217'
+    c.fillStyle = ice ? '#194e70' : '#382217'
     c.shadowColor = 'rgba(73,35,15,0.45)'
     c.shadowOffsetY = 3
     c.shadowBlur = 2
@@ -530,14 +546,14 @@ function portal(g, x, i, f) {
   }
   const hinge = group(d, -0.8, 0, 0.316)
   const leaf = group(hinge, 0.8)
-  box(leaf, 0, 1.505, 0, 1.6, 2.988, 0.112, f.ebony)
-  for (let j = -4; j <= 4; j++) box(leaf, j * 0.177, 1.51, 0.064, 0.173, 2.965, 0.038, f.oak)
+  box(leaf, 0, 1.505, 0, 1.6, 2.988, 0.112, ice ? 0x668fa9 : f.ebony)
+  for (let j = -4; j <= 4; j++) box(leaf, j * 0.177, 1.51, 0.064, 0.173, 2.965, 0.038, ice ? 0x9cc9dc : f.oak)
   porthole(leaf, name, f)
   for (const y of [0.91, 1.75]) box(leaf, 0.571, y, 0.14, 0.034, 0.044, 0.12, f.brass)
   cyl(leaf, 0.571, 1.33, 0.207, 0.032, 1.17, f.brass)
   box(d, 0, 0.025, 0.35, 2.43, 0.04, 0.67, f.basalt)
   box(d, 0, 0.048, 0.598, 1.94, 0.008, 0.018, f.brass)
-  plane(d, 0, 0.014, 1.1, 3.72, 3.62, glow(0xffd595, 0.21)).rotateX(-pi / 2)
+  plane(d, 0, 0.014, 1.1, 3.72, 3.62, glow(ice ? 0x9fe9ff : 0xffd595, 0.21)).rotateX(-pi / 2)
   return hinge
 }
 
