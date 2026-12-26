@@ -30,6 +30,11 @@ it('lets a finger scroll the counter conversation, which is outside any dialog a
   expect(declared('.talkScroll *', 'touch-action')).toBe('pan-y')
 })
 
+it('keeps a pull at the top of the counter conversation from reaching the page', () => {
+  // Without this a downward drag could start the browser's pull-to-refresh and restart check-in.
+  expect(declared('.talkScroll', 'overscroll-behavior')).toBe('contain')
+})
+
 it('does not let the dialog cut the right side of the key ticket on a phone', () => {
   // A dialog is narrower than the key ticket below 449px unless its own limit is lifted.
   expect(declared('.keyTicket', 'width')).toBe('min(403px,92vw)')

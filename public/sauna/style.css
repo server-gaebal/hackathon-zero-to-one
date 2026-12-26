@@ -1645,7 +1645,7 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 }
 .talkTop {position:absolute;top:-21px;left:26px;right:22px;display:flex;justify-content:space-between;align-items:center}
 .talkName {font:400 21px/1 Jua,sans-serif;letter-spacing:0;color:#fff;background:var(--clay);padding:11px 20px 10px;border-radius:22px;transform:rotate(-2deg)}
-.talkScroll {margin:-6px;overflow:auto;scrollbar-width:thin;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:6px}
+.talkScroll {margin:-6px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:6px}
 /* At check-in the conversation sits outside any dialog, so it allows finger scrolling itself. */
 .talkScroll,.talkScroll * {touch-action:pan-y}
 .talk [hidden] {display:none}
