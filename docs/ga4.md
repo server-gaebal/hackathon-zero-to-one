@@ -4,7 +4,7 @@
 
 1. 팀 소유의 GA4 속성에서 웹 스트림을 만든다. 주소는 https://xauna.app, 시간대는 서울을 권장한다. [측정 ID 찾기](https://support.google.com/analytics/answer/12270356?hl=ko)
 2. 스트림의 **향상된 측정**을 끈다. 자동 폼·클릭·주소 변경 추적이 게임 이벤트와 섞이지 않게 한다. 연결된 외부 태그와 사용자 제공 데이터 수집도 사용하지 않는다. [설정 항목](https://support.google.com/analytics/answer/9216061?hl=ko)
-3. Vercel의 Production 환경에 VITE_GA4_MEASUREMENT_ID를 G-로 시작하는 웹 측정 ID로 지정한 후 다시 빌드한다. Pages를 쓸 때는 같은 이름의 저장소 변수를 사용한다. 비어 있으면 배너와 태그 모두 비활성화한다. 개발·미리보기에서는 비워두거나 별도 테스트 스트림만 쓴다.
+3. 운영 빌드의 https://xauna.app 게임에서만 G-G9EJMVHLKH로 연결한다. VITE_GA4_MEASUREMENT_ID가 정의되어 있으면 해당 값이 우선한다. 빈 문자열로 설정하면 비활성화한다. 미리보기, 개발 서버, 운영실과 인증 콜백은 제외한다. GTM 컨테이너는 추가하지 않는다.
 4. 관리의 맞춤 정의에서 이벤트 범위 측정기준 room_name, play_mode와 이벤트 범위 측정항목 active_ms(밀리초)를 만든다. 핵심 이벤트 후보는 future_registered, reunion_saved, crush_saved다.
 5. 새 브라우저에서 거절 시 Google 태그 요청이 없는지 확인한다. 동의 후 실시간 보고서에서 game_open, check_in, hall_enter를 확인한다. 아이스방과 편백방으로 이동한 뒤 room_enter와 room_time을 구분해 확인한다. 손목키에서 끈 뒤 다시 방문하면 태그를 로드하지 않아야 한다.
 
