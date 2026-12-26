@@ -1,6 +1,6 @@
 import { finishes, lettering, jar } from './finishes.js'
 import { refreshment, eggTray } from './furnishings.js'
-import { doors, doorRows } from './catalog.js'
+import { doors, doorRows, doorSubtitle } from './catalog.js'
 import * as T from '/sauna/three.js'
 import {
   group,
@@ -518,7 +518,7 @@ function portal(g, x, i, f) {
     c.font = '700 93px Desk,sans-serif'
     c.fillText(typeof hz === 'number' ? name + ' 싸우나' : name, w / 2, 109, w - 144)
     c.font = '600 66px Desk,sans-serif'
-    c.fillText(typeof hz === 'number' ? hz + ' Hz' : hz, w / 2, 201)
+    c.fillText(doorSubtitle(i), w / 2, 201, 346)
     c.shadowBlur = 0
     c.shadowOffsetY = 0
     c.fillStyle = '#754c31'

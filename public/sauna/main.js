@@ -32,7 +32,7 @@ import { tide } from './tide.js'
 let shore,
   watching = false
 import * as T from '/sauna/three.js'
-import { coolRooms } from './catalog.js'
+import { coolRooms, roomHz } from './catalog.js'
 import { build, rooms } from './rooms.js'
 import { sets, towels } from './costumes.js'
 import { studio, controls, fittingPanel } from './closet.js'
@@ -193,8 +193,8 @@ function music() {
     return
   }
   if (quiet) return
-  const hz = rooms[id]?.[1]
-  track = player.play(coolRooms[id] ? 8 : id, hz)
+  const hz = roomHz(id)
+  track = player.play(id, hz)
   $('nowPlaying').textContent = track.title + (hz ? '  ·  ' + hz + ' Hz' : '')
 }
 function hiss() {
@@ -428,7 +428,10 @@ function go(n, returning = false) {
   reactions?.clear()
   snackStart = -Infinity
   snackFocus = 0
-  if (area) dispose(area.root)
+  if (area) {
+    area.play?.stop()
+    dispose(area.root)
+  }
   id = n
   rest.enter(id)
   lastText = null
@@ -832,6 +835,7 @@ function act() {
   }
   if (!target) return id === 0 || id === 8 || id === 9 ? plan() : map()
   let { target: v, x, z, angle } = target
+  if (v === 'play') return area.play(quiet ? null : ctx, master)
   if (v === 'bath') {
     sitBath()
     chat.open()
@@ -1346,7 +1350,8 @@ function frame(now) {
               ? 1.26
               : 1.01) *
           (1 - cinematic)
-    if (coolRooms[id] && portrait) offset = 0.3
+    if (coolRooms[id] && portrait) offset = 0.46
+    if (id === 11) offset *= -1
     if (id === 10) offset = portrait ? 0.74 : 1.8
     if (id === 8) offset = portrait ? 0.67 : 1.49
     if (id === 9) offset *= 1 - 0.72 * T.MathUtils.smoothstep(pos.z, 3, 8)
