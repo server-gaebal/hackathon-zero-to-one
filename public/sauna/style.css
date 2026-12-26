@@ -1875,4 +1875,4 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 
 .sajuNotes {margin-top:10px;padding:10px 14px;border-radius:16px;background:#fff4df;color:#603f31;font-size:14px;line-height:1.65;text-align:left}
 .sajuNotes summary {cursor:pointer;font-weight:700}
-.sajuNotes p {white-space:pre-line;word-break:keep-all;margin:12px 0 4px}
+.sajuNotes p {color:inherit;white-space:pre-line;word-break:keep-all;margin:12px 0 4px}
