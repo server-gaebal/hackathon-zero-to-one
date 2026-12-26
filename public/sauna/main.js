@@ -160,13 +160,14 @@ const drinkCup = refreshment(me.hand, 0, -0.31, 0, false)
 drinkCup.scale.setScalar(0.62)
 drinkCup.visible = false
 const drinkSound = new Audio('/sauna/audio/drink.mp3')
+const eggSound = new Audio('/sauna/audio/egg-crack.mp3')
 let updateShop
 const mixer = $('mixer')
 const volume = $('songVolume')
 volume.value = localStorage.songVolume ?? volume.value
 function adjustMix() {
   volume.nextElementSibling.textContent = volume.value + '%'
-  drinkSound.volume = quiet ? 0 : volume.valueAsNumber / 100
+  drinkSound.volume = eggSound.volume = quiet ? 0 : volume.valueAsNumber / 100
   const level = quiet ? 0 : (masterLevel * volume.valueAsNumber) / 100
   if (ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.064)
 }
@@ -859,6 +860,10 @@ function act() {
   } else if (v === 'egg') {
     eggGame(panel, show, (level) => {
       if (quiet || !ctx) return
+      if (level > 0) {
+        eggSound.currentTime = 0
+        eggSound.play().catch(() => {})
+      }
       const osc = ctx.createOscillator(),
         gain = ctx.createGain(),
         t = ctx.currentTime
