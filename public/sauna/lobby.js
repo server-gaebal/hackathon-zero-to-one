@@ -415,15 +415,15 @@ function vaporTexture() {
   })
 }
 
-// Warm humid air escapes only while the hinged door is physically ajar.
-// Existing puffs keep rising and fade naturally after the door closes.
+// Vapor appears while the door opens; ice fog stays near the floor.
 function doorVapor(parent, map, index) {
   const vapor = group(parent)
+  const ice = index === 12
   let seed = 2387 + index * 913, last = null, clock = 0.3
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const puffs = Array.from({ length: 12 }, () => {
     const sprite = new T.Sprite(new T.SpriteMaterial({
-      map, color: 0xfff2df, transparent: true, opacity: 0, depthWrite: false,
+      map, color: ice ? 0xd8f4ff : 0xfff2df, transparent: true, opacity: 0, depthWrite: false,
     }))
     sprite.visible = false
     vapor.add(sprite)
@@ -444,7 +444,7 @@ function doorVapor(parent, map, index) {
           p.age = 0
           p.life = 1.5 + rand() * 0.7
           p.x = 0.795 + (rand() - 0.5) * 0.035
-          p.y = 1.65 + rand() * 0.99
+          p.y = ice ? 0.15 + rand() * 0.1 : 1.65 + rand() * 0.99
           p.z = 0.39 + 0.24 * opening
           p.drift = (rand() - 0.5) * 0.26
           p.phase = rand() * pi * 2
@@ -466,10 +466,10 @@ function doorVapor(parent, map, index) {
       const size = 0.25 + u * 0.66
       p.sprite.position.set(
         p.x + p.drift * u + 0.08 * u * Math.sin(p.phase + u * pi * 2),
-        p.y + u * 0.58,
+        ice ? p.y - u * 0.05 : p.y + u * 0.58,
         p.z + u * 0.78,
       )
-      p.sprite.scale.set(size * 0.95, size * 1.48, 1)
+      p.sprite.scale.set(size * (ice ? 1.7 : 0.95), size * (ice ? 0.45 : 1.48), 1)
       p.sprite.material.rotation = Math.sin(p.phase + u * 2) * 0.34
       p.sprite.material.opacity = 0.62 * p.strength * fade
     }
@@ -480,18 +480,18 @@ function doorVapor(parent, map, index) {
 function portal(g, x, i, f) {
   const d = group(g, x, 0, 0.02)
   const ice = i === 12
-  box(d, 0, 1.76, 0.104, 2.39, 3.52, 0.13, ice ? 0x537e9c : f.ebony)
-  const silk = solid(ice ? 0xd9f8ff : 0xffe1ac)
+  box(d, 0, 1.76, 0.104, 2.39, 3.52, 0.13, f.ebony)
+  const silk = solid(0xffe1ac)
   for (const s of [-1, 1]) {
-    box(d, s * 1.104, 1.79, 0.272, 0.23, 3.58, 0.43, ice ? 0x9ccbdd : f.ash)
+    box(d, s * 1.104, 1.79, 0.272, 0.23, 3.58, 0.43, f.ash)
     box(d, s * 0.97, 1.57, 0.211, 0.042, 3.14, 0.15, f.brass)
     box(d, s * 0.881, 1.56, 0.203, 0.135, 3.12, 0.04, silk)
     for (let j = 0; j < 4; j++)
       box(d, s * (0.823 + j * 0.037), 1.56, 0.229, 0.009, 3.12, 0.018, f.oak)
-    plane(d, s * 0.865, 1.56, 0.26, 0.64, 4.72, glow(ice ? 0x9beaff : 0xffbf73, 0.25))
+    plane(d, s * 0.865, 1.56, 0.26, 0.64, 4.72, glow(0xffbf73, 0.25))
   }
-  box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, ice ? 0xb5dce9 : f.ash)
-  box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, ice ? 0x9ac7d9 : f.oak)
+  box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, f.ash)
+  box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, f.oak)
   const [name, hz] = doors[i]
   const plaque = draw(960, 236, (c, w, h) => {
     let seed = 7129 + i * 7919
