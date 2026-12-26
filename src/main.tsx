@@ -26,6 +26,7 @@ if (query.has('google') || query.has('code') || query.has('alertPayment')) {
   const game = document.querySelector<HTMLTemplateElement>('#game')!
   const entry = document.createElement('script')
   entry.type = 'module'
+  entry.dataset.measurement = import.meta.env.VITE_GA4_MEASUREMENT_ID || ''
   entry.src = '/sauna/main.js'
   document.body.replaceChildren(game.content, entry)
 }

@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { npc } from './npc-lines.js'
 import { elements } from './fortune.js'
 import { conversation, Left } from './talk.js'
@@ -28,6 +29,7 @@ function remember(name) {
 }
 
 async function askName(talk, line, current = '') {
+  const editing = Boolean(current)
   for (;;) {
     const name = await talk.ask(line, {
       fields: `<label>이름이나 별명<input name="name" maxlength="12" value="${safe(current)}" placeholder="예: 봄날"></label><small>이 기기에만 저장돼요.</small>`,
@@ -44,6 +46,7 @@ async function askName(talk, line, current = '') {
       ])
     ) {
       remember(name)
+      track(editing ? 'nickname_edit' : 'nickname_confirm')
       return name
     }
     current = name
@@ -265,6 +268,7 @@ const consent = (until, signedIn) => `<div class="talkTerms">
   <label class="talkCheck"><input type="checkbox" name="matching"><span>[필수] 성인이고, 가상 정보로 추억 매칭에 참여할게요.</span></label>`
 
 export async function keepMemory(talk, name, load = loadMatch) {
+  track('reunion_start')
   let match
   const status = await talk.wait(
     npc('intro.keepMemory.1'),
@@ -312,6 +316,7 @@ export async function keepMemory(talk, name, load = loadMatch) {
     const sealing = match.keepMemory(answers)
     try {
       const { duplicate, met } = await talk.wait(npc('intro.keepMemory.9'), sealing)
+      if (!duplicate) track('reunion_saved')
       if (duplicate) await talk.say(npc('intro.keepMemory.10'))
       else await talk.say(npc('intro.keepMemory.11'))
       await talk.say(
@@ -375,6 +380,7 @@ export async function welcome(root, { number, place, issue, take }) {
     issue()
     await talk.choose(line, [[true, npc('intro.handKey.1')]])
     take()
+    track('key_received')
   }
   try {
     let name = visitorName()
@@ -389,14 +395,18 @@ export async function welcome(root, { number, place, issue, take }) {
           [true, npc('intro.welcome.7')],
           [false, npc('intro.welcome.8'), true],
         ])
-      )
+      ) {
+        track('guide_view')
         await explain(talk)
+      } else track('guide_skip')
       await handKey(npc('intro.welcome.9', { number: Number(number) }))
     }
     if (await talk.choose(npc('intro.welcome.10'), offer))
       await elements(talk, name)
+    else track('chart_skip')
   } catch (error) {
     // Skipping is a choice, and a broken line must not lock anyone out of the sauna.
+    if (error instanceof Left) track('intro_skip')
     if (!(error instanceof Left)) console.error(error)
   }
 }

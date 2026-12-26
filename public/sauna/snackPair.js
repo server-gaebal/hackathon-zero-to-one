@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import * as T from '/sauna/three.js'
 import { eggSeconds } from './eggSnack.js'
 
@@ -23,6 +24,7 @@ export function snackFriends(me, others, panel, show, send, notify) {
     pending = active = null
   }
   function start(type, other, mine, peer) {
+    track(type === 'cheers' ? 'sikhye_cheers' : 'egg_share')
     clear()
     active = {
       type,

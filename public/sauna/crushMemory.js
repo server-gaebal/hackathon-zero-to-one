@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { npc } from './npc-lines.js'
 import { readDate } from './saju.js'
 import { Left } from './talk.js'
@@ -89,6 +90,7 @@ const consent = (until, signedIn) => `<div class="talkTerms">
 
 // known: birth dates typed for a reading in this same conversation, as YYYY-MM-DD or nothing.
 export async function keepCrush(talk, load = loadMatch, known = {}) {
+  track('crush_start')
   let match
   const status = await talk.wait(
     npc('crushMemory.keepCrush.1'),
@@ -150,6 +152,7 @@ export async function keepCrush(talk, load = loadMatch, known = {}) {
     const keeping = match.keepCrush(draft, status.owner)
     try {
       const { duplicate, met } = await talk.wait(npc('crushMemory.keepCrush.12'), keeping)
+      if (!duplicate) track('crush_saved')
       if (duplicate) await talk.say(npc('crushMemory.keepCrush.13'))
       else await talk.say(npc('crushMemory.keepCrush.14'))
       await talk.say(

@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 const topics = ['재회', '짝사랑', '연락', '마음 정리', '그 밖의 이야기']
 const moods = [
   '다시 만났어요',
@@ -240,6 +241,7 @@ export function createLetters({ show, panel, send, solo, celebrate }) {
         return
       }
       panel.close()
+      track('postcard_publish')
       celebrate('엽서를 익명으로 올렸어요')
     }
   }

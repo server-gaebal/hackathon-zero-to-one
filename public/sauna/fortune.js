@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { npc } from './npc-lines.js'
 import { birthClock, regions } from './birth-clock.js'
 import { readDate, reading, pillars } from './saju.js'
@@ -58,6 +59,7 @@ export function resetVisitChart() {
 }
 async function chart(talk, reset = false, matching = false) {
   if (current && !reset) return current
+  track('chart_start')
   const { birth, time, gender, region } = await talk.ask(
     matching
       ? npc('fortune.chart.1')
@@ -179,6 +181,7 @@ async function display(talk, item, save = false, choices) {
   let saved = true
   const line = item.title + '\n' + item.subject + '\n' + item.text
   const onReveal = () => {
+    track(save ? 'reading_view' : 'reading_replay')
     if (!save) return
     try {
       const history = records()
@@ -339,6 +342,7 @@ function elementCard(c) {
 }
 
 async function preview(talk, c) {
+  track('reading_summary')
   talk.card(elementCard(c) + matchSteps(1))
   const match = await talk.choose(
     '무료 사주 요약 · ' + c.me.title + '\n' + c.explanation.text,
@@ -359,6 +363,7 @@ export async function elements(talk, name, reset = false) {
     : free
       ? '상세 사주 지금 보기 · 첫 1회 무료'
       : '무료 사주 요약 보기'
+  track('elements_view')
   const read = await talk.choose(
     name +
       '님, 전체 오행에서는 ' +
@@ -372,7 +377,7 @@ export async function elements(talk, name, reset = false) {
     ],
   )
   talk.card()
-  if (!read) return
+  if (!read) return track('elements_only')
   talk.card(matchSteps(2))
   let match
   if (basic) match = await display(talk, basic, false, afterReading)

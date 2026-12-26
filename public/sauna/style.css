@@ -1877,3 +1877,19 @@ body:has(.closet[open]) :is(#hud,#saunaHeat) {visibility:hidden}
 .sajuNotes {margin-top:10px;padding:10px 14px;border-radius:16px;background:#fff4df;color:#603f31;font-size:14px;line-height:1.65;text-align:left}
 .sajuNotes summary {cursor:pointer;font-weight:700}
 .sajuNotes p {color:inherit;white-space:pre-line;word-break:keep-all;margin:12px 0 4px}
+
+#statsNotice {
+  display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:16px;
+  background:#fff7e9; color:#482619; font:14px/1.4 Desk,sans-serif; text-align:left;
+}
+body > #statsNotice {
+  position:fixed; z-index:40; top:max(8px,env(safe-area-inset-top)); left:50%;
+  transform:translateX(-50%); width:min(610px,94vw); box-sizing:border-box;
+}
+#statsNotice button, #visitPanel #statsNotice button {
+  flex:none; padding:0 10px; min-height:42px; background:#fce6c9; color:#482619; border-radius:12px;
+}
+@media (max-width:540px) {
+  #statsNotice {flex-wrap:wrap;font-size:13px}
+  #statsNotice button {flex:1}
+}

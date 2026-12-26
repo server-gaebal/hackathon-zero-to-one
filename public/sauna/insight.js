@@ -1,3 +1,4 @@
+import { track } from './analytics.js'
 import { npc } from './npc-lines.js'
 import { loadMatch } from './match.js'
 import { Left } from './talk.js'
@@ -33,6 +34,7 @@ export async function showInsight(talk, payload, owner, bindOwner) {
       api.insightRequest(owner, payload, signal),
     )
     if (text === null || signal.aborted) return 'denied'
+    track('insight_view')
     await talk.say(text, undefined, signal)
     return signal.aborted ? 'denied' : 'shown'
   } catch (error) {
