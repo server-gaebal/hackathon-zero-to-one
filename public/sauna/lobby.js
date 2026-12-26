@@ -710,7 +710,7 @@ export function lobby(scene, solo) {
         box(south, x + 0.28, y, 0.34, 0.097, 0.19, 0.048, f.ebony)
         ball(south, x + 0.28, y, 0.38, 0.045, 0.045, 0.043, gold)
       }
-  for (const x of [2.5, 4.8, 6.4]) zone(x, 25.75, 1.5, '갈아입기', 'shirt', 'dress')
+  for (const x of [-6.4, -4.8, -2.5, 2.5, 4.8, 6.4]) zone(x, 25.75, 1.5, '갈아입기', 'shirt', 'dress')
   zone(0, 26.26, 1.16, '휴게실', 'cup-soda', 8)
   batch(south)
   batch(fixed)
