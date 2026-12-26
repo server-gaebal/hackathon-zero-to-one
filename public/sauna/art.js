@@ -391,7 +391,7 @@ function hairSculpt(short) {
   // A continuous cap with a raised hairline at the face and a rounded nape.
   grid(128, 32, (u, v) => {
     const a = (u * 2 - 1) * Math.PI, front = Math.max(0, Math.cos(a))
-    const edge = (short ? -0.235 : -0.305) + 0.42 * front ** 3
+    const edge = (short ? -0.235 : -0.335) + 0.42 * front ** 3
       + (short ? 0.021 * Math.cos(a * 9) : 0.006 * Math.cos(a * 8))
     const phi = Math.acos(T.MathUtils.clamp((edge - 0.012) / 0.39, -1, 1)) * (1 - v)
     const y = 0.012 + 0.39 * Math.cos(phi)
