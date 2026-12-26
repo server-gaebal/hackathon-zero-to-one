@@ -1,0 +1,34 @@
+name: X-AUNA Vercel Discord
+on: status
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >-
+      github.event.context == 'Vercel' &&
+      github.event.sender.login == 'vercel[bot]' &&
+      contains(fromJSON('["success","failure","error"]'), github.event.state)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          sparse-checkout: scripts/discord
+          persist-credentials: false
+      # Preview commits have the same Vercel context. Accept only the live main tip.
+      - id: production
+        env:
+          DEPLOYED_SHA: ${{ github.event.sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$DEPLOYED_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.production.outputs.current == 'true'
+        run: node scripts/discord/ci.mjs
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          XAUNA_CI_KIND: deployment_status
+          XAUNA_CI_STATUS: ${{ github.event.state }}
