@@ -1,5 +1,5 @@
 // Score against the marker actually displayed on the last frame, even on a slow GPU.
-export function eggGame(panel, show, sound) {
+export function eggGame(panel, show, sound, eat, choices = []) {
   show(
     '맥반석 계란까기',
     `
@@ -37,6 +37,7 @@ export function eggGame(panel, show, sound) {
  <div id="eggHint" role="status"></div>
  <div class="meter"><div class="targetBand"></div><i></i></div>
  <button class="primary" id="knock">시작하기</button>
+ <div id="eggSnacks"><button type="button" class="keyLink" id="eatEgg">바로 까먹기</button></div>
  <p id="eggSaveStatus" class="eggSaveStatus" role="status"></p>
  <button id="eggRetry" class="eggRankLink" hidden>기록 저장 재시도</button>
  <button id="eggRankOpen" class="eggRankLink">🏆 랭킹 게시판</button>
@@ -72,6 +73,23 @@ export function eggGame(panel, show, sound) {
     result = null, rankRequest = 0, best = Number(localStorage.getItem('xauna.eggBest')) || 0
   const widths = [0.38, 0.31, 0.25],
     centres = [0.5, 0.67, 0.36]
+  const snack = q('#eatEgg')
+  for (const [id, label, run] of choices) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.id = id
+    button.textContent = label
+    button.onclick = () => {
+      panel.close()
+      run()
+    }
+    snack.parentElement.append(button)
+  }
+  snack.onclick = () => {
+    if (!panel.open) return
+    panel.close()
+    eat()
+  }
   const validId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
   let player = localStorage.getItem('xauna.eggPlayer')
   if (!player || !validId.test(player)) {
@@ -86,6 +104,7 @@ export function eggGame(panel, show, sound) {
     q('#eggTime').textContent = formatTime(elapsed)
   }
   function advance() {
+    snack.textContent = count === 3 ? '구운계란 먹기' : '바로 까먹기'
     q('#taps').textContent = count + ' / 3'
     q('#score').textContent = score
     q('#best').textContent = best
@@ -242,7 +261,7 @@ export function eggGame(panel, show, sound) {
   }
 
   function key(e) {
-    if (e.code !== 'Space' || !active() || !board.hidden || e.target === rankButton || e.target === retry ||
+    if (q('#eggSnacks').contains(e.target) || e.code !== 'Space' || !active() || !board.hidden || e.target === rankButton || e.target === retry ||
       e.target === q('.close')) return
     e.preventDefault()
     if (!e.repeat) knock()

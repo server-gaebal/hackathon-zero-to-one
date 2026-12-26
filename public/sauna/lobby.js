@@ -1,6 +1,6 @@
 import { finishes, lettering, jar } from './finishes.js'
 import { refreshment, eggTray } from './furnishings.js'
-import { doorOrder as order } from './catalog.js'
+import { doors, doorRows } from './catalog.js'
 import * as T from '/sauna/three.js'
 import {
   group,
@@ -20,7 +20,7 @@ import {
   draw,
 } from './art.js'
 import { maru } from './maru.js'
-import { rooms } from './rooms.js'
+
 import { batch } from './art.js'
 import { lobbyBrand } from './brand.js'
 
@@ -28,19 +28,21 @@ const pi = Math.PI
 
 const hallWidth = 7.6,
   firstZ = 7.1,
-  spacing = 3.45,
+  spacing = 2.84,
   shopZ = 22.72
-export const hubZ = firstZ + spacing * 1.5
-export const entrances = rooms.map(([title], i) => {
-  const index = order.indexOf(i)
-  return [title, (index < 4 ? -1 : 1) * (hallWidth - 1.38), firstZ + (index % 4) * spacing]
-})
+export const hubZ = firstZ + spacing * 2
+export const entrances = []
+doorRows.forEach((row, index) =>
+  row.forEach((id, side) => {
+    entrances[id] = [doors[id][0], (side ? 1 : -1) * (hallWidth - 1.38), firstZ + index * spacing]
+  }),
+)
 function stop(title, x, z, left, top, room) {
   return { title, x, z, left, top, room }
 }
 export const stops = [
-  ...entrances.map(([title, x, z], i) =>
-    stop(title, x, z, x < 0 ? 19 : 81, 25 + (order.indexOf(i) % 4) * 13, i),
+  ...entrances.flatMap(([title, x, z], i) =>
+    stop(title, x, z, x < 0 ? 19 : 81, 23 + doorRows.findIndex((row) => row.includes(i)) * 10.5, i),
   ),
   stop('로비', 0, hubZ, 50, 45),
   stop('카운터', -4.32, shopZ - 1.13, 17, 77),
@@ -475,7 +477,7 @@ function portal(g, x, i, f) {
   }
   box(d, 0, 3.61, 0.273, 2.44, 0.22, 0.43, f.ash)
   box(d, 0, 3.25, 0.23, 1.99, 0.5, 0.24, f.oak)
-  const [name, hz] = rooms[i]
+  const [name, hz] = doors[i]
   const plaque = draw(960, 236, (c, w, h) => {
     let seed = 7129 + i * 7919
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -514,9 +516,9 @@ function portal(g, x, i, f) {
     c.shadowOffsetY = 3
     c.shadowBlur = 2
     c.font = '700 93px Desk,sans-serif'
-    c.fillText(name + ' 싸우나', w / 2, 109, w - 144)
+    c.fillText(typeof hz === 'number' ? name + ' 싸우나' : name, w / 2, 109, w - 144)
     c.font = '600 66px Desk,sans-serif'
-    c.fillText(hz + ' Hz', w / 2, 201)
+    c.fillText(typeof hz === 'number' ? hz + ' Hz' : hz, w / 2, 201)
     c.shadowBlur = 0
     c.shadowOffsetY = 0
     c.fillStyle = '#754c31'
@@ -597,12 +599,12 @@ export function lobby(scene, solo) {
     const leaves = []
     const side = panel(root, s * hallWidth, 15.5, 23, (-s * pi) / 2, f)
     // The side panels use local X along the hall and positive Z toward its centre.
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j <= doorRows.length; j++) {
       const u = s * (firstZ + spacing * (j - 0.5) - 15.5)
       box(side, u, 2.25, 0.11, 0.23, 4.5, 0.31, f.ebony)
       sconce(side, u)
     }
-    for (let i = 0; i < entrances.length; i++) {
+    for (const i of doorRows.flat()) {
       const [name, x, z] = entrances[i]
       if (Math.sign(x) !== s) continue
       const u = s * (z - 15.5)
@@ -725,6 +727,7 @@ export function lobby(scene, solo) {
     ]) {
       const guest = avatar(root, i, i === 4 ? 4 : 0)
       guest.position.set(x, 0, z)
+      guest.snackHost = i === 2
       actors.push(guest)
       updates.push((t) => {
         const walk = i === 1

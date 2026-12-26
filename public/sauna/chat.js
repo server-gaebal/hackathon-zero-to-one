@@ -1,5 +1,5 @@
 import { designs } from './accessories.js'
-import { rooms } from './catalog.js'
+import { rooms, coolRooms } from './catalog.js'
 import { colors } from './costumes.js'
 import { Vector3 } from '/sauna/three.js'
 
@@ -41,7 +41,9 @@ export function createChat({ openBaths, members, icon, send, stop, notify, outfi
   const place = (n) =>
     rooms[n]
       ? rooms[n][0] + ' 싸우나'
-      : { 8: '휴게실', 9: '로비 · 엽서', 10: bath?.title || bath?.topic }[n] || '로비'
+      : coolRooms[n]?.[0] ||
+        { 8: '휴게실', 9: '로비 · 엽서', 10: bath?.title || bath?.topic }[n] ||
+        '로비'
   const bubbles = new Map()
   const attachment = find('#attachment')
   let draft = null

@@ -1,8 +1,8 @@
-import { rooms, doorOrder } from './catalog.js'
+import { rooms, doors, coolRooms, doorRows } from './catalog.js'
 import { stops } from './lobby.js'
 
 // Use the same left and right banks as the doors in the 3D hall.
-const banks = doorOrder.slice(0, 4).flatMap((i, n) => [i, doorOrder[n + 4]])
+const banks = doorRows.flat()
 const shades = [
   '#a55041',
   '#ae566d',
@@ -49,7 +49,16 @@ const seats = (x, z, top) =>
 const exit = (z) => spot('로비', 'door-open', 0, z, 50, 90)
 const stove = (x, z, top) => spot('화로', 'flame', x, z, 50, top, 'bloom')
 names[10] = '옥상 족욕탕'
+const cooling = (view) => [
+  spot('안쪽 벤치', 'armchair', 0, -3.52, 50, 16),
+  ...seats(3.52, 0, 50),
+  spot(view + ' 1', 'armchair', -2.54, 3.38, 17, 79),
+  spot(view + ' 2', 'armchair', 2.54, 3.38, 83, 79),
+  exit(3.92),
+]
 const roomsInside = {
+  11: cooling('숲 전망'),
+  12: cooling('설경'),
   10: [spot('내 자리', 'waves', 0, 0, 50, 50), exit(5.3)],
   0: [
     spot('풍경', 'bell', -3.06, -6.06, 17, 14),
@@ -113,8 +122,8 @@ function marker(id, pos, points) {
 }
 
 function roomLabel(i, icon) {
-  const [name, hz, , symbol] = rooms[i]
-  return `<span class="seal" style="--shade:${shades[i]}">${icon(symbol)}</span><span>${name}<small>${hz} Hz</small></span>`
+  const [name, hz, color, symbol] = doors[i]
+  return `<span class="seal" style="--shade:${shades[i] || color}">${icon(symbol)}</span><span>${name}<small>${rooms[i] ? hz + ' Hz' : hz}</small></span>`
 }
 function directory(current, solo, icon) {
   const active = (i) => (i === current ? 'aria-current="location"' : '')
@@ -163,7 +172,7 @@ export function wayfinding({
   changeMode,
 }) {
   const room = rooms[id]
-  const place = room ? room[0] + ' 싸우나' : names[id]
+  const place = room ? room[0] + ' 싸우나' : (coolRooms[id]?.[0] ?? names[id])
   function render(local, hallFromPostcards = false) {
     const area = hallFromPostcards ? -1 : id
     const points = area === -1 ? hall : (roomsInside[area] ?? standard)

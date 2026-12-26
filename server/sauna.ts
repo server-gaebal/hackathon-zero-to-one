@@ -12,6 +12,12 @@ import { network } from './sauna-network.js'
 const roof = 10
 const topics = ['연애', '인간관계', '일과 진로', '가족', '마음 건강', '자유 고민']
 
+function atSnack(kind: unknown, a?: number[]) {
+  if (!a || a[6] || a[11] || a[12]) return false
+  if (a[0] === 8) return kind === 'cheers' && Math.hypot(a[1], a[2] + 1) <= 2.7
+  return a[0] === 9 && Math.hypot(a[1] - 4.32, a[2] - (kind === 'cheers' ? 23.8 : 21.59)) <= 1.65
+}
+
 class Visitor extends WebSocket {
   bath?: Bath
   guest = crypto.randomUUID()
@@ -21,6 +27,8 @@ class Visitor extends WebSocket {
   evidence = new Map<string, Record<string, unknown>>()
   blocked = new Set<string>()
   evict?: () => void
+  snackInvite?: { type: 'egg' | 'cheers'; from: string; nonce: string; until: number }
+  snackCooldown = 0
   pose?: number[]
   get scope() {
     return this.bath?.id ?? this.room
@@ -47,6 +55,16 @@ export function attachSauna(
       return
     }
     for (const p of scope === null ? online().filter((p) => !p.bath) : members(scope)) {
+      if (packet.type === 'egg' || packet.type === 'cheers') {
+        if (p.guest !== packet.to && p.guest !== packet.from) continue
+        if (packet.op === 'invite') {
+          if (p.guest !== packet.to || p.snackCooldown > Date.now() || !atSnack(packet.type, p.pose)) continue
+          p.snackCooldown = Date.now() + 10000
+          p.snackInvite = { type: packet.type, from: String(packet.from), nonce: String(packet.nonce), until: p.snackCooldown }
+        }
+        deliver(p, { ...packet, mine: p.guest === packet.from })
+        continue
+      }
       if (packet.type === 'chat' || packet.type === 'look') {
         if (p === sender) {
           deliver(p, { ...packet, mine: true })
@@ -175,6 +193,7 @@ export function attachSauna(
       const old = s.scope
       s.room = room
       s.bath = bath
+      s.snackInvite = undefined
       s.pose = undefined
       if (old !== -2) for (const p of members(old)) deliver(p, { id, gone: true })
       presence()
@@ -204,6 +223,30 @@ export function attachSauna(
       try {
         a = JSON.parse(raw.toString())
       } catch {
+        return
+      }
+      if (a?.type === 'egg' || a?.type === 'cheers') {
+        const here = s.pose
+        if (!here || !atSnack(a.type, here)) return
+        const near = (peer: string) => {
+          const there = members(s.room).find(p => p.guest === peer)?.pose ??
+            bridge.others().find(p => p.id === peer && p.scope === s.room)?.a
+          return there && atSnack(a.type, there) && Math.hypot(here[1] - there[1], here[2] - there[2]) <= 2.2
+        }
+        let packet
+        if (a.op === 'invite') {
+          if (s.snackCooldown > Date.now() || typeof a.to !== 'string' || a.to === id || !near(a.to)) return
+          s.snackCooldown = Date.now() + 10000
+          packet = { type: a.type, op: 'invite', from: id, to: a.to, alias: s.alias, nonce: crypto.randomUUID() }
+        } else {
+          const invite = s.snackInvite
+          if (!invite || invite.type !== a.type || invite.nonce !== a.nonce || !['accept', 'decline'].includes(a.op)) return
+          s.snackInvite = undefined
+          if (invite.until <= Date.now() || !near(invite.from)) return
+          packet = { type: a.type, op: a.op === 'accept' ? 'start' : 'decline', from: invite.from, to: id, nonce: invite.nonce }
+        }
+        const room = s.room
+        if (await bridge.message(room, packet)) dispatch(room, packet)
         return
       }
       if (a?.type === 'report') {
@@ -349,9 +392,12 @@ export function attachSauna(
       }
       if (
         !Array.isArray(a) ||
-        (a.length !== 8 && a.length !== 10 && a.length !== 11) ||
+        ![8, 10, 11, 12, 13].includes(a.length) ||
         (a.length >= 10 && !validExtras(a.slice(8, 10))) ||
-        (a.length === 11 && a[10] !== 0 && a[10] !== 1) ||
+        (a.length >= 11 && a[10] !== 0 && a[10] !== 1) ||
+        // Preserve the avatar style at index 10. Optional trailing times are in seconds.
+        (a.length === 12 && ((a[0] !== 8 && a[0] !== 9) || a[11] <= 0 || a[11] > 3)) ||
+        (a.length === 13 && (a[0] !== 9 || a[11] !== 0 || a[12] <= 0 || a[12] > 4.35)) ||
         !a.every((n) => Number.isFinite(n) && Math.abs(n) < 100)
       )
         return
@@ -365,11 +411,12 @@ export function attachSauna(
       )
         return
       const room = a[0]
-      if (!Number.isInteger(room) || room < -2 || room > roof) return
+      if (!Number.isInteger(room) || room < -2 || (room > roof && room !== 11 && room !== 12)) return
       // Only an explicit admission can change roof membership. Ignore queued pre-join frames.
       if (s.bath ? room !== roof : room === roof) return
       if (room !== s.room) move(room)
       if (room === -2) return
+      if (s.snackInvite && !atSnack(s.snackInvite.type, a)) s.snackInvite = undefined
       s.pose = a
       for (const peer of members(s.scope)) if (peer !== s) deliver(peer, { id, a })
     })

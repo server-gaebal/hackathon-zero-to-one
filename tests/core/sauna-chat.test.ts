@@ -9,6 +9,9 @@ import { expect, it, vi } from 'vitest'
 import { attachSauna } from '../../server/sauna'
 
 type Packet = {
+  id?: string
+  op?: string
+  nonce?: string
   type: string
   ref?: string
   kicked?: boolean
@@ -262,5 +265,122 @@ it('only accepts a chat report once from the actual recipient', async () => {
         expect(result.error).toBeTruthy()
       else expect(result.ref).toBe(ref)
     }
+  })
+})
+
+it('keeps hinoki and ice room conversations separate while sharing global chat', async () => {
+  await session(3, async ([a, b, c]) => {
+    await a.move(11)
+    expect((await b.move(11)).local).toBe(2)
+    expect((await c.move(12)).local).toBe(1)
+    a.send({ type: 'chat', channel: 'room', room: 11, text: '편백' })
+    a.send({ type: 'chat', channel: 'global', text: '모두' })
+    await Promise.all([b, c].map((peer) => peer.until((p) => p.text === '모두')))
+    expect(b.log.filter((p) => p.text).map((p) => p.text)).toEqual(['편백', '모두'])
+    expect(c.log.filter((p) => p.text).map((p) => p.text)).toEqual(['모두'])
+    expect((await b.move(12)).local).toBe(2)
+  })
+})
+
+it('relays an active sip only in the public hall and lounge, keeping legacy poses valid', async () => {
+  await session(2, async ([a, b]) => {
+    for (const room of [0, 8, 9]) {
+      await a.move(room)
+      await b.move(room)
+      const start = b.log.length
+      const pose = [room, 0, 0, 0, 1, 2, 0, 0, 0, 0, 1]
+      a.send([...pose, -1])
+      a.send([...pose, 4])
+      a.send([...pose, 1, 2])
+      a.send([...pose, 1.25])
+      a.send(pose)
+      await b.until((p) => p.a?.length === 11)
+      expect(b.log.slice(start).filter((p) => p.a?.length === 12).map((p) => p.a?.[11]))
+        .toEqual(room === 0 ? [] : [1.25])
+    }
+  })
+})
+
+it('only shares a valid egg animation in the hall, separate from sikhye', async () => {
+  await session(2, async ([a, b]) => {
+    for (const room of [8, 9]) {
+      await a.move(room)
+      await b.move(room)
+      const start = b.log.length
+      const pose = [room, 4.3, 21.6, 0, 0, 0, 0, 0, 1, 0, 0]
+      for (const snack of [[0, -1], [0, 5], [1, 1], [0, 1, 1], [0, 1.1]]) {
+        a.send([...pose, ...snack])
+      }
+      a.send(pose)
+      await b.until((p) => p.a?.length === 11)
+      expect(b.log.slice(start).filter((p) => p.a && p.a.length > 11).map((p) => p.a?.[12]))
+        .toEqual(room === 9 ? [1.1] : [])
+    }
+  })
+})
+
+it('only starts an egg tap after a one-use acceptance by the nearby guest', async () => {
+  await session(3, async ([a, b, c]) => {
+    const pose = [9, 4.32, 21.59, 0, 0, 0, 0, 0]
+    for (const guest of [a, c]) {
+      guest.send(pose)
+      await guest.until((p) => p.type === 'presence' && p.room === 9)
+    }
+    b.send(pose)
+    const { id } = await a.until((p) => !!p.a)
+    expect(id).toBeTruthy()
+    a.send({ type: 'egg', op: 'invite', to: id })
+    const { nonce } = await b.until((p) => p.op === 'invite')
+    expect(nonce).toBeTruthy()
+    const accept = { type: 'egg', op: 'accept', nonce }
+    c.send(accept)
+    b.send({ ...accept, nonce: 'wrong' })
+    b.send(pose)
+    await a.until((p) => !!p.a)
+    expect(a.log.some((p) => p.op === 'start')).toBe(false)
+    b.send(accept)
+    const started = await Promise.all([a, b].map((g) => g.until((p) => p.op === 'start')))
+    expect(started.map((p) => p.mine)).toEqual([true, false])
+    b.send(accept)
+    b.send(pose)
+    await a.until((p) => !!p.a)
+    expect(a.log.filter((p) => p.op === 'start')).toHaveLength(1)
+    expect(c.log.some((p) => p.type === 'egg')).toBe(false)
+  })
+})
+
+it('cancels an egg invitation on leaving the counter', async () => {
+  await session(2, async ([a, b]) => {
+    const pose = [9, 4.32, 21.59, 0, 0, 0, 0, 0]
+    a.send(pose)
+    await a.until((p) => p.type === 'presence' && p.room === 9)
+    b.send(pose)
+    const { id } = await a.until((p) => !!p.a)
+    a.send({ type: 'egg', op: 'invite', to: id })
+    const { nonce } = await b.until((p) => p.op === 'invite')
+    b.send([9, 0, 0, 0, 0, 0, 0, 0])
+    b.send(pose)
+    b.send({ type: 'egg', op: 'accept', nonce })
+    await b.move(8)
+    expect(b.log.some((p) => p.op === 'start')).toBe(false)
+  })
+})
+
+it.each([
+  [9, 4.32, 23.8],
+  [8, 0, 0.9],
+])('shares an accepted sikhye toast in room %i only', async (room, x, z) => {
+  await session(2, async ([a, b]) => {
+    const pose = [room, x, z, 0, 0, 0, 0, 0, 0, 0, 1]
+    a.send(pose)
+    await a.until((p) => p.type === 'presence' && p.room === room)
+    b.send(pose)
+    const { id } = await a.until((p) => !!p.a)
+    a.send({ type: 'cheers', op: 'invite', to: id })
+    const { nonce } = await b.until((p) => p.type === 'cheers' && p.op === 'invite')
+    b.send({ type: 'egg', op: 'accept', nonce })
+    b.send({ type: 'cheers', op: 'accept', nonce })
+    const starts = await Promise.all([a, b].map((c) => c.until((p) => p.op === 'start')))
+    expect(starts.map((p) => [p.type, p.mine])).toEqual([['cheers', true], ['cheers', false]])
   })
 })

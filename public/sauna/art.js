@@ -583,7 +583,13 @@ export function avatar(g, shirt = 0, towel = 0, look = shirt % 2) {
     ball(arm, 0, -0.243, 0, 0.082, 0.154, 0.089, skin)
     limbs.push({ leg, knee, shin, foot, arm, s })
   }
+  a.rig = { head, body, eyes, limbs }
   a.pose = (t, speed, sit, pour, seat = 0.548) => {
+    // Room gestures are layered onto this base pose for just one frame.
+    body.position.x = 0
+    head.rotation.y = 0
+    a.moving = speed > 0.08
+    a.pouring = !!pour
     for (let e of eyes) e.scale.y = t === 0 ? 1 : 1 - 0.91 * Math.pow(Math.max(0, Math.cos(t * 1.7)), 220)
     a.seated = !!sit
     hips.visible = seatShade.visible = !!sit
@@ -600,6 +606,7 @@ export function avatar(g, shirt = 0, towel = 0, look = shirt % 2) {
       shin.position.y = sit ? -0.102 : -0.066
       shin.scale.y = sit ? 0.157 : 0.112
       foot.position.y = sit ? -0.212 : -0.111
+      arm.scale.y = 1
       arm.position.z = sit ? 0.094 : 0
       arm.rotation.z = sit ? -s * 0.47 : s * 0.405
       leg.rotation.x = sit ? -1.55 : s * Math.sin(t * 9) * speed * 0.73
