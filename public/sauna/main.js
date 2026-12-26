@@ -104,6 +104,7 @@ let area,
   jx = 0,
   jz = 0,
   pourEnd = 0,
+  drinkStart = 0,
   toastTimer,
   quiet = true,
   ctx,
@@ -154,12 +155,18 @@ me.accessorize(...rest.equipped)
 cyl(me.hand, 0, -0.308, 0, 0.088, 0.071, 0xf05d28)
 cyl(me.hand, 0.085, -0.31, 0, 0.058, 0.021, 0xff7638).rotateZ(Math.PI / 2)
 cyl(me.hand, 0.098, -0.31, 0, 0.048, 0.009, 0xffe3b7).rotateZ(Math.PI / 2)
+const drinkCup = group(me.hand, 0, -0.34, 0)
+cyl(drinkCup, 0, 0, 0, 0.07, 0.13, 0xf6c27a)
+cyl(drinkCup, 0, 0.067, 0, 0.073, 0.012, 0xffe6b4)
+drinkCup.visible = false
+const drinkSound = new Audio('/sauna/audio/drink.mp3')
 let updateShop
 const mixer = $('mixer')
 const volume = $('songVolume')
 volume.value = localStorage.songVolume ?? volume.value
 function adjustMix() {
   volume.nextElementSibling.textContent = volume.value + '%'
+  drinkSound.volume = quiet ? 0 : volume.valueAsNumber / 100
   const level = quiet ? 0 : (masterLevel * volume.valueAsNumber) / 100
   if (ctx) master.gain.setTargetAtTime(level, ctx.currentTime, 0.064)
 }
@@ -230,6 +237,7 @@ function tools() {
     }
     ctx.resume()
     quiet = !quiet
+    adjustMix()
     music()
     tools()
     if (quiet) notify('소리 꺼짐')
@@ -418,6 +426,8 @@ function go(n, returning = false) {
   chat.enter(solo ? -2 : n, bath)
   sit = false
   pourEnd = 0
+  drinkStart = 0
+  drinkSound.pause()
   target = null
   action.innerHTML = ''
   cinematic = overview = 0
@@ -862,7 +872,9 @@ function act() {
     })
   } else if (v === 'drink') {
     notify('시원한 식혜 한 모금!')
-    hiss()
+    drinkStart = performance.now()
+    drinkSound.currentTime = 0
+    if (!quiet) drinkSound.play().catch(() => {})
   } else ({ dress, pour, end, talk })[v]()
 }
 action.onclick = act
@@ -1057,6 +1069,8 @@ function frame(now) {
   if (speed > 0.05 && !panel.open) {
     if (sit) act()
     pourEnd = 0
+    drinkStart = 0
+    drinkSound.pause()
     let a = yaw + Math.atan2(x, z),
       step = Math.min(stepLimit, dt * 3.2 * Math.min(1, speed))
     let nx = pos.x + Math.sin(a) * step,
@@ -1078,6 +1092,15 @@ function frame(now) {
   }
   if (id === 9 && pos.z > 4.18 !== inLobby) updateLocation()
   me.pose(t, Math.min(1, speed), sit, now < pourEnd - 2250, seatHeight(pos.x, pos.z))
+  const drinking = drinkStart && now - drinkStart < 3000 && !pouring
+  drinkCup.visible = !!drinking
+  if (drinking) {
+    const elapsed = now - drinkStart
+    const lift = Math.min(1, elapsed / 450, (3000 - elapsed) / 450)
+    me.hand.rotation.x += (-2.35 - me.hand.rotation.x) * lift
+    me.hand.rotation.z += (-0.6 - me.hand.rotation.z) * lift
+    drinkCup.rotation.x = 2.35 * lift
+  }
   ladle.visible = stream.visible = now < pourEnd - 2250
   if (stream.visible) {
     me.hand.rotation.x = -2.01 + 0.08 * Math.sin((pourEnd - now) * 0.003)
@@ -1201,7 +1224,7 @@ function frame(now) {
   } else {
     let portrait = innerWidth < innerHeight
     let distance = portrait ? 3.15 : 3.74
-    cinematic += ((now < pourEnd ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
+    cinematic += ((now < pourEnd || drinking ? 1 : 0) - cinematic) * (1 - Math.exp(-dt * 7))
     if (id === 10) distance += 1.4
     if (id === 8) distance += portrait ? 1.46 : 0.72
     if (id === 9)
