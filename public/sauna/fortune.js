@@ -100,8 +100,9 @@ async function chart(talk, reset = false, matching = false) {
   if (history.some((r) => r.code.startsWith('basic-0-'))) {
     const code = await readingCode(current, 'basic', 0)
     const saved = history.find((r) => r.code === code)
-    if (saved && (!saved.notes || saved.text !== current.explanation.text)) {
-      saved.notes = readingNotes(current.detail)
+    const notes = readingNotes(current.detail)
+    if (saved && (JSON.stringify(saved.notes) !== JSON.stringify(notes) || saved.text !== current.explanation.text)) {
+      saved.notes = notes
       saved.text = current.explanation.text
       try {
         localStorage.setItem(key, JSON.stringify(history))

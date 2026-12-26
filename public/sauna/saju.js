@@ -42,6 +42,10 @@ const pillar = (stem, branch) => ({
 
 // Without a birth time, noon stands in for the solar terms and the hour pillar is left out.
 export function pillars(birth, time, region) {
+  return birthChart(birth, time, region).chart
+}
+
+function birthChart(birth, time, region) {
   const { kst, solar } = birthClock(birth, time, region)
   const midnight = Date.UTC(birth.year, birth.month - 1, birth.date)
   const instant = new Date(midnight + Math.round(kst * 60000))
@@ -51,11 +55,21 @@ export function pillars(birth, time, region) {
   const hour = instant.getUTCHours()
   const minute = instant.getUTCMinutes()
   const boundary = solarTerms[year - firstYear]?.[month - 1]
-  let solarYear, term
+  let solarYear, term, interval
   if (boundary !== undefined) {
     // At the exact KST minute of the solar term the new month begins.
     // January starts in Dae-seol (term 10). Ipchun in February begins term 0.
     const entered = (date - 1) * 1440 + hour * 60 + minute >= boundary
+    const entryMinute = (offset) => {
+      const start = Date.UTC(year, month - 1 + offset, 1)
+      const d = new Date(start)
+      const minute = solarTerms[d.getUTCFullYear() - firstYear]?.[d.getUTCMonth()]
+      return minute === undefined ? undefined : start / 60000 + minute
+    }
+    const start = entryMinute(entered ? 0 : -1)
+    const end = entryMinute(entered ? 1 : 0)
+    if (start !== undefined && end !== undefined)
+      interval = { elapsed: instant.getTime() / 60000 - start, duration: end - start }
     solarYear = month === 1 || (month === 2 && !entered) ? year - 1 : year
     term = mod(month - (entered ? 2 : 3), 12)
   } else {
@@ -75,7 +89,7 @@ export function pillars(birth, time, region) {
     pillar(cycle % 10, cycle % 12),
   ]
   if (time) result.push(pillar(mod(((cycle % 10) % 5) * 2 + watch, 10), watch))
-  return result
+  return { chart: result, interval }
 }
 
 // The day stem, seen in the season of the birth month.
@@ -210,7 +224,7 @@ function explain(me, counts) {
 }
 
 export function reading(birth, time, partner, feeling = 'unsure', region) {
-  const chart = pillars(birth, time, region)
+  const { chart, interval } = birthChart(birth, time, region)
   const counts = elements.map(
     (element) => chart.flatMap((p) => p.elements).filter((e) => e === element).length,
   )
@@ -219,7 +233,7 @@ export function reading(birth, time, partner, feeling = 'unsure', region) {
   const them = partner && person(pillars(partner))
   return {
     pillars: chart,
-    detail: analyzeChart(chart, me.season),
+    detail: analyzeChart(chart, me.season, interval),
     counts,
     explanation: explain(me, counts),
     me,

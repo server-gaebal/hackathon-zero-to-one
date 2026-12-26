@@ -1,9 +1,10 @@
+import { balance, command, gods } from './saju-balance.js'
+
 // Korean hidden stems in 여기 / 중기 / 본기 order. A blank means no 중기.
 // These describe the branches, never additional votes in the visible element counts.
 const hidden = ['임 계','계신기','무병갑','갑 을','을계무','무경병','병기정','정을기','무임경','경 신','신정무','무갑임']
 const entries = ['대설','소한','입춘','경칩','청명','입하','망종','소서','입추','백로','한로','입동']
 const stems = '갑을병정무기경신임계'
-const gods = ['비견','겁재','식신','상관','편재','정재','편관','정관','편인','정인']
 
 // Cycle from the day element: peer, output, wealth, authority, resource.
 export function tenGod(day, target) {
@@ -44,7 +45,7 @@ export function relations(pillars) {
     !result.some(t => t.kind === '삼합' && t.letters.includes(r.letters)))
 }
 
-export function analyzeChart(chart, season) {
+export function analyzeChart(chart, season, interval) {
   const day = chart[2].stem
   const pillars = chart.map(({ stem, branch }, i) => {
     const inside = [...hidden[branch]].map((letter, j) => ({
@@ -71,5 +72,9 @@ export function analyzeChart(chart, season) {
     element: '목목화화토토금금수수'[stems.indexOf(main.stem)],
     god: main.god,
   }
-  return { hourKnown: chart.length === 4, pillars, month, relations: relations(pillars) }
+  return {
+    hourKnown: chart.length === 4, pillars, month, relations: relations(pillars),
+    saryeong: command(chart[1].branch, pillars[1].hidden, interval),
+    ...balance(pillars, Math.floor(day / 2)),
+  }
 }
