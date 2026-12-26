@@ -1,3 +1,4 @@
+import { analyzeChart } from './saju-detail.js'
 import { birthClock } from './birth-clock.js'
 import { firstYear, solarTerms } from './saju-terms.js'
 
@@ -218,6 +219,7 @@ export function reading(birth, time, partner, feeling = 'unsure', region) {
   const them = partner && person(pillars(partner))
   return {
     pillars: chart,
+    detail: analyzeChart(chart, me.season),
     counts,
     explanation: explain(me, counts),
     me,

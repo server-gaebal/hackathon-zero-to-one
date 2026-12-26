@@ -148,6 +148,9 @@ it('offers matching after the reading and enters the hall directly without regis
   await pick('대청 바로 입장')
   await pending
   expect(document.querySelector('#reception')).toBeNull()
+  const [saved] = JSON.parse(local.items.get('xauna.readings.v1')!)
+  expect(saved.notes.join('')).toContain('시주는 제외')
+  expect(saved.notes.join('')).toContain('지장간 ·')
   expect(JSON.parse(local.items.get('xauna.readings.v1')!)).toHaveLength(1)
 })
 

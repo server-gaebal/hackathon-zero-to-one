@@ -5,6 +5,7 @@ import { future } from './future.js'
 import { localTest } from './future.js'
 import { conversation, Left } from './talk.js'
 import { isoDate } from './crushMemory.js'
+import { readingNotes, notesCard } from './saju-notes.js'
 
 const topics = {
   basic: ['종합 사주', '나의 기본 기질', '마음을 돌보는 방법', '사람과 가까워지는 방식'],
@@ -99,7 +100,8 @@ async function chart(talk, reset = false, matching = false) {
   if (history.some((r) => r.code.startsWith('basic-0-'))) {
     const code = await readingCode(current, 'basic', 0)
     const saved = history.find((r) => r.code === code)
-    if (saved && saved.text !== current.explanation.text) {
+    if (saved && (!saved.notes || saved.text !== current.explanation.text)) {
+      saved.notes = readingNotes(current.detail)
       saved.text = current.explanation.text
       try {
         localStorage.setItem(key, JSON.stringify(history))
@@ -167,7 +169,10 @@ async function display(talk, item, save = false, choices) {
       saved = false
     }
   }
+  const notes = Array.isArray(item.notes) && item.notes.every(n => typeof n === 'string')
+  if (notes) talk.card((choices ? matchSteps(2) : '') + notesCard(item.notes))
   const choice = await (choices ? talk.choose(line, choices, onReveal) : talk.say(line, onReveal))
+  if (notes) talk.card()
   if (!saved) await talk.say('기기 저장 공간을 확인해 주세요. 이번 결과를 저장하지 못했어요.')
   return choice
 }
@@ -218,7 +223,10 @@ async function openReading(talk, id, index, partner) {
   const subject = c.me.title + (partner ? ' × ' + reading(partner).me.title : '')
   await display(
     talk,
-    { code, id, title, subject, text: interpretation(c, id, index, partner) },
+    {
+      code, id, title, subject, text: interpretation(c, id, index, partner),
+      notes: id === 'basic' && index === 0 ? readingNotes(c.detail) : undefined,
+    },
     id !== 'love',
   )
   return true
@@ -316,6 +324,7 @@ export async function elements(talk, name, reset = false) {
       title: topics.basic[0] + ' · ' + topics.basic[1],
       subject: c.me.title,
       text: interpretation(c, 'basic', 0),
+      notes: readingNotes(c.detail),
     }
     match = await display(talk, item, true, afterReading)
   } else match = await preview(talk, c)
