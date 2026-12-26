@@ -6,7 +6,7 @@ export const rooms = [
   ['행운', 777, '#ffcf45', 'clover', '♧'],
   ['금전운', 888, '#52edbc', 'coins', '₩'],
   ['숙면', 432, '#94aaff', 'moon', '☾'],
-  ['자존감', 417, '#ffdfa3', 'flower-2', '✿'],
+  ['자신감', 417, '#ffdfa3', 'flower-2', '✿'],
 ]
 
 export const doorOrder = [0, 1, 2, 3, 6, 7, 4, 5]
