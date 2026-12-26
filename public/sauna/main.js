@@ -77,6 +77,22 @@ await Promise.all([
   document.fonts.load('50px Jua', '639 Hz'),
   document.fonts.load('500 24px Desk', '로비'),
 ])
+// Register before check-in so the first tap can unlock audio on mobile.
+let quiet = localStorage.getItem('xauna.muted') === '1'
+let ctx
+const gestures = ['pointerdown', 'touchend', 'keydown', 'click']
+function unlockSound() {
+  if (quiet || !window.AudioContext) return
+  ctx ??= new AudioContext()
+  if (ctx.state === 'running') {
+    for (const event of gestures) window.removeEventListener(event, unlockSound, true)
+    return
+  }
+  ctx.resume().then(() => {
+    if (ctx.state === 'running') unlockSound()
+  }).catch(() => {}) // Keep the gesture listeners until playback is allowed.
+}
+if (!quiet) for (const event of gestures) window.addEventListener(event, unlockSound, true)
 const keyNumber = await checkIn(renderer)
 const keyButton = document.createElement('button')
 keyButton.id = 'visitKey'
@@ -114,8 +130,6 @@ let area,
   jz = 0,
   pourEnd = 0,
   toastTimer,
-  quiet = true,
-  ctx,
   master,
   player,
   track,
@@ -184,7 +198,16 @@ document.addEventListener('pointerdown', (e) => {
 })
 function music() {
   mixer.hidden = true
-  if (!ctx) return
+  if (!quiet && !player) {
+    unlockSound()
+    if (!ctx) return
+    master = ctx.createGain()
+    master.gain.value = 0
+    master.connect(ctx.destination)
+    shore = tide(ctx, master)
+    player = soundtrack(ctx, master)
+  }
+  if (!player) return
   adjustMix()
   track?.stop()
   track = null
@@ -231,18 +254,9 @@ function tools() {
   dressButton.onclick = dress
   soundButton.setAttribute('aria-pressed', String(!quiet))
   soundButton.onclick = () => {
-    if (!ctx) {
-      ctx = new AudioContext()
-      master = ctx.createGain()
-      master.gain.value = 0
-      master.connect(ctx.destination)
-      shore = tide(ctx, master)
-      player = soundtrack(ctx, master)
-      adjustMix()
-    }
-    ctx.resume()
     quiet = !quiet
-    adjustMix()
+    localStorage.setItem('xauna.muted', quiet ? '1' : '0')
+    if (!quiet && player) unlockSound()
     music()
     tools()
     if (quiet) notify('소리 꺼짐')
