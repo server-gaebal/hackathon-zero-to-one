@@ -36,7 +36,23 @@ export function rate(id, history) {
 }
 
 let current
+let chartOwner, releaseOwner
+function bindOwner(chart, api, owner) {
+  if (current !== chart) return false
+  if (chartOwner) {
+    if (chartOwner === owner) return true
+    resetVisitChart()
+    return false
+  }
+  chartOwner = owner
+  releaseOwner = api.onAccountChange(next => {
+    if (current === chart && next !== owner) resetVisitChart()
+  })
+  return true
+}
 export function resetVisitChart() {
+  releaseOwner?.()
+  releaseOwner = chartOwner = undefined
   current = undefined
 }
 async function chart(talk, reset = false, matching = false) {
@@ -94,6 +110,7 @@ async function chart(talk, reset = false, matching = false) {
     },
   )
   const result = reading(birth, time, undefined, 'unsure', region)
+  resetVisitChart()
   current = { ...result, birth, time, gender, region }
   // Older results lack the source chart. Refresh only an exact match after re-entry.
   const history = records()
@@ -254,7 +271,14 @@ async function loveReadings(talk, c) {
       [null, '돌아가기', true],
     ])
     if (!topic) return
-    const result = await showInsight(talk, { topic, ...request })
+    const result = c && current !== c ? 'denied' : await showInsight(
+      talk, { topic, ...request }, undefined, c && ((api, owner) => bindOwner(c, api, owner)),
+    )
+    if (c && (current !== c || result === 'denied')) {
+      resetVisitChart()
+      await talk.say('계정을 다시 확인해 주세요. 새 풀이를 보려면 생일을 다시 입력해 주세요.')
+      return
+    }
     if (result !== 'shown') {
       if (!c) return
       await talk.say('기본 연애운을 들려드릴게요.\n' + interpretation(c, 'love', 0))

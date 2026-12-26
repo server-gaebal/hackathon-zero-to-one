@@ -1,7 +1,7 @@
 import { loadMatch } from './match.js'
 import { Left } from './talk.js'
 
-export async function showInsight(talk, payload, owner) {
+export async function showInsight(talk, payload, owner, bindOwner) {
   const controller = new AbortController()
   const { signal } = controller
   let unsubscribe
@@ -26,6 +26,7 @@ export async function showInsight(talk, payload, owner) {
     unsubscribe = api.onAccountChange((next) => {
       if (next !== owner) controller.abort()
     })
+    if (bindOwner && !bindOwner(api, owner)) return 'denied'
     const text = await talk.wait(
       payload.replay ? '저장한 풀이를 찾고 있어요.' : '잠시만요, 두근거리는 마음을 살펴보고 있어요.',
       api.insightRequest(owner, payload, signal),

@@ -73,7 +73,7 @@ function checkedText(value: unknown, facts: Inputs) {
     sentences.some((sentence) => !/[가-힣]요[.!?][”’"']?$/.test(sentence)) ||
     /무조건|반드시|분명히|틀림없이|운명|재회|결혼/.test(compact) ||
     /퍼센트|점수|확률|등급|만점|백점|궁합.{0,12}점/.test(compact) ||
-    /(?:상대|그사람)[^.!?]{0,15}(?:좋아해|좋아하고있|사랑해|사랑하고있|호감이있|반했|기다리고있)/.test(compact)
+    /(?:상대|그사람|그분|그는|그녀|그쪽|그아이|그친구)[^.!?]{0,15}(?:좋아해|좋아하고있|사랑해|사랑하고있|호감이있|반했|기다리고있)/.test(compact)
   ) throw Error('Invalid insight')
   if (facts.kind === 'match') {
     const mentioned = hobbies.filter((hobby) => text.includes(hobby))
@@ -86,7 +86,9 @@ function checkedText(value: unknown, facts: Inputs) {
     ) throw Error('Unverified match details')
   } else {
     const leaders = leadingElements(facts.counts)
-    const claims = text.matchAll(/(?:^| )([목화토금수](?:·[목화토금수])*) ?기운[이은].{0,6}가장 많/g)
+    const aliases: Record<string, string> = { 나무: '목', 불: '화', 흙: '토', 쇠: '금', 물: '수' }
+    const normalized = text.replace(/나무|불|흙|쇠|물/g, word => aliases[word])
+    const claims = normalized.matchAll(/(?:^|[ ,])([목화토금수](?:·[목화토금수])*)(?: ?기운)?[이가은는].{0,6}(?:가장|제일) ?많/g)
     for (const [, names] of claims) {
       if (names !== leaders.join('·')) throw Error('Incorrect leading elements')
     }

@@ -114,8 +114,28 @@ it('sends only derived facts on a double tap and hides the private text on accou
   await click(/이전 대화/)
   expect(document.body).not.toHaveTextContent(privateLine)
   await click('지금 대화로')
-  await finishFallback()
+  await finishSwitch()
   await done
+})
+
+async function finishSwitch() {
+  await waitFor(() => expect(document.body).toHaveTextContent('생일을 다시 입력해 주세요'))
+  await click('다음')
+  await click('대청 바로 입장')
+}
+
+it('never sends a previous chart after switching accounts in the topic menu', async () => {
+  const { done } = await openReading()
+  await click('나의 연애 스타일')
+  await waitFor(() => expect(document.body).toHaveTextContent(privateLine))
+  await click('다음')
+  await screen.findByRole('button', { name: '나에게 맞는 연애 속도' })
+  google.currentGoogleUser.mockResolvedValue('new-owner')
+  google.onAccountChange.mock.calls.at(-1)![0]('new-owner')
+  await click('나에게 맞는 연애 속도')
+  await finishSwitch()
+  await done
+  expect(request).toHaveBeenCalledTimes(1)
 })
 
 it('discards a late answer after an account switch', async () => {
@@ -126,7 +146,7 @@ it('discards a late answer after an account switch', async () => {
   await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
   changeAccount()
   answer(Response.json({ text: privateLine }))
-  await finishFallback()
+  await finishSwitch()
   await done
   expect(document.body).not.toHaveTextContent(privateLine)
 })

@@ -103,6 +103,8 @@ it('rejects incomplete, unsafe or malformed answers without retrying', async () 
   const answer = await mock.generate(reading, 'style', signal)
   const failures = [
     new Response('', { status: 429 }), new Response('not JSON'), completion(answer, 'incomplete'),
+    completion(answer.replace('화 기운이 가장 많', '물이 가장 많')),
+    completion('그분도 당신을 사랑하고 있어요. ' + answer),
     completion(answer.replace('화 기운', '수 기운')), completion(null), completion(''), completion('좋아요. 다정해요. 반가워요.'), completion(answer.repeat(2)),
     completion('반드시 재회해요. ' + answer), completion('상대방도 당신을 좋아해요. ' + answer),
     completion('두 사람의 궁합은 97%예요. ' + answer), completion('올해 무조건 결혼해요. ' + answer),
