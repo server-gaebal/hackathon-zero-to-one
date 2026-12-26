@@ -1,3 +1,4 @@
+import { npc } from './npc-lines.js'
 import { birthClock, regions } from './birth-clock.js'
 import { readDate, reading, pillars } from './saju.js'
 import { picture } from './saju-art.js'
@@ -59,8 +60,8 @@ async function chart(talk, reset = false, matching = false) {
   if (current && !reset) return current
   const { birth, time, gender, region } = await talk.ask(
     matching
-      ? '인연을 찾으려면 먼저 오행을 확인해야 해요. 양력 생일을 알려 주세요.'
-      : '오행을 보려면 양력 생일을 알려 주세요.',
+      ? npc('fortune.chart.1')
+      : npc('fortune.chart.2'),
     {
       fields: `<label>생년월일<input name="date" inputmode="numeric" maxlength="12" placeholder="예: 19980314"></label>
       <label>태어난 시간 · 모르면 비워 두세요<input name="time" type="time"></label>
@@ -102,7 +103,7 @@ async function chart(talk, reset = false, matching = false) {
       submit: '내 오행 보기',
       read(form) {
         const birth = readDate(form.elements.date.value)
-        if (!birth) return { error: '실제 생일을 여덟 자리로 적어 주세요.' }
+        if (!birth) return { error: npc('fortune.chart.3') }
         const time = form.elements.time.value
         const region = time && form.elements.region.value
         return { value: { birth, time, region, gender: form.elements.gender.value } }
@@ -141,11 +142,11 @@ function interpretation(c, id, i, partner) {
     '조용히 관찰하는',
   ][Math.floor(c.me.stem / 2)]
   const today = [
-    '따뜻한 안부를 먼저 건네 봐요.',
-    '답장을 기다리며 내 시간을 보내 보세요.',
-    '가벼운 산책을 함께 제안해 봐요.',
-    '좋아하는 노래를 한 곡 나눠 보세요.',
-    '고마웠던 순간을 구체적으로 전해 봐요.',
+    npc('fortune.interpretation.1'),
+    npc('fortune.interpretation.2'),
+    npc('fortune.interpretation.3'),
+    npc('fortune.interpretation.4'),
+    npc('fortune.interpretation.5'),
   ]
   const day = Math.floor((Date.now() + 32400000) / 86400000)
   const guide = {
@@ -156,21 +157,21 @@ function interpretation(c, id, i, partner) {
     ],
     reunion: [
       r('miss').comfort,
-      '다툴 때 지키고 싶었던 마음부터 떠올려 봐요. ' + r('settle').comfort,
-      '상대가 거절했다면 그 뜻을 존중해 주세요. ' + r('contact').comfort,
+      npc('fortune.interpretation.6') + r('settle').comfort,
+      npc('fortune.interpretation.7') + r('contact').comfort,
     ],
     crush: [
       r('wonder').comfort,
-      '공통 관심사로 가볍게 말을 걸어 봐요. ' + r('contact').comfort,
-      '답을 재촉하지 말고 내 마음만 짧게 전해 봐요. ' + c.keepsake,
+      npc('fortune.interpretation.8') + r('contact').comfort,
+      npc('fortune.interpretation.9') + c.keepsake,
     ],
     pair: [partner ? r('unsure').pair : ''],
-    money: ['지출 전에 정말 필요한 것인지 하루만 기다려 보세요.'],
-    work: ['가장 집중했던 순간의 장소와 사람을 적어 보고 그 환경을 다시 만들어 봐요.'],
-    school: ['짧은 집중과 휴식을 번갈아 보고 더 편한 주기를 기록해 봐요.'],
+    money: [npc('fortune.interpretation.10')],
+    work: [npc('fortune.interpretation.11')],
+    school: [npc('fortune.interpretation.12')],
   }
   return (
-    (['money', 'work', 'school'].includes(id) ? rhythm + ' 당신에게 드리는 제안이에요. ' : '') +
+    (['money', 'work', 'school'].includes(id) ? rhythm + npc('fortune.interpretation.13') : '') +
     guide[id][i]
   )
 }
@@ -191,7 +192,7 @@ async function display(talk, item, save = false, choices) {
   if (notes) talk.card((choices ? matchSteps(2) : '') + notesCard(item.notes))
   const choice = await (choices ? talk.choose(line, choices, onReveal) : talk.say(line, onReveal))
   if (notes) talk.card()
-  if (!saved) await talk.say('기기 저장 공간을 확인해 주세요. 이번 결과를 저장하지 못했어요.')
+  if (!saved) await talk.say(npc('fortune.display.1'))
   return choice
 }
 async function readingCode(c, id, index, partner) {
@@ -226,16 +227,16 @@ async function openReading(talk, id, index, partner) {
   if (rate(id, history).includes('유료')) {
     if (!localTest()) {
       await talk.say(
-        '새 풀이는 유료예요. 아직 결제를 준비 중이에요. 지난 결과는 무료로 다시 볼 수 있어요.',
+        npc('fortune.openReading.1'),
       )
       return false
     }
-    const pay = await talk.choose(title + '\n가격 미정 · 결제 테스트예요. 실제 청구는 없어요.', [
+    const pay = await talk.choose(title + npc('fortune.openReading.2'), [
       ['paid', '모의 결제하고 보기'],
       ['fail', '결제 실패 테스트'],
       [null, '취소', true],
     ])
-    if (pay === 'fail') await talk.say('결제에 실패했어요. 횟수와 기록은 그대로예요.')
+    if (pay === 'fail') await talk.say(npc('fortune.openReading.3'))
     if (pay !== 'paid') return false
   }
   const subject = c.me.title + (partner ? ' × ' + reading(partner).me.title : '')
@@ -249,9 +250,9 @@ async function openReading(talk, id, index, partner) {
   )
   return true
 }
-const loveOption = ['insight', '연애 풀이 더 보기 · 무료']
-const hall = [false, '대청 바로 입장']
-const findMatch = [true, '내 오행과 어울리는 인연 찾기', true]
+const loveOption = ['insight', npc('fortune.loveOption.1')]
+const hall = [false, npc('fortune.hall.1')]
+const findMatch = [true, npc('fortune.findMatch.1'), true]
 const afterReading = [hall, loveOption, findMatch]
 
 async function loveReadings(talk, c) {
@@ -259,8 +260,8 @@ async function loveReadings(talk, c) {
     ? { facts: { kind: 'reading', stem: c.me.stem, season: c.me.season, counts: c.counts } }
     : { replay: true }
   let question = !c
-    ? '이 계정에서 주제별로 가장 최근에 받은 풀이를 다시 볼 수 있어요.'
-    : '일간과 계절, 오행으로 AI가 풀어드려요. 재미로 읽어 보세요. 풀이는 로그인한 계정에 저장돼요.'
+    ? npc('fortune.loveReadings.1')
+    : npc('fortune.loveReadings.2')
   for (;;) {
     const topic = await talk.choose(question, [
       ['style', '나의 연애 스타일'],
@@ -268,7 +269,7 @@ async function loveReadings(talk, c) {
       ['comfort', '내가 편안함을 느끼는 연애'],
       ['tempo', '나에게 맞는 연애 속도'],
       ['pattern', '반복하기 쉬운 연애 패턴'],
-      [null, '돌아가기', true],
+      [null, npc('fortune.loveReadings.3'), true],
     ])
     if (!topic) return
     const result = c && current !== c ? 'denied' : await showInsight(
@@ -276,29 +277,29 @@ async function loveReadings(talk, c) {
     )
     if (c && (current !== c || result === 'denied')) {
       resetVisitChart()
-      await talk.say('계정을 다시 확인해 주세요. 새 풀이를 보려면 생일을 다시 입력해 주세요.')
+      await talk.say(npc('fortune.loveReadings.4'))
       return
     }
     if (result !== 'shown') {
       if (!c) return
-      await talk.say('기본 연애운을 들려드릴게요.\n' + interpretation(c, 'love', 0))
+      await talk.say(npc('fortune.loveReadings.5') + interpretation(c, 'love', 0))
       return
     }
-    question = '또 어떤 마음이 궁금하세요?'
+    question = npc('fortune.loveReadings.6')
   }
 }
 
 async function nextStep(talk, c, choice) {
   if (choice !== 'insight') return choice
   await loveReadings(talk, c)
-  return talk.choose('이제 어디로 갈까요?', [hall, findMatch])
+  return talk.choose(npc('fortune.nextStep.1'), [hall, findMatch])
 }
 
 function matchHint(c) {
   // Highlight one low element. Matching checks all five proportions.
   const index = c.counts.indexOf(Math.min(...c.counts))
   const element = ['나무(木)', '불(火)', '흙(土)', '금(金)', '물(水)'][index]
-  return '부족한 ' + element + ' 기운을 채워 줄 인연을 취향까지 살펴 찾아드려요.'
+  return '부족한 ' + element + npc('fortune.matchHint.1')
 }
 
 function matchSteps(stage) {
@@ -364,7 +365,7 @@ export async function elements(talk, name, reset = false) {
       c.explanation.distribution +
       ' ' +
       matchHint(c) +
-      (free ? ' 사주 무료 1회는 나중에 써도 돼요.' : ''),
+      (free ? npc('fortune.elements.1') : ''),
     [
       [true, label],
       [false, '오행만 보고 대청 입장', true],
@@ -393,7 +394,7 @@ export async function elements(talk, name, reset = false) {
 async function library(talk, name) {
   for (;;) {
     const history = records()
-    const id = await talk.choose('손목키 · 재미로 보는 사주예요. 지난 결과는 언제든 무료예요.', [
+    const id = await talk.choose(npc('fortune.library.1'), [
       ['elements', '오행 · 사주 유형  /  항상 무료'],
       loveOption,
       ...Object.entries(topics).map(([id, [title]]) => [id, title + '  /  ' + rate(id, history)]),
@@ -427,14 +428,14 @@ async function library(talk, name) {
     }
     const pick = await talk.choose(
       id === 'past'
-        ? '계정에 저장한 연애 풀이와 이 기기에서 본 기본 풀이예요.'
+        ? npc('fortune.library.2')
         : topics[id][0] +
             ' · ' +
             (id === 'pair'
-              ? '같은 두 사람의 결과는 무료예요.'
+              ? npc('fortune.library.3')
               : id === 'love'
-                ? '언제든 무료예요.'
-                : '기존 결과는 무료, 새 풀이만 횟수를 사용해요.'),
+                ? npc('fortune.library.4')
+                : npc('fortune.library.5')),
       [...options, [null, '목록으로', true]],
     )
     if (pick === null) continue
@@ -449,12 +450,12 @@ async function library(talk, name) {
     await chart(talk)
     const partner =
       id === 'pair'
-        ? await talk.ask('상대방의 양력 생일을 알려 주세요.', {
+        ? await talk.ask(npc('fortune.library.6'), {
             fields:
               '<label>상대 생년월일<input name="date" inputmode="numeric" placeholder="19980314"></label>',
             read(form) {
               const value = readDate(form.elements.date.value)
-              return value ? { value } : { error: '생일을 확인해 주세요.' }
+              return value ? { value } : { error: npc('fortune.library.7') }
             },
           })
         : undefined
